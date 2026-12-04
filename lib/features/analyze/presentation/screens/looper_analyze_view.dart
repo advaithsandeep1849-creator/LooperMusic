@@ -229,43 +229,92 @@ class _RewindCapsuleBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            accent.withValues(alpha: 0.25),
-            const Color(0xFF171422),
+            accent.withValues(alpha: 0.22),
+            const Color(0xFF171422).withValues(alpha: 0.92),
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(36),
+        border: Border.all(color: accent.withValues(alpha: 0.35), width: 1.1),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.12),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(LucideIcons.disc3, color: accent, size: 20),
-              const SizedBox(width: 8),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: accent.withValues(alpha: 0.18),
+                  border: Border.all(color: accent.withValues(alpha: 0.4)),
+                ),
+                child: Icon(LucideIcons.disc3, color: accent, size: 20),
+              ),
+              const SizedBox(width: 12),
               const Expanded(
-                child: Text(
-                  'Rewind Capsule',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Rewind Capsule',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Monthly & yearly listening story',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.white60, fontSize: 12),
+                    ),
+                  ],
                 ),
               ),
-              Icon(LucideIcons.sparkles, color: accent, size: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.sparkles, color: accent, size: 12),
+                    const SizedBox(width: 4),
+                    const Text(
+                      'RECAP',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Your monthly & yearly story recap with global listener benchmarks and optional BYOK tag cleanup.',
-            style: TextStyle(color: Colors.white70, fontSize: 12.5),
           ),
           const SizedBox(height: 12),
           Row(
@@ -286,10 +335,14 @@ class _RewindCapsuleBanner extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: Colors.black,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                   icon: const Icon(LucideIcons.calendar, size: 15),
                   label: const Text(
                     'Monthly',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -307,8 +360,19 @@ class _RewindCapsuleBanner extends StatelessWidget {
                       ),
                     );
                   },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
                   icon: const Icon(LucideIcons.trophy, size: 15),
-                  label: const Text('Yearly'),
+                  label: const Text(
+                    'Yearly',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
             ],

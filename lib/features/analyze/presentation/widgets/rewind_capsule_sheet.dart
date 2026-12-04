@@ -221,22 +221,23 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          // Story progress bars
+          // Story progress bars (pill segments)
           if (slides.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
               child: Row(
                 children: [
                   for (var i = 0; i < slides.length; i++)
                     Expanded(
-                      child: Container(
-                        height: 3,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        height: 3.5,
                         margin: EdgeInsets.only(
-                          right: i == slides.length - 1 ? 0 : 4,
+                          right: i == slides.length - 1 ? 0 : 5,
                         ),
                         decoration: BoxDecoration(
                           color: i <= _pageIndex ? accent : Colors.white24,
-                          borderRadius: BorderRadius.circular(2),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                       ),
                     ),
@@ -244,31 +245,47 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
               ),
             ),
 
-          // Header: Rewind Capsule + Period Selector
+          // Header: Rewind Capsule + Pill Period Selector
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 12, 6),
+            padding: const EdgeInsets.fromLTRB(20, 10, 16, 8),
             child: Row(
               children: [
-                Icon(LucideIcons.disc3, color: accent, size: 18),
-                const SizedBox(width: 8),
-                const Text(
-                  'Rewind Capsule',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent.withValues(alpha: 0.16),
+                    border: Border.all(color: accent.withValues(alpha: 0.35)),
+                  ),
+                  child: Icon(LucideIcons.disc3, color: accent, size: 17),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Rewind Capsule',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white10,
+                    color: Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.white12),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<RewindPeriod>(
                       value: _selectedPeriod,
+                      isDense: true,
                       dropdownColor: const Color(0xFF1B1B22),
                       iconEnabledColor: Colors.white70,
                       style: const TextStyle(
@@ -288,9 +305,24 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(LucideIcons.x, color: Colors.white60, size: 18),
-                  onPressed: () => Navigator.pop(context),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => Navigator.pop(context),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.08),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: const Icon(
+                      LucideIcons.x,
+                      color: Colors.white70,
+                      size: 16,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -363,6 +395,93 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
   }
 }
 
+class _CapsuleSlideFrame extends StatelessWidget {
+  const _CapsuleSlideFrame({
+    required this.accent,
+    required this.child,
+    this.scrollable = true,
+  });
+
+  final Color accent;
+  final Widget child;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              accent.withValues(alpha: 0.14),
+              Colors.white.withValues(alpha: 0.04),
+              Colors.black.withValues(alpha: 0.25),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(34),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.11),
+            width: 1.1,
+          ),
+        ),
+        padding: const EdgeInsets.all(22),
+        child: scrollable
+            ? LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: child,
+                  ),
+                ),
+              )
+            : child,
+      ),
+    );
+  }
+}
+
+class _CapsuleEyebrow extends StatelessWidget {
+  const _CapsuleEyebrow({required this.label, required this.accent, this.icon});
+
+  final String label;
+  final Color accent;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: accent.withValues(alpha: 0.32)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, color: accent, size: 12),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: accent,
+              letterSpacing: 1.2,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TimeAndGlobalSlide extends StatelessWidget {
   const _TimeAndGlobalSlide({required this.data, required this.accent});
 
@@ -375,67 +494,68 @@ class _TimeAndGlobalSlide extends StatelessWidget {
     final mins = data.totalListeningTime.inMinutes;
     final b = data.globalBenchmark;
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
+    return _CapsuleSlideFrame(
+      accent: accent,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            data.period.label.toUpperCase(),
-            style: TextStyle(
-              color: accent,
-              letterSpacing: 1.4,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+          _CapsuleEyebrow(
+            label: data.period.label.toUpperCase(),
+            accent: accent,
+            icon: LucideIcons.clock,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
             hours >= 1
-                ? '${hours.toStringAsFixed(1)} hours'
-                : '$mins minutes',
+                ? '${hours.toStringAsFixed(1)} hrs'
+                : '$mins mins',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 42,
+              fontSize: 44,
               fontWeight: FontWeight.w800,
-              height: 1.05,
+              letterSpacing: -1.0,
+              height: 1.0,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             'across ${data.totalPlays} plays and ${data.uniqueSongs} unique songs',
-            style: const TextStyle(color: Colors.white70, fontSize: 15),
+            style: const TextStyle(color: Colors.white70, fontSize: 14.5),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: accent.withValues(alpha: 0.35)),
+              color: Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: accent.withValues(alpha: 0.28)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(LucideIcons.globe, color: accent, size: 18),
+                    Icon(LucideIcons.globe, color: accent, size: 17),
                     const SizedBox(width: 8),
-                    Text(
-                      '${b.percentileHeadline} Listener Globally',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Text(
+                        '${b.percentileHeadline} Listener Globally',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Your ${hours.toStringAsFixed(1)}h vs. ~${b.globalAverageHours.round()}h global average for this period.',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  'Your ${hours.toStringAsFixed(1)}h vs. ~${b.globalAverageHours.round()}h global average.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12.5),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -462,52 +582,63 @@ class _TopArtistSlide extends StatelessWidget {
     final top = data.topArtists.isNotEmpty ? data.topArtists.first : null;
     final artistPct = data.globalBenchmark.topArtistEstimatedPercent;
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
+    return _CapsuleSlideFrame(
+      accent: accent,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'YOUR #1 ARTIST',
-            style: TextStyle(
-              color: accent,
-              letterSpacing: 1.4,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+          _CapsuleEyebrow(
+            label: 'YOUR #1 ARTIST',
+            accent: accent,
+            icon: LucideIcons.crown,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             top?.artist ?? 'Your Library',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 34,
+              fontSize: 32,
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              height: 1.1,
             ),
           ),
           if (top != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              '${top.listened.inMinutes} mins • ${top.playCount} plays'
-              '${artistPct != null ? ' • Est. Top ${artistPct < 1 ? artistPct.toStringAsFixed(1) : artistPct.round()}% fan' : ''}',
-              style: const TextStyle(color: Colors.white70, fontSize: 14),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '${top.listened.inMinutes} mins • ${top.playCount} plays'
+                '${artistPct != null ? ' • Top ${artistPct < 1 ? artistPct.toStringAsFixed(1) : artistPct.round()}%' : ''}',
+                style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+              ),
             ),
           ],
-          const SizedBox(height: 22),
+          const SizedBox(height: 20),
           for (var i = 1; i < data.topArtists.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              ),
               child: Row(
                 children: [
                   Text(
                     '#${i + 1}',
                     style: TextStyle(
                       color: accent,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -518,14 +649,14 @@ class _TopArtistSlide extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   Text(
                     '${data.topArtists[i].listened.inMinutes}m',
-                    style: const TextStyle(color: Colors.white54, fontSize: 13),
+                    style: const TextStyle(color: Colors.white54, fontSize: 12.5),
                   ),
                 ],
               ),
@@ -545,49 +676,58 @@ class _TopSongsSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top5 = data.topSongs.take(5).toList();
-    return Padding(
-      padding: const EdgeInsets.all(24),
+    return _CapsuleSlideFrame(
+      accent: accent,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'ON REPEAT',
-            style: TextStyle(
-              color: accent,
-              letterSpacing: 1.4,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+          _CapsuleEyebrow(
+            label: 'ON REPEAT',
+            accent: accent,
+            icon: LucideIcons.flame,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           const Text(
             'Your Top Tracks',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 28,
+              fontSize: 26,
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           for (var i = 0; i < top5.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: i == 0
+                    ? accent.withValues(alpha: 0.12)
+                    : Colors.white.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: i == 0
+                      ? accent.withValues(alpha: 0.32)
+                      : Colors.white.withValues(alpha: 0.06),
+                ),
+              ),
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 15,
+                    radius: 14,
                     backgroundColor: i == 0 ? accent : Colors.white12,
                     child: Text(
                       '${i + 1}',
                       style: TextStyle(
                         color: i == 0 ? Colors.black : Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,19 +739,38 @@ class _TopSongsSlide extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
-                            fontSize: 14.5,
+                            fontSize: 13.5,
                           ),
                         ),
                         Text(
-                          '${top5[i].displayArtist} • ${top5[i].playCount} plays',
+                          top5[i].displayArtist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white54,
-                            fontSize: 12,
+                            fontSize: 11.5,
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${top5[i].playCount}×',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -635,28 +794,26 @@ class _VibeAndPersonaSlide extends StatelessWidget {
     final blurb = data.aiPersonalityBlurb ??
         'You hit your groove during the ${data.peakDayPart.toLowerCase()}, building a ${data.longestStreakDays}-day streak across ${data.uniqueArtists} artists.';
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
+    return _CapsuleSlideFrame(
+      accent: accent,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            data.usedAi ? 'AI LISTENING PERSONA' : 'YOUR LISTENING VIBE',
-            style: TextStyle(
-              color: accent,
-              letterSpacing: 1.4,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
+          _CapsuleEyebrow(
+            label: data.usedAi ? 'AI LISTENING PERSONA' : 'YOUR LISTENING VIBE',
+            accent: accent,
+            icon: LucideIcons.sparkles,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Text(
             title,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 30,
+              fontSize: 28,
               fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              height: 1.1,
             ),
           ),
           const SizedBox(height: 12),
@@ -664,31 +821,51 @@ class _VibeAndPersonaSlide extends StatelessWidget {
             blurb,
             style: const TextStyle(
               color: Colors.white70,
-              fontSize: 14.5,
+              fontSize: 14,
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           if (data.topGenres.isNotEmpty)
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (final g in data.topGenres)
-                  Chip(
-                    label: Text(
-                      g.genre,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
                     ),
-                    backgroundColor: Colors.white12,
-                    side: BorderSide.none,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: Text(
+                      g.genre,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
               ],
             ),
-          const SizedBox(height: 12),
-          Text(
-            'Longest streak: ${data.longestStreakDays} day(s) • Peak time: ${data.peakDayPart}',
-            style: const TextStyle(color: Colors.white54, fontSize: 12.5),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '${data.longestStreakDays}d streak • Peak: ${data.peakDayPart}',
+              style: const TextStyle(color: Colors.white60, fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -712,35 +889,35 @@ class _CleanupSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final allSaved = suggestions.every((s) => s.savedToLibrary);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+    return _CapsuleSlideFrame(
+      accent: accent,
+      scrollable: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'BYOK METADATA CLEANUP',
-            style: TextStyle(
-              color: accent,
-              letterSpacing: 1.3,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _CapsuleEyebrow(
+              label: 'BYOK METADATA CLEANUP',
+              accent: accent,
+              icon: LucideIcons.wandSparkles,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             'Identified ${suggestions.length} messy offline track(s)',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 20,
+              fontSize: 19,
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           const Text(
-            'Saving these cleaned titles & artists to your library saves AI power/tokens in future recaps and AI mixes.',
-            style: TextStyle(color: Colors.white70, fontSize: 12.5),
+            'Saving cleaned titles & artists saves AI tokens in future recaps.',
+            style: TextStyle(color: Colors.white60, fontSize: 12),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Expanded(
             child: ListView.builder(
               itemCount: suggestions.length,
@@ -782,6 +959,7 @@ class _CleanupSlide extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: accent,
               foregroundColor: Colors.black,
+              shape: const StadiumBorder(),
             ),
             icon: Icon(
               allSaved ? LucideIcons.check : LucideIcons.save,
@@ -823,7 +1001,7 @@ class _SummaryCardSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final hours = (data.totalListeningTime.inMinutes / 60.0).toStringAsFixed(1);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(
         children: [
           Expanded(
@@ -831,64 +1009,68 @@ class _SummaryCardSlide extends StatelessWidget {
               key: shareKey,
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      accent.withValues(alpha: 0.35),
+                      accent.withValues(alpha: 0.30),
                       const Color(0xFF181524),
                       const Color(0xFF0E0E13),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: Colors.white12),
+                  borderRadius: BorderRadius.circular(34),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    width: 1.1,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(LucideIcons.disc3, color: accent, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          'LOOPER • ${data.period.label.toUpperCase()}',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                      ],
+                    _CapsuleEyebrow(
+                      label: 'LOOPER • ${data.period.label.toUpperCase()}',
+                      accent: accent,
+                      icon: LucideIcons.disc3,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Text(
                       '$hours hrs • ${data.globalBenchmark.percentileHeadline} Globally',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                       ),
                     ),
                     const SizedBox(height: 14),
                     if (data.topArtists.isNotEmpty) ...[
-                      Text(
-                        'TOP ARTIST: ${data.topArtists.first.artist}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: accent,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'TOP ARTIST: ${data.topArtists.first.artist}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: accent,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                     ],
                     for (var i = 0; i < data.topSongs.take(5).length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 5),
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
                           '${i + 1}. ${data.topSongs[i].displayTitle} — ${data.topSongs[i].displayArtist}',
                           maxLines: 1,
@@ -920,8 +1102,16 @@ class _SummaryCardSlide extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: sharing ? null : onShare,
+                  style: OutlinedButton.styleFrom(
+                    shape: const StadiumBorder(),
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
                   icon: const Icon(LucideIcons.share2, size: 16),
-                  label: Text(sharing ? 'Sharing...' : 'Share Capsule'),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(sharing ? 'Sharing...' : 'Share Capsule'),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -931,11 +1121,16 @@ class _SummaryCardSlide extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: Colors.black,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   icon: const Icon(LucideIcons.play, size: 16),
-                  label: const Text(
-                    'Play Top Mix',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Play Top Mix',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
               ),

@@ -267,10 +267,17 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
   Widget build(BuildContext context) {
     final configAsync = ref.watch(aiConfigProvider);
     final accent = Theme.of(context).colorScheme.primary;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewInsets.bottom;
+    final safeTop = media.padding.top;
+    final safeBottom = bottomInset > 0 ? 0.0 : media.padding.bottom;
 
-    final screenH = MediaQuery.sizeOf(context).height;
-    final availableH = (screenH - bottomInset - 28).clamp(200.0, screenH * 0.88);
+    // Reserve outer sheet vertical padding (14 + 16 = 30) plus SafeArea
+    // so ConstrainedBox + AppBottomSheetContainer never exceed screen height.
+    final maxSheetH = (media.size.height - safeTop - bottomInset - 16)
+        .clamp(220.0, media.size.height * 0.88);
+    final availableContentH =
+        (maxSheetH - 30.0 - safeBottom).clamp(180.0, maxSheetH);
 
     return AppBottomSheetContainer(
       useBlurBG: true,
@@ -278,7 +285,7 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
       padding: EdgeInsets.fromLTRB(20, 14, 20, 16 + bottomInset),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: availableH,
+          maxHeight: availableContentH,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -302,6 +309,8 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
               const Expanded(
                 child: Text(
                   'AI Mix (Offline Library)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 19,
@@ -309,6 +318,7 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               configAsync.when(
                 data: (cfg) => InkWell(
                   onTap: () async {
@@ -563,224 +573,266 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
 
   Widget _buildPreviewView(Color accent) {
     final res = _result!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Top bar: back to prompt + reload
-        Row(
-          children: [
-            TextButton.icon(
-              onPressed: _isBusy ? null : () => setState(() => _result = null),
-              icon: const Icon(LucideIcons.arrowLeft, size: 16),
-              label: const Text('Edit Prompt'),
-            ),
-            const Spacer(),
-            Text(
-              '${res.songs.length} tracks',
-              style: const TextStyle(color: Colors.white60, fontSize: 12),
-            ),
-            const SizedBox(width: 6),
-            IconButton(
-              tooltip: 'Regenerate with same parameters',
-              onPressed: _isBusy ? null : () => _generate(isReload: true),
-              icon: _isBusy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(LucideIcons.refreshCw, color: Colors.white),
-            ),
-          ],
-        ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tight = constraints.maxHeight < 340;
+        final listMaxH = (constraints.maxHeight * 0.44).clamp(110.0, 320.0);
 
-        if (res.target == AiOutputTarget.playlist) ...[
-          TextField(
-            controller: _playlistNameController,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-            ),
-            decoration: InputDecoration(
-              labelText: 'Playlist name',
-              labelStyle: const TextStyle(color: Colors.white54),
-              isDense: true,
-              filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.06),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-
-        if (res.note != null && res.note!.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              res.note!,
-              style: const TextStyle(color: Colors.white60, fontSize: 12),
-            ),
-          ),
-
-        // Track preview list
-        Flexible(
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: res.songs.length,
-            itemBuilder: (context, index) {
-              final song = res.songs[index];
-              final tag = _tags[song.path];
-              final badge = tag != null
-                  ? '${tag.subgenres.take(1).join()} • ${(tag.energy * 100).round()}% energy'
-                  : (song.genre ?? 'Offline');
-              return ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: Colors.white10,
-                  child: Text(
-                    '${index + 1}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+        return SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Top bar: back to prompt + reload
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed:
+                        _isBusy ? null : () => setState(() => _result = null),
+                    icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                    label: const Text('Edit Prompt'),
                   ),
-                ),
-                title: Text(
-                  song.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  const Spacer(),
+                  Flexible(
+                    child: Text(
+                      '${res.songs.length} tracks',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white60, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Regenerate with same parameters',
+                    onPressed: _isBusy ? null : () => _generate(isReload: true),
+                    icon: _isBusy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(LucideIcons.refreshCw, color: Colors.white),
+                  ),
+                ],
+              ),
+
+              if (res.target == AiOutputTarget.playlist) ...[
+                TextField(
+                  controller: _playlistNameController,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
-                    fontSize: 13.5,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Playlist name',
+                    labelStyle: const TextStyle(color: Colors.white54),
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
-                subtitle: Text(
-                  '${song.artist ?? 'Unknown'} • $badge',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white54, fontSize: 11.5),
-                ),
-                trailing: IconButton(
-                  icon: const Icon(
-                    LucideIcons.x,
-                    size: 16,
-                    color: Colors.white54,
+                const SizedBox(height: 8),
+              ],
+
+              if (res.note != null && res.note!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    res.note!,
+                    maxLines: tight ? 2 : 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white60, fontSize: 12),
                   ),
-                  onPressed: () {
-                    setState(() {
-                      final updated = List<Song>.from(res.songs)
-                        ..removeAt(index);
-                      _result = res.copyWith(songs: updated);
-                    });
+                ),
+
+              // Track preview list (bounded so keyboard/small screens never overflow)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: listMaxH),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: res.songs.length,
+                  itemBuilder: (context, index) {
+                    final song = res.songs[index];
+                    final tag = _tags[song.path];
+                    final badge = tag != null
+                        ? '${tag.subgenres.take(1).join()} • ${(tag.energy * 100).round()}% energy'
+                        : (song.genre ?? 'Offline');
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        radius: 16,
+                        backgroundColor: Colors.white10,
+                        child: Text(
+                          '${index + 1}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        song.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${song.artist ?? 'Unknown'} • $badge',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(
+                          LucideIcons.x,
+                          size: 16,
+                          color: Colors.white54,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            final updated = List<Song>.from(res.songs)
+                              ..removeAt(index);
+                            _result = res.copyWith(songs: updated);
+                          });
+                        },
+                      ),
+                    );
                   },
                 ),
-              );
-            },
-          ),
-        ),
-
-        const SizedBox(height: 8),
-        // Manual Add + AI Refine row
-        Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: _isBusy ? null : _pickManualSong,
-              icon: const Icon(LucideIcons.plus, size: 15),
-              label: const Text('Add Song'),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _refineController,
-                style: const TextStyle(color: Colors.white, fontSize: 13),
-                onSubmitted: (_) => _refine(),
-                decoration: InputDecoration(
-                  hintText: 'Type changes (e.g. "more aggressive")',
-                  hintStyle: const TextStyle(
-                    color: Colors.white38,
-                    fontSize: 12,
-                  ),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white10,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  suffixIcon: IconButton(
-                    icon: Icon(LucideIcons.send, size: 16, color: accent),
-                    onPressed: _isBusy ? null : _refine,
-                  ),
-                ),
               ),
-            ),
-          ],
-        ),
 
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _error!,
-            style: const TextStyle(color: Colors.redAccent, fontSize: 12),
-          ),
-        ],
-
-        const SizedBox(height: 12),
-        if (res.target == AiOutputTarget.playlist)
-          FilledButton.icon(
-            onPressed: res.songs.isEmpty ? null : _applyPlaylist,
-            style: FilledButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: Colors.black,
-              padding: const EdgeInsets.symmetric(vertical: 13),
-            ),
-            icon: const Icon(LucideIcons.check, size: 18),
-            label: const Text(
-              'Save Playlist',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          )
-        else
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: res.songs.isEmpty
-                      ? null
-                      : () => _applyQueue(replace: false),
-                  icon: const Icon(LucideIcons.listPlus, size: 17),
-                  label: const Text('Add to Queue'),
-                ),
+              const SizedBox(height: 8),
+              // Manual Add + AI Refine row
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _isBusy ? null : _pickManualSong,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                    ),
+                    icon: const Icon(LucideIcons.plus, size: 15),
+                    label: const Text(
+                      'Add Song',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _refineController,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      onSubmitted: (_) => _refine(),
+                      decoration: InputDecoration(
+                        hintText: 'Refine (e.g. "more chill")',
+                        hintStyle: const TextStyle(
+                          color: Colors.white38,
+                          fontSize: 12,
+                        ),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white10,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        suffixIcon: IconButton(
+                          icon: Icon(LucideIcons.send, size: 16, color: accent),
+                          onPressed: _isBusy ? null : _refine,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: res.songs.isEmpty
-                      ? null
-                      : () => _applyQueue(replace: true),
+
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                ),
+              ],
+
+              const SizedBox(height: 12),
+              if (res.target == AiOutputTarget.playlist)
+                FilledButton.icon(
+                  onPressed: res.songs.isEmpty ? null : _applyPlaylist,
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: Colors.black,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
-                  icon: const Icon(LucideIcons.play, size: 17),
+                  icon: const Icon(LucideIcons.check, size: 18),
                   label: const Text(
-                    'Play Queue',
+                    'Save Playlist',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: res.songs.isEmpty
+                            ? null
+                            : () => _applyQueue(replace: false),
+                        icon: const Icon(LucideIcons.listPlus, size: 17),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Add to Queue', maxLines: 1),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: res.songs.isEmpty
+                            ? null
+                            : () => _applyQueue(replace: true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                        icon: const Icon(LucideIcons.play, size: 17),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Play Queue',
+                            maxLines: 1,
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
             ],
           ),
-      ],
+        );
+      },
     );
   }
 }
@@ -822,11 +874,15 @@ class _ModeButton extends StatelessWidget {
           children: [
             Icon(icon, size: 17, color: selected ? accent : Colors.white70),
             const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? accent : Colors.white70,
-                fontWeight: FontWeight.w700,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? accent : Colors.white70,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
