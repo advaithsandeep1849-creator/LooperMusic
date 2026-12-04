@@ -1,7 +1,43 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// The overall visual style of the player's progress bar.
+enum ProgressBarKind { flat, wave, colourWave, glowWave, prismWave }
+
+/// Synchronous cache + lightweight file store for [ProgressBarKind] so
+/// adding the 3rd style requires no Isar schema migration.
+class ProgressBarKindStore {
+  static ProgressBarKind? _cached;
+
+  static ProgressBarKind? get current => _cached;
+
+  static Future<void> init() async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final file = File('${dir.path}${Platform.pathSeparator}progress_bar_kind.txt');
+      if (await file.exists()) {
+        final raw = (await file.readAsString()).trim();
+        _cached = ProgressBarKind.values.cast<ProgressBarKind?>().firstWhere(
+          (k) => k?.name == raw,
+          orElse: () => null,
+        );
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> save(ProgressBarKind kind) async {
+    _cached = kind;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final file = File('${dir.path}${Platform.pathSeparator}progress_bar_kind.txt');
+      await file.writeAsString(kind.name);
+    } catch (_) {}
+  }
+}
 
 /// How the thumb (the handle at the current position) is drawn.
 enum ProgressThumbStyle { pill, round, none }
@@ -11,8 +47,21 @@ enum ProgressThumbStyle { pill, round, none }
 /// used before it became customisable, so an untouched install looks the
 /// same.
 class ProgressBarStyle {
-  /// Squiggle on/off (stored inverted as `AppSettings.disableSquiggle`).
-  final bool wave;
+  /// Visual bar style: flat, wave (squiggle), or colourWave (Now Bar waveform).
+  final ProgressBarKind kind;
+
+  /// Squiggle on/off (true when [kind] == [ProgressBarKind.wave]).
+  bool get wave => kind == ProgressBarKind.wave;
+
+  /// Samsung Now Bar-inspired animated waveform.
+  bool get colourWave => kind == ProgressBarKind.colourWave;
+
+  /// One UI 9-inspired glowing filled fluid wave ribbon.
+  bool get glowWave => kind == ProgressBarKind.glowWave;
+
+  /// 5th style: Colour Wave bars + layered translucent multi-color wave hills.
+  bool get prismWave => kind == ProgressBarKind.prismWave;
+
   final double thickness;
 
   /// Peak height of the wave, in dp above/below the track's center line.
@@ -40,7 +89,7 @@ class ProgressBarStyle {
   final bool growThumbOnDrag;
 
   const ProgressBarStyle({
-    this.wave = true,
+    this.kind = ProgressBarKind.wave,
     this.thickness = defaultThickness,
     this.waveHeight = defaultWaveHeight,
     this.waveLength = defaultWaveLength,
@@ -84,8 +133,16 @@ class ProgressBarStyle {
     double pick(double? v, double def, double min, double max) =>
         v == null || v.isNaN ? def : v.clamp(min, max).toDouble();
     final int style = s.progressThumbStyle ?? 0;
+    final storedKind = ProgressBarKindStore.current;
+    final ProgressBarKind kind = storedKind != null
+        ? (storedKind == ProgressBarKind.colourWave ||
+                storedKind == ProgressBarKind.glowWave ||
+                storedKind == ProgressBarKind.prismWave
+            ? storedKind
+            : (s.disableSquiggle ? ProgressBarKind.flat : ProgressBarKind.wave))
+        : (s.disableSquiggle ? ProgressBarKind.flat : ProgressBarKind.wave);
     return ProgressBarStyle(
-      wave: !s.disableSquiggle,
+      kind: kind,
       thickness: pick(
         s.progressBarThickness,
         defaultThickness,
@@ -144,22 +201,26 @@ class ProgressBarStyle {
   }
 
   /// Writes this style into [s] (for SettingsNotifier's `_update`).
-  AppSettings applyTo(AppSettings s) => s
-    ..disableSquiggle = !wave
-    ..progressBarThickness = thickness
-    ..progressWaveHeight = waveHeight
-    ..progressWaveLength = waveLength
-    ..progressWaveSpeed = waveSpeed
-    ..progressThumbStyle = thumbStyle.index
-    ..progressThumbWidth = thumbWidth
-    ..progressThumbHeight = thumbHeight
-    ..progressThumbGap = thumbGap
-    ..progressInactiveOpacity = inactiveOpacity
-    ..progressWaveFromStart = waveFromStart
-    ..progressFreezeWhenPaused = freezeWhenPaused
-    ..progressGrowThumbOnDrag = growThumbOnDrag;
+  AppSettings applyTo(AppSettings s) {
+    ProgressBarKindStore.save(kind);
+    return s
+      ..disableSquiggle = kind == ProgressBarKind.flat
+      ..progressBarThickness = thickness
+      ..progressWaveHeight = waveHeight
+      ..progressWaveLength = waveLength
+      ..progressWaveSpeed = waveSpeed
+      ..progressThumbStyle = thumbStyle.index
+      ..progressThumbWidth = thumbWidth
+      ..progressThumbHeight = thumbHeight
+      ..progressThumbGap = thumbGap
+      ..progressInactiveOpacity = inactiveOpacity
+      ..progressWaveFromStart = waveFromStart
+      ..progressFreezeWhenPaused = freezeWhenPaused
+      ..progressGrowThumbOnDrag = growThumbOnDrag;
+  }
 
   ProgressBarStyle copyWith({
+    ProgressBarKind? kind,
     bool? wave,
     double? thickness,
     double? waveHeight,
@@ -174,7 +235,10 @@ class ProgressBarStyle {
     bool? freezeWhenPaused,
     bool? growThumbOnDrag,
   }) => ProgressBarStyle(
-    wave: wave ?? this.wave,
+    kind: kind ??
+        (wave != null
+            ? (wave ? ProgressBarKind.wave : ProgressBarKind.flat)
+            : this.kind),
     thickness: thickness ?? this.thickness,
     waveHeight: waveHeight ?? this.waveHeight,
     waveLength: waveLength ?? this.waveLength,
@@ -192,7 +256,7 @@ class ProgressBarStyle {
   @override
   bool operator ==(Object other) =>
       other is ProgressBarStyle &&
-      other.wave == wave &&
+      other.kind == kind &&
       other.thickness == thickness &&
       other.waveHeight == waveHeight &&
       other.waveLength == waveLength &&
@@ -208,7 +272,7 @@ class ProgressBarStyle {
 
   @override
   int get hashCode => Object.hash(
-    wave,
+    kind,
     thickness,
     waveHeight,
     waveLength,

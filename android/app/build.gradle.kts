@@ -100,6 +100,12 @@ android {
         }
 
         getByName("debug") {
+            applicationIdSuffix = ".dev"
+            signingConfig = sharedSigningConfig
+        }
+
+        getByName("profile") {
+            applicationIdSuffix = ".dev"
             signingConfig = sharedSigningConfig
         }
     }
@@ -129,4 +135,7 @@ dependencies {
     implementation("net.jthink:jaudiotagger:3.0.1")
     // In-App Updates - play flavor only, so the GitHub APK ships no Google code.
     "playImplementation"("com.google.android.play:app-update:2.1.0")
+    // Stage 5D.2a POC: minimal WorkManager runtime for FlacPocWorker.
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    testImplementation("junit:junit:4.13.2")
 }

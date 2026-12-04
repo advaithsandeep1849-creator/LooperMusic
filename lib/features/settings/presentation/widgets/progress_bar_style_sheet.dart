@@ -131,12 +131,42 @@ class _ProgressBarStyleSheetState
                 physics: const LooperScrollPhysics(),
                 children: [
                   StyleSectionLabel(l10n.progressWave, accent: accent),
-                  StyleSwitchRow(
-                    title: l10n.progressWave,
-                    subtitle: l10n.progressWaveDesc,
-                    value: d.wave,
-                    accent: accent,
-                    onChanged: (v) => _save(d.copyWith(wave: v)),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final entry in [
+                          (ProgressBarKind.flat, l10n.flatProgressBar),
+                          (ProgressBarKind.wave, l10n.progressWave),
+                          (ProgressBarKind.colourWave, 'Colour Wave'),
+                          (ProgressBarKind.glowWave, 'Glow Wave'),
+                          (ProgressBarKind.prismWave, 'Prism Wave'),
+                        ])
+                          ChoiceChip(
+                            label: Text(
+                              entry.$2,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: d.kind == entry.$1
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: d.kind == entry.$1
+                                    ? accent
+                                    : Colors.white70,
+                              ),
+                            ),
+                            selected: d.kind == entry.$1,
+                            selectedColor: accent.withValues(alpha: 0.22),
+                            backgroundColor: Colors.white.withValues(alpha: 0.06),
+                            side: BorderSide(
+                              color: d.kind == entry.$1 ? accent : Colors.white12,
+                            ),
+                            onSelected: (_) => _save(d.copyWith(kind: entry.$1)),
+                          ),
+                      ],
+                    ),
                   ),
                   slider(
                     title: l10n.progressWaveHeight,
@@ -145,7 +175,7 @@ class _ProgressBarStyleSheetState
                     max: ProgressBarStyle.maxWaveHeight,
                     format: _dp,
                     apply: (v) => d.copyWith(waveHeight: v),
-                    enabled: d.wave,
+                    enabled: d.wave || d.colourWave || d.glowWave || d.prismWave,
                   ),
                   slider(
                     title: l10n.progressWaveLength,

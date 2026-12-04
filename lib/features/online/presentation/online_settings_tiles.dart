@@ -11,8 +11,11 @@ import 'package:looper_player/features/online/data/innertube.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
+import 'package:looper_player/features/online/presentation/internet_archive_search_screen.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
+import 'package:looper_player/features/online/presentation/opensubsonic_settings_screen.dart';
+import 'package:looper_player/ui/android/settings/ai_settings_screen.dart';
 import 'package:looper_player/features/online/presentation/taste_profiles_screen.dart';
 import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
@@ -79,7 +82,13 @@ List<Widget> onlineCacheTiles(WidgetRef ref) =>
 List<Widget> onlineDownloadTiles(WidgetRef ref) =>
     onlineAvailable &&
         ref.watch(onlineSettingsProvider.select((s) => s.enabled))
-    ? const [_DownloadDirTile(), _DownloadQualityTile()]
+    ? const [
+        _DownloadDirTile(),
+        _DownloadQualityTile(),
+        _InternetArchiveSearchTile(),
+        _OpenSubsonicServerTile(),
+        _AiSettingsTile(),
+      ]
     : const [];
 
 /// Animated artwork look (player-screen only), shown under Now Playing.
@@ -1037,6 +1046,75 @@ class _ClearAnimatedArtworkCacheTile extends ConsumerWidget {
           );
         }
       },
+    );
+  }
+}
+
+class _InternetArchiveSearchTile extends StatelessWidget {
+  const _InternetArchiveSearchTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(LucideIcons.disc3, color: Colors.white70),
+      title: Text(
+        'Public FLAC Search (Internet Archive)',
+        style: _title(),
+      ),
+      subtitle: Text(
+        'Search and download eligible CC / Public Domain FLACs without an account',
+        style: _sub(),
+      ),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      onTap: () => Navigator.of(
+        context,
+      ).push(riseRoute(const InternetArchiveSearchScreen())),
+    );
+  }
+}
+
+class _AiSettingsTile extends StatelessWidget {
+  const _AiSettingsTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(LucideIcons.sparkles, color: Colors.white70),
+      title: Text(
+        'AI Mix & BYOK Settings',
+        style: _title(),
+      ),
+      subtitle: Text(
+        'Configure Ollama, Groq, Gemini or OpenAI keys & offline song indexing',
+        style: _sub(),
+      ),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      onTap: () => Navigator.of(
+        context,
+      ).push(riseRoute(const AiSettingsScreen())),
+    );
+  }
+}
+
+class _OpenSubsonicServerTile extends StatelessWidget {
+  const _OpenSubsonicServerTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(LucideIcons.server, color: Colors.white70),
+      title: Text(
+        'Lossless Server (OpenSubsonic / Navidrome)',
+        style: _title(),
+      ),
+      subtitle: Text(
+        'Optional: configure your own OpenSubsonic server for FLAC downloads',
+        style: _sub(),
+      ),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      onTap: () => Navigator.of(
+        context,
+      ).push(riseRoute(const OpenSubsonicSettingsScreen())),
     );
   }
 }

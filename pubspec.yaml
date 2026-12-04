@@ -4,7 +4,7 @@ description: "Looper Music - A powerful music player."
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 3.1.0+7005
+version: 3.3.0+7007
 
 environment:
   sdk: ^3.11.0
@@ -68,6 +68,7 @@ dependencies:
   webview_flutter: ^4.14.1
   video_player: ^2.9.2
   cryptography: ^2.7.0
+  flutter_secure_storage: ^11.2.0
 
 
 dev_dependencies:

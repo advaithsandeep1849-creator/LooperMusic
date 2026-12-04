@@ -673,6 +673,23 @@ class Playback extends _$Playback {
     await play(song);
   }
 
+  /// Plays [songs] as an exact queue with no previous manual songs or dynamic
+  /// random tracks appended after them.
+  Future<void> playExactQueue(List<Song> songs) async {
+    if (songs.isEmpty) return;
+    final copy = List<Song>.from(songs);
+    _playlist = copy;
+    _originalPlaylist = List<Song>.from(copy);
+    _currentIndex = 0;
+    _manualQueueCount = 0;
+    _soloQueue = true;
+    state = state.copyWith(
+      queue: List<Song>.from(copy),
+      queueSourceKey: collectionKey(copy),
+    );
+    await play(copy.first);
+  }
+
   List<Song> get _manualQueueSongs {
     final start = _currentIndex + 1;
     final end = (start + _manualQueueCount).clamp(0, _playlist.length);

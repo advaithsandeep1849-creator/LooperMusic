@@ -1,7 +1,12 @@
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/services/memory_manager.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'dart:async';
 import 'dart:io';
+
+import 'package:looper_player/features/online/data/online_downloader.dart';
+export 'package:looper_player/features/online/data/flac_background_worker.dart'
+    show flacBackgroundMain;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/foundation.dart';
@@ -31,6 +36,19 @@ final dbInitializerProvider = FutureProvider<void>((ref) async {
   LoggerHelper.write('dbInitializerProvider: Initializing db and settings...');
   await DbService.init();
   await ref.read(settingsProvider.notifier).initialization;
+  unawaited(
+    ref
+        .read(downloadsProvider.notifier)
+        .recoverPersistedLosslessJobs()
+        .catchError((Object e, StackTrace s) {
+          LoggerHelper.write(
+            'dbInitializerProvider: Lossless download recovery failed',
+            e,
+            s,
+          );
+          return const <DownloadJob>[];
+        }),
+  );
   LoggerHelper.write('dbInitializerProvider: Initialization finished.');
 });
 
@@ -190,9 +208,7 @@ class MyApp extends ConsumerWidget {
 
     Widget buildHome() {
       return dbInit.when(
-        data: (_) => KeyboardHandler(
-          child: const HomeScreen(),
-        ),
+        data: (_) => KeyboardHandler(child: const HomeScreen()),
         loading: () => const PreAppLoadingScreenContent(),
         error: (err, stack) {
           LoggerHelper.write(

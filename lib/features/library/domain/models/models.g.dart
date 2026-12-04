@@ -20,72 +20,104 @@ const SongSchema = CollectionSchema(
     r'album': PropertySchema(id: 0, name: r'album', type: IsarType.string),
     r'artPath': PropertySchema(id: 1, name: r'artPath', type: IsarType.string),
     r'artist': PropertySchema(id: 2, name: r'artist', type: IsarType.string),
+    r'bitDepth': PropertySchema(id: 3, name: r'bitDepth', type: IsarType.long),
     r'dateAdded': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'dateAdded',
       type: IsarType.dateTime,
     ),
-    r'duration': PropertySchema(id: 4, name: r'duration', type: IsarType.long),
+    r'duration': PropertySchema(id: 5, name: r'duration', type: IsarType.long),
     r'equalizerGains': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'equalizerGains',
       type: IsarType.doubleList,
     ),
-    r'genre': PropertySchema(id: 6, name: r'genre', type: IsarType.string),
+    r'genre': PropertySchema(id: 7, name: r'genre', type: IsarType.string),
     r'hasCustomEqualizer': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'hasCustomEqualizer',
       type: IsarType.bool,
     ),
     r'isFavorite': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'isFavorite',
       type: IsarType.bool,
     ),
+    r'isrc': PropertySchema(id: 10, name: r'isrc', type: IsarType.string),
     r'lastPlayed': PropertySchema(
-      id: 9,
+      id: 11,
       name: r'lastPlayed',
       type: IsarType.dateTime,
     ),
     r'lastPositionMs': PropertySchema(
-      id: 10,
+      id: 12,
       name: r'lastPositionMs',
       type: IsarType.long,
     ),
-    r'lyrics': PropertySchema(id: 11, name: r'lyrics', type: IsarType.string),
+    r'lyrics': PropertySchema(id: 13, name: r'lyrics', type: IsarType.string),
     r'lyricsOffsetMs': PropertySchema(
-      id: 12,
+      id: 14,
       name: r'lyricsOffsetMs',
       type: IsarType.long,
     ),
     r'needsEnrichment': PropertySchema(
-      id: 13,
+      id: 15,
       name: r'needsEnrichment',
       type: IsarType.bool,
     ),
-    r'path': PropertySchema(id: 14, name: r'path', type: IsarType.string),
+    r'originalFormat': PropertySchema(
+      id: 16,
+      name: r'originalFormat',
+      type: IsarType.string,
+    ),
+    r'path': PropertySchema(id: 17, name: r'path', type: IsarType.string),
     r'playCount': PropertySchema(
-      id: 15,
+      id: 18,
       name: r'playCount',
       type: IsarType.long,
     ),
+    r'provenanceStatus': PropertySchema(
+      id: 19,
+      name: r'provenanceStatus',
+      type: IsarType.string,
+    ),
+    r'sampleRate': PropertySchema(
+      id: 20,
+      name: r'sampleRate',
+      type: IsarType.long,
+    ),
     r'searchTerms': PropertySchema(
-      id: 16,
+      id: 21,
       name: r'searchTerms',
       type: IsarType.stringList,
     ),
-    r'title': PropertySchema(id: 17, name: r'title', type: IsarType.string),
+    r'sourceProvider': PropertySchema(
+      id: 22,
+      name: r'sourceProvider',
+      type: IsarType.string,
+    ),
+    r'sourceServerId': PropertySchema(
+      id: 23,
+      name: r'sourceServerId',
+      type: IsarType.string,
+    ),
+    r'title': PropertySchema(id: 24, name: r'title', type: IsarType.string),
     r'totalListenedMs': PropertySchema(
-      id: 18,
+      id: 25,
       name: r'totalListenedMs',
       type: IsarType.long,
     ),
     r'trackNumber': PropertySchema(
-      id: 19,
+      id: 26,
       name: r'trackNumber',
       type: IsarType.long,
     ),
-    r'year': PropertySchema(id: 20, name: r'year', type: IsarType.long),
+    r'verificationStatus': PropertySchema(
+      id: 27,
+      name: r'verificationStatus',
+      type: IsarType.string,
+    ),
+    r'year': PropertySchema(id: 28, name: r'year', type: IsarType.long),
   },
 
   estimateSize: _songEstimateSize,
@@ -172,6 +204,19 @@ const SongSchema = CollectionSchema(
         ),
       ],
     ),
+    r'isrc': IndexSchema(
+      id: -1927634739440935338,
+      name: r'isrc',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'isrc',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+      ],
+    ),
     r'searchTerms': IndexSchema(
       id: 255720506161592250,
       name: r'searchTerms',
@@ -232,12 +277,30 @@ int _songEstimateSize(
     }
   }
   {
+    final value = object.isrc;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.lyrics;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
   }
+  {
+    final value = object.originalFormat;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.path.length * 3;
+  {
+    final value = object.provenanceStatus;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.searchTerms.length * 3;
   {
     for (var i = 0; i < object.searchTerms.length; i++) {
@@ -245,7 +308,25 @@ int _songEstimateSize(
       bytesCount += value.length * 3;
     }
   }
+  {
+    final value = object.sourceProvider;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.sourceServerId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.title.length * 3;
+  {
+    final value = object.verificationStatus;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -258,24 +339,32 @@ void _songSerialize(
   writer.writeString(offsets[0], object.album);
   writer.writeString(offsets[1], object.artPath);
   writer.writeString(offsets[2], object.artist);
-  writer.writeDateTime(offsets[3], object.dateAdded);
-  writer.writeLong(offsets[4], object.duration);
-  writer.writeDoubleList(offsets[5], object.equalizerGains);
-  writer.writeString(offsets[6], object.genre);
-  writer.writeBool(offsets[7], object.hasCustomEqualizer);
-  writer.writeBool(offsets[8], object.isFavorite);
-  writer.writeDateTime(offsets[9], object.lastPlayed);
-  writer.writeLong(offsets[10], object.lastPositionMs);
-  writer.writeString(offsets[11], object.lyrics);
-  writer.writeLong(offsets[12], object.lyricsOffsetMs);
-  writer.writeBool(offsets[13], object.needsEnrichment);
-  writer.writeString(offsets[14], object.path);
-  writer.writeLong(offsets[15], object.playCount);
-  writer.writeStringList(offsets[16], object.searchTerms);
-  writer.writeString(offsets[17], object.title);
-  writer.writeLong(offsets[18], object.totalListenedMs);
-  writer.writeLong(offsets[19], object.trackNumber);
-  writer.writeLong(offsets[20], object.year);
+  writer.writeLong(offsets[3], object.bitDepth);
+  writer.writeDateTime(offsets[4], object.dateAdded);
+  writer.writeLong(offsets[5], object.duration);
+  writer.writeDoubleList(offsets[6], object.equalizerGains);
+  writer.writeString(offsets[7], object.genre);
+  writer.writeBool(offsets[8], object.hasCustomEqualizer);
+  writer.writeBool(offsets[9], object.isFavorite);
+  writer.writeString(offsets[10], object.isrc);
+  writer.writeDateTime(offsets[11], object.lastPlayed);
+  writer.writeLong(offsets[12], object.lastPositionMs);
+  writer.writeString(offsets[13], object.lyrics);
+  writer.writeLong(offsets[14], object.lyricsOffsetMs);
+  writer.writeBool(offsets[15], object.needsEnrichment);
+  writer.writeString(offsets[16], object.originalFormat);
+  writer.writeString(offsets[17], object.path);
+  writer.writeLong(offsets[18], object.playCount);
+  writer.writeString(offsets[19], object.provenanceStatus);
+  writer.writeLong(offsets[20], object.sampleRate);
+  writer.writeStringList(offsets[21], object.searchTerms);
+  writer.writeString(offsets[22], object.sourceProvider);
+  writer.writeString(offsets[23], object.sourceServerId);
+  writer.writeString(offsets[24], object.title);
+  writer.writeLong(offsets[25], object.totalListenedMs);
+  writer.writeLong(offsets[26], object.trackNumber);
+  writer.writeString(offsets[27], object.verificationStatus);
+  writer.writeLong(offsets[28], object.year);
 }
 
 Song _songDeserialize(
@@ -288,24 +377,32 @@ Song _songDeserialize(
   object.album = reader.readStringOrNull(offsets[0]);
   object.artPath = reader.readStringOrNull(offsets[1]);
   object.artist = reader.readStringOrNull(offsets[2]);
-  object.dateAdded = reader.readDateTime(offsets[3]);
-  object.duration = reader.readLongOrNull(offsets[4]);
-  object.equalizerGains = reader.readDoubleList(offsets[5]);
-  object.genre = reader.readStringOrNull(offsets[6]);
-  object.hasCustomEqualizer = reader.readBool(offsets[7]);
+  object.bitDepth = reader.readLongOrNull(offsets[3]);
+  object.dateAdded = reader.readDateTime(offsets[4]);
+  object.duration = reader.readLongOrNull(offsets[5]);
+  object.equalizerGains = reader.readDoubleList(offsets[6]);
+  object.genre = reader.readStringOrNull(offsets[7]);
+  object.hasCustomEqualizer = reader.readBool(offsets[8]);
   object.id = id;
-  object.isFavorite = reader.readBool(offsets[8]);
-  object.lastPlayed = reader.readDateTimeOrNull(offsets[9]);
-  object.lastPositionMs = reader.readLong(offsets[10]);
-  object.lyrics = reader.readStringOrNull(offsets[11]);
-  object.lyricsOffsetMs = reader.readLongOrNull(offsets[12]);
-  object.needsEnrichment = reader.readBool(offsets[13]);
-  object.path = reader.readString(offsets[14]);
-  object.playCount = reader.readLong(offsets[15]);
-  object.title = reader.readString(offsets[17]);
-  object.totalListenedMs = reader.readLong(offsets[18]);
-  object.trackNumber = reader.readLongOrNull(offsets[19]);
-  object.year = reader.readLongOrNull(offsets[20]);
+  object.isFavorite = reader.readBool(offsets[9]);
+  object.isrc = reader.readStringOrNull(offsets[10]);
+  object.lastPlayed = reader.readDateTimeOrNull(offsets[11]);
+  object.lastPositionMs = reader.readLong(offsets[12]);
+  object.lyrics = reader.readStringOrNull(offsets[13]);
+  object.lyricsOffsetMs = reader.readLongOrNull(offsets[14]);
+  object.needsEnrichment = reader.readBool(offsets[15]);
+  object.originalFormat = reader.readStringOrNull(offsets[16]);
+  object.path = reader.readString(offsets[17]);
+  object.playCount = reader.readLong(offsets[18]);
+  object.provenanceStatus = reader.readStringOrNull(offsets[19]);
+  object.sampleRate = reader.readLongOrNull(offsets[20]);
+  object.sourceProvider = reader.readStringOrNull(offsets[22]);
+  object.sourceServerId = reader.readStringOrNull(offsets[23]);
+  object.title = reader.readString(offsets[24]);
+  object.totalListenedMs = reader.readLong(offsets[25]);
+  object.trackNumber = reader.readLongOrNull(offsets[26]);
+  object.verificationStatus = reader.readStringOrNull(offsets[27]);
+  object.year = reader.readLongOrNull(offsets[28]);
   return object;
 }
 
@@ -323,40 +420,56 @@ P _songDeserializeProp<P>(
     case 2:
       return (reader.readStringOrNull(offset)) as P;
     case 3:
-      return (reader.readDateTime(offset)) as P;
-    case 4:
       return (reader.readLongOrNull(offset)) as P;
+    case 4:
+      return (reader.readDateTime(offset)) as P;
     case 5:
-      return (reader.readDoubleList(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 6:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDoubleList(offset)) as P;
     case 7:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 8:
       return (reader.readBool(offset)) as P;
     case 9:
-      return (reader.readDateTimeOrNull(offset)) as P;
-    case 10:
-      return (reader.readLong(offset)) as P;
-    case 11:
-      return (reader.readStringOrNull(offset)) as P;
-    case 12:
-      return (reader.readLongOrNull(offset)) as P;
-    case 13:
       return (reader.readBool(offset)) as P;
-    case 14:
-      return (reader.readString(offset)) as P;
-    case 15:
+    case 10:
+      return (reader.readStringOrNull(offset)) as P;
+    case 11:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 12:
       return (reader.readLong(offset)) as P;
+    case 13:
+      return (reader.readStringOrNull(offset)) as P;
+    case 14:
+      return (reader.readLongOrNull(offset)) as P;
+    case 15:
+      return (reader.readBool(offset)) as P;
     case 16:
-      return (reader.readStringList(offset) ?? []) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 17:
       return (reader.readString(offset)) as P;
     case 18:
       return (reader.readLong(offset)) as P;
     case 19:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 20:
+      return (reader.readLongOrNull(offset)) as P;
+    case 21:
+      return (reader.readStringList(offset) ?? []) as P;
+    case 22:
+      return (reader.readStringOrNull(offset)) as P;
+    case 23:
+      return (reader.readStringOrNull(offset)) as P;
+    case 24:
+      return (reader.readString(offset)) as P;
+    case 25:
+      return (reader.readLong(offset)) as P;
+    case 26:
+      return (reader.readLongOrNull(offset)) as P;
+    case 27:
+      return (reader.readStringOrNull(offset)) as P;
+    case 28:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1018,6 +1131,77 @@ extension SongQueryWhere on QueryBuilder<Song, Song, QWhereClause> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterWhereClause> isrcIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'isrc', value: [null]),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterWhereClause> isrcIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'isrc',
+          lower: [null],
+          includeLower: false,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterWhereClause> isrcEqualTo(String? isrc) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'isrc', value: [isrc]),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterWhereClause> isrcNotEqualTo(String? isrc) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isrc',
+                lower: [],
+                upper: [isrc],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isrc',
+                lower: [isrc],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isrc',
+                lower: [isrc],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'isrc',
+                lower: [],
+                upper: [isrc],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterWhereClause> searchTermsElementEqualTo(
     String searchTermsElement,
   ) {
@@ -1664,6 +1848,79 @@ extension SongQueryFilter on QueryBuilder<Song, Song, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterFilterCondition> bitDepthIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'bitDepth'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> bitDepthIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'bitDepth'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> bitDepthEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'bitDepth', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> bitDepthGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'bitDepth',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> bitDepthLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'bitDepth',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> bitDepthBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'bitDepth',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterFilterCondition> dateAddedEqualTo(
     DateTime value,
   ) {
@@ -2179,6 +2436,168 @@ extension SongQueryFilter on QueryBuilder<Song, Song, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'isrc'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'isrc'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'isrc',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'isrc',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isrc', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> isrcIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'isrc', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterFilterCondition> lastPlayedIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -2560,6 +2979,168 @@ extension SongQueryFilter on QueryBuilder<Song, Song, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'originalFormat'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'originalFormat'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'originalFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'originalFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'originalFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'originalFormat',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'originalFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'originalFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'originalFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'originalFormat',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'originalFormat', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> originalFormatIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'originalFormat', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterFilterCondition> pathEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -2754,6 +3335,243 @@ extension SongQueryFilter on QueryBuilder<Song, Song, QFilterCondition> {
       return query.addFilterCondition(
         FilterCondition.between(
           property: r'playCount',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'provenanceStatus'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'provenanceStatus'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'provenanceStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'provenanceStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'provenanceStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'provenanceStatus',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'provenanceStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'provenanceStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'provenanceStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'provenanceStatus',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'provenanceStatus', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> provenanceStatusIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'provenanceStatus', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sampleRateIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'sampleRate'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sampleRateIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'sampleRate'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sampleRateEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sampleRate', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sampleRateGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sampleRate',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sampleRateLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sampleRate',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sampleRateBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sampleRate',
           lower: lower,
           includeLower: includeLower,
           upper: upper,
@@ -2961,6 +3779,330 @@ extension SongQueryFilter on QueryBuilder<Song, Song, QFilterCondition> {
         includeLower,
         upper,
         includeUpper,
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'sourceProvider'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'sourceProvider'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'sourceProvider',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sourceProvider',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sourceProvider',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sourceProvider',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'sourceProvider',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'sourceProvider',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'sourceProvider',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'sourceProvider',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sourceProvider', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceProviderIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'sourceProvider', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'sourceServerId'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'sourceServerId'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'sourceServerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sourceServerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sourceServerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sourceServerId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'sourceServerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'sourceServerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'sourceServerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'sourceServerId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sourceServerId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> sourceServerIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'sourceServerId', value: ''),
       );
     });
   }
@@ -3245,6 +4387,170 @@ extension SongQueryFilter on QueryBuilder<Song, Song, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'verificationStatus'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition>
+  verificationStatusIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'verificationStatus'),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'verificationStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'verificationStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'verificationStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'verificationStatus',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'verificationStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'verificationStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'verificationStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'verificationStatus',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition> verificationStatusIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'verificationStatus', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterFilterCondition>
+  verificationStatusIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'verificationStatus', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterFilterCondition> yearIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -3360,6 +4666,18 @@ extension SongQuerySortBy on QueryBuilder<Song, Song, QSortBy> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterSortBy> sortByBitDepth() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bitDepth', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByBitDepthDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bitDepth', Sort.desc);
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterSortBy> sortByDateAdded() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'dateAdded', Sort.asc);
@@ -3417,6 +4735,18 @@ extension SongQuerySortBy on QueryBuilder<Song, Song, QSortBy> {
   QueryBuilder<Song, Song, QAfterSortBy> sortByIsFavoriteDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isFavorite', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByIsrc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByIsrcDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.desc);
     });
   }
 
@@ -3480,6 +4810,18 @@ extension SongQuerySortBy on QueryBuilder<Song, Song, QSortBy> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterSortBy> sortByOriginalFormat() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'originalFormat', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByOriginalFormatDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'originalFormat', Sort.desc);
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterSortBy> sortByPath() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'path', Sort.asc);
@@ -3501,6 +4843,54 @@ extension SongQuerySortBy on QueryBuilder<Song, Song, QSortBy> {
   QueryBuilder<Song, Song, QAfterSortBy> sortByPlayCountDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'playCount', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByProvenanceStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'provenanceStatus', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByProvenanceStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'provenanceStatus', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortBySampleRate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sampleRate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortBySampleRateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sampleRate', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortBySourceProvider() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceProvider', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortBySourceProviderDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceProvider', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortBySourceServerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceServerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortBySourceServerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceServerId', Sort.desc);
     });
   }
 
@@ -3537,6 +4927,18 @@ extension SongQuerySortBy on QueryBuilder<Song, Song, QSortBy> {
   QueryBuilder<Song, Song, QAfterSortBy> sortByTrackNumberDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'trackNumber', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByVerificationStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'verificationStatus', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> sortByVerificationStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'verificationStatus', Sort.desc);
     });
   }
 
@@ -3587,6 +4989,18 @@ extension SongQuerySortThenBy on QueryBuilder<Song, Song, QSortThenBy> {
   QueryBuilder<Song, Song, QAfterSortBy> thenByArtistDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'artist', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByBitDepth() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bitDepth', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByBitDepthDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'bitDepth', Sort.desc);
     });
   }
 
@@ -3662,6 +5076,18 @@ extension SongQuerySortThenBy on QueryBuilder<Song, Song, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterSortBy> thenByIsrc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByIsrcDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.desc);
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterSortBy> thenByLastPlayed() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastPlayed', Sort.asc);
@@ -3722,6 +5148,18 @@ extension SongQuerySortThenBy on QueryBuilder<Song, Song, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Song, Song, QAfterSortBy> thenByOriginalFormat() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'originalFormat', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByOriginalFormatDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'originalFormat', Sort.desc);
+    });
+  }
+
   QueryBuilder<Song, Song, QAfterSortBy> thenByPath() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'path', Sort.asc);
@@ -3743,6 +5181,54 @@ extension SongQuerySortThenBy on QueryBuilder<Song, Song, QSortThenBy> {
   QueryBuilder<Song, Song, QAfterSortBy> thenByPlayCountDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'playCount', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByProvenanceStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'provenanceStatus', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByProvenanceStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'provenanceStatus', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenBySampleRate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sampleRate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenBySampleRateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sampleRate', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenBySourceProvider() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceProvider', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenBySourceProviderDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceProvider', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenBySourceServerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceServerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenBySourceServerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceServerId', Sort.desc);
     });
   }
 
@@ -3779,6 +5265,18 @@ extension SongQuerySortThenBy on QueryBuilder<Song, Song, QSortThenBy> {
   QueryBuilder<Song, Song, QAfterSortBy> thenByTrackNumberDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'trackNumber', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByVerificationStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'verificationStatus', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Song, Song, QAfterSortBy> thenByVerificationStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'verificationStatus', Sort.desc);
     });
   }
 
@@ -3820,6 +5318,12 @@ extension SongQueryWhereDistinct on QueryBuilder<Song, Song, QDistinct> {
     });
   }
 
+  QueryBuilder<Song, Song, QDistinct> distinctByBitDepth() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'bitDepth');
+    });
+  }
+
   QueryBuilder<Song, Song, QDistinct> distinctByDateAdded() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'dateAdded');
@@ -3858,6 +5362,14 @@ extension SongQueryWhereDistinct on QueryBuilder<Song, Song, QDistinct> {
     });
   }
 
+  QueryBuilder<Song, Song, QDistinct> distinctByIsrc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isrc', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Song, Song, QDistinct> distinctByLastPlayed() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'lastPlayed');
@@ -3890,6 +5402,17 @@ extension SongQueryWhereDistinct on QueryBuilder<Song, Song, QDistinct> {
     });
   }
 
+  QueryBuilder<Song, Song, QDistinct> distinctByOriginalFormat({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'originalFormat',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<Song, Song, QDistinct> distinctByPath({
     bool caseSensitive = true,
   }) {
@@ -3904,9 +5427,48 @@ extension SongQueryWhereDistinct on QueryBuilder<Song, Song, QDistinct> {
     });
   }
 
+  QueryBuilder<Song, Song, QDistinct> distinctByProvenanceStatus({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'provenanceStatus',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QDistinct> distinctBySampleRate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'sampleRate');
+    });
+  }
+
   QueryBuilder<Song, Song, QDistinct> distinctBySearchTerms() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'searchTerms');
+    });
+  }
+
+  QueryBuilder<Song, Song, QDistinct> distinctBySourceProvider({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'sourceProvider',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<Song, Song, QDistinct> distinctBySourceServerId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'sourceServerId',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 
@@ -3927,6 +5489,17 @@ extension SongQueryWhereDistinct on QueryBuilder<Song, Song, QDistinct> {
   QueryBuilder<Song, Song, QDistinct> distinctByTrackNumber() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'trackNumber');
+    });
+  }
+
+  QueryBuilder<Song, Song, QDistinct> distinctByVerificationStatus({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'verificationStatus',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 
@@ -3959,6 +5532,12 @@ extension SongQueryProperty on QueryBuilder<Song, Song, QQueryProperty> {
   QueryBuilder<Song, String?, QQueryOperations> artistProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'artist');
+    });
+  }
+
+  QueryBuilder<Song, int?, QQueryOperations> bitDepthProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'bitDepth');
     });
   }
 
@@ -3998,6 +5577,12 @@ extension SongQueryProperty on QueryBuilder<Song, Song, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Song, String?, QQueryOperations> isrcProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isrc');
+    });
+  }
+
   QueryBuilder<Song, DateTime?, QQueryOperations> lastPlayedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'lastPlayed');
@@ -4028,6 +5613,12 @@ extension SongQueryProperty on QueryBuilder<Song, Song, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Song, String?, QQueryOperations> originalFormatProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'originalFormat');
+    });
+  }
+
   QueryBuilder<Song, String, QQueryOperations> pathProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'path');
@@ -4040,9 +5631,33 @@ extension SongQueryProperty on QueryBuilder<Song, Song, QQueryProperty> {
     });
   }
 
+  QueryBuilder<Song, String?, QQueryOperations> provenanceStatusProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'provenanceStatus');
+    });
+  }
+
+  QueryBuilder<Song, int?, QQueryOperations> sampleRateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sampleRate');
+    });
+  }
+
   QueryBuilder<Song, List<String>, QQueryOperations> searchTermsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'searchTerms');
+    });
+  }
+
+  QueryBuilder<Song, String?, QQueryOperations> sourceProviderProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sourceProvider');
+    });
+  }
+
+  QueryBuilder<Song, String?, QQueryOperations> sourceServerIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sourceServerId');
     });
   }
 
@@ -4061,6 +5676,12 @@ extension SongQueryProperty on QueryBuilder<Song, Song, QQueryProperty> {
   QueryBuilder<Song, int?, QQueryOperations> trackNumberProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'trackNumber');
+    });
+  }
+
+  QueryBuilder<Song, String?, QQueryOperations> verificationStatusProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'verificationStatus');
     });
   }
 
@@ -26009,6 +27630,8511 @@ extension AppSettingsQueryProperty
   QueryBuilder<AppSettings, double, QQueryOperations> volumeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'volume');
+    });
+  }
+}
+
+// coverage:ignore-file
+// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
+
+extension GetDownloadJobCollection on Isar {
+  IsarCollection<DownloadJob> get downloadJobs => this.collection();
+}
+
+const DownloadJobSchema = CollectionSchema(
+  name: r'DownloadJob',
+  id: -4183604532101285418,
+  properties: {
+    r'activeProcessInstanceId': PropertySchema(
+      id: 0,
+      name: r'activeProcessInstanceId',
+      type: IsarType.string,
+    ),
+    r'activeWorkerId': PropertySchema(
+      id: 1,
+      name: r'activeWorkerId',
+      type: IsarType.string,
+    ),
+    r'album': PropertySchema(id: 2, name: r'album', type: IsarType.string),
+    r'artist': PropertySchema(id: 3, name: r'artist', type: IsarType.string),
+    r'cancelEpoch': PropertySchema(
+      id: 4,
+      name: r'cancelEpoch',
+      type: IsarType.long,
+    ),
+    r'claimEpoch': PropertySchema(
+      id: 5,
+      name: r'claimEpoch',
+      type: IsarType.long,
+    ),
+    r'claimedAt': PropertySchema(
+      id: 6,
+      name: r'claimedAt',
+      type: IsarType.dateTime,
+    ),
+    r'createdAt': PropertySchema(
+      id: 7,
+      name: r'createdAt',
+      type: IsarType.dateTime,
+    ),
+    r'destinationPath': PropertySchema(
+      id: 8,
+      name: r'destinationPath',
+      type: IsarType.string,
+    ),
+    r'downloadedBytes': PropertySchema(
+      id: 9,
+      name: r'downloadedBytes',
+      type: IsarType.long,
+    ),
+    r'durationMs': PropertySchema(
+      id: 10,
+      name: r'durationMs',
+      type: IsarType.long,
+    ),
+    r'epoch': PropertySchema(id: 11, name: r'epoch', type: IsarType.long),
+    r'etag': PropertySchema(id: 12, name: r'etag', type: IsarType.string),
+    r'expectedBytes': PropertySchema(
+      id: 13,
+      name: r'expectedBytes',
+      type: IsarType.long,
+    ),
+    r'failureReason': PropertySchema(
+      id: 14,
+      name: r'failureReason',
+      type: IsarType.string,
+    ),
+    r'isrc': PropertySchema(id: 15, name: r'isrc', type: IsarType.string),
+    r'jobId': PropertySchema(id: 16, name: r'jobId', type: IsarType.string),
+    r'lastFailureClass': PropertySchema(
+      id: 17,
+      name: r'lastFailureClass',
+      type: IsarType.string,
+    ),
+    r'lastModified': PropertySchema(
+      id: 18,
+      name: r'lastModified',
+      type: IsarType.string,
+    ),
+    r'nextRetryAt': PropertySchema(
+      id: 19,
+      name: r'nextRetryAt',
+      type: IsarType.dateTime,
+    ),
+    r'partialPath': PropertySchema(
+      id: 20,
+      name: r'partialPath',
+      type: IsarType.string,
+    ),
+    r'preferredFormat': PropertySchema(
+      id: 21,
+      name: r'preferredFormat',
+      type: IsarType.string,
+    ),
+    r'providerId': PropertySchema(
+      id: 22,
+      name: r'providerId',
+      type: IsarType.string,
+    ),
+    r'requestId': PropertySchema(
+      id: 23,
+      name: r'requestId',
+      type: IsarType.string,
+    ),
+    r'retryCount': PropertySchema(
+      id: 24,
+      name: r'retryCount',
+      type: IsarType.long,
+    ),
+    r'serverId': PropertySchema(
+      id: 25,
+      name: r'serverId',
+      type: IsarType.string,
+    ),
+    r'sourceTrackId': PropertySchema(
+      id: 26,
+      name: r'sourceTrackId',
+      type: IsarType.string,
+    ),
+    r'status': PropertySchema(id: 27, name: r'status', type: IsarType.string),
+    r'thumbnail': PropertySchema(
+      id: 28,
+      name: r'thumbnail',
+      type: IsarType.string,
+    ),
+    r'title': PropertySchema(id: 29, name: r'title', type: IsarType.string),
+    r'updatedAt': PropertySchema(
+      id: 30,
+      name: r'updatedAt',
+      type: IsarType.dateTime,
+    ),
+    r'workManagerEnqueuePending': PropertySchema(
+      id: 31,
+      name: r'workManagerEnqueuePending',
+      type: IsarType.bool,
+    ),
+    r'year': PropertySchema(id: 32, name: r'year', type: IsarType.long),
+  },
+
+  estimateSize: _downloadJobEstimateSize,
+  serialize: _downloadJobSerialize,
+  deserialize: _downloadJobDeserialize,
+  deserializeProp: _downloadJobDeserializeProp,
+  idName: r'id',
+  indexes: {
+    r'jobId': IndexSchema(
+      id: 7916160552736803877,
+      name: r'jobId',
+      unique: true,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'jobId',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+      ],
+    ),
+    r'status': IndexSchema(
+      id: -107785170620420283,
+      name: r'status',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'status',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+      ],
+    ),
+    r'createdAt': IndexSchema(
+      id: -3433535483987302584,
+      name: r'createdAt',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'createdAt',
+          type: IndexType.value,
+          caseSensitive: false,
+        ),
+      ],
+    ),
+  },
+  links: {},
+  embeddedSchemas: {},
+
+  getId: _downloadJobGetId,
+  getLinks: _downloadJobGetLinks,
+  attach: _downloadJobAttach,
+  version: '3.4.1',
+);
+
+int _downloadJobEstimateSize(
+  DownloadJob object,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  var bytesCount = offsets.last;
+  {
+    final value = object.activeProcessInstanceId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.activeWorkerId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.album;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.artist;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.destinationPath;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.etag;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.failureReason;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.isrc;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  bytesCount += 3 + object.jobId.length * 3;
+  {
+    final value = object.lastFailureClass;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.lastModified;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.partialPath;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  bytesCount += 3 + object.preferredFormat.length * 3;
+  bytesCount += 3 + object.providerId.length * 3;
+  bytesCount += 3 + object.requestId.length * 3;
+  bytesCount += 3 + object.serverId.length * 3;
+  bytesCount += 3 + object.sourceTrackId.length * 3;
+  bytesCount += 3 + object.status.length * 3;
+  {
+    final value = object.thumbnail;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  bytesCount += 3 + object.title.length * 3;
+  return bytesCount;
+}
+
+void _downloadJobSerialize(
+  DownloadJob object,
+  IsarWriter writer,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  writer.writeString(offsets[0], object.activeProcessInstanceId);
+  writer.writeString(offsets[1], object.activeWorkerId);
+  writer.writeString(offsets[2], object.album);
+  writer.writeString(offsets[3], object.artist);
+  writer.writeLong(offsets[4], object.cancelEpoch);
+  writer.writeLong(offsets[5], object.claimEpoch);
+  writer.writeDateTime(offsets[6], object.claimedAt);
+  writer.writeDateTime(offsets[7], object.createdAt);
+  writer.writeString(offsets[8], object.destinationPath);
+  writer.writeLong(offsets[9], object.downloadedBytes);
+  writer.writeLong(offsets[10], object.durationMs);
+  writer.writeLong(offsets[11], object.epoch);
+  writer.writeString(offsets[12], object.etag);
+  writer.writeLong(offsets[13], object.expectedBytes);
+  writer.writeString(offsets[14], object.failureReason);
+  writer.writeString(offsets[15], object.isrc);
+  writer.writeString(offsets[16], object.jobId);
+  writer.writeString(offsets[17], object.lastFailureClass);
+  writer.writeString(offsets[18], object.lastModified);
+  writer.writeDateTime(offsets[19], object.nextRetryAt);
+  writer.writeString(offsets[20], object.partialPath);
+  writer.writeString(offsets[21], object.preferredFormat);
+  writer.writeString(offsets[22], object.providerId);
+  writer.writeString(offsets[23], object.requestId);
+  writer.writeLong(offsets[24], object.retryCount);
+  writer.writeString(offsets[25], object.serverId);
+  writer.writeString(offsets[26], object.sourceTrackId);
+  writer.writeString(offsets[27], object.status);
+  writer.writeString(offsets[28], object.thumbnail);
+  writer.writeString(offsets[29], object.title);
+  writer.writeDateTime(offsets[30], object.updatedAt);
+  writer.writeBool(offsets[31], object.workManagerEnqueuePending);
+  writer.writeLong(offsets[32], object.year);
+}
+
+DownloadJob _downloadJobDeserialize(
+  Id id,
+  IsarReader reader,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  final object = DownloadJob();
+  object.activeProcessInstanceId = reader.readStringOrNull(offsets[0]);
+  object.activeWorkerId = reader.readStringOrNull(offsets[1]);
+  object.album = reader.readStringOrNull(offsets[2]);
+  object.artist = reader.readStringOrNull(offsets[3]);
+  object.cancelEpoch = reader.readLongOrNull(offsets[4]);
+  object.claimEpoch = reader.readLongOrNull(offsets[5]);
+  object.claimedAt = reader.readDateTimeOrNull(offsets[6]);
+  object.createdAt = reader.readDateTime(offsets[7]);
+  object.destinationPath = reader.readStringOrNull(offsets[8]);
+  object.downloadedBytes = reader.readLong(offsets[9]);
+  object.durationMs = reader.readLongOrNull(offsets[10]);
+  object.epoch = reader.readLong(offsets[11]);
+  object.etag = reader.readStringOrNull(offsets[12]);
+  object.expectedBytes = reader.readLongOrNull(offsets[13]);
+  object.failureReason = reader.readStringOrNull(offsets[14]);
+  object.id = id;
+  object.isrc = reader.readStringOrNull(offsets[15]);
+  object.jobId = reader.readString(offsets[16]);
+  object.lastFailureClass = reader.readStringOrNull(offsets[17]);
+  object.lastModified = reader.readStringOrNull(offsets[18]);
+  object.nextRetryAt = reader.readDateTimeOrNull(offsets[19]);
+  object.partialPath = reader.readStringOrNull(offsets[20]);
+  object.preferredFormat = reader.readString(offsets[21]);
+  object.providerId = reader.readString(offsets[22]);
+  object.requestId = reader.readString(offsets[23]);
+  object.retryCount = reader.readLong(offsets[24]);
+  object.serverId = reader.readString(offsets[25]);
+  object.sourceTrackId = reader.readString(offsets[26]);
+  object.status = reader.readString(offsets[27]);
+  object.thumbnail = reader.readStringOrNull(offsets[28]);
+  object.title = reader.readString(offsets[29]);
+  object.updatedAt = reader.readDateTime(offsets[30]);
+  object.workManagerEnqueuePending = reader.readBool(offsets[31]);
+  object.year = reader.readLongOrNull(offsets[32]);
+  return object;
+}
+
+P _downloadJobDeserializeProp<P>(
+  IsarReader reader,
+  int propertyId,
+  int offset,
+  Map<Type, List<int>> allOffsets,
+) {
+  switch (propertyId) {
+    case 0:
+      return (reader.readStringOrNull(offset)) as P;
+    case 1:
+      return (reader.readStringOrNull(offset)) as P;
+    case 2:
+      return (reader.readStringOrNull(offset)) as P;
+    case 3:
+      return (reader.readStringOrNull(offset)) as P;
+    case 4:
+      return (reader.readLongOrNull(offset)) as P;
+    case 5:
+      return (reader.readLongOrNull(offset)) as P;
+    case 6:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 7:
+      return (reader.readDateTime(offset)) as P;
+    case 8:
+      return (reader.readStringOrNull(offset)) as P;
+    case 9:
+      return (reader.readLong(offset)) as P;
+    case 10:
+      return (reader.readLongOrNull(offset)) as P;
+    case 11:
+      return (reader.readLong(offset)) as P;
+    case 12:
+      return (reader.readStringOrNull(offset)) as P;
+    case 13:
+      return (reader.readLongOrNull(offset)) as P;
+    case 14:
+      return (reader.readStringOrNull(offset)) as P;
+    case 15:
+      return (reader.readStringOrNull(offset)) as P;
+    case 16:
+      return (reader.readString(offset)) as P;
+    case 17:
+      return (reader.readStringOrNull(offset)) as P;
+    case 18:
+      return (reader.readStringOrNull(offset)) as P;
+    case 19:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 20:
+      return (reader.readStringOrNull(offset)) as P;
+    case 21:
+      return (reader.readString(offset)) as P;
+    case 22:
+      return (reader.readString(offset)) as P;
+    case 23:
+      return (reader.readString(offset)) as P;
+    case 24:
+      return (reader.readLong(offset)) as P;
+    case 25:
+      return (reader.readString(offset)) as P;
+    case 26:
+      return (reader.readString(offset)) as P;
+    case 27:
+      return (reader.readString(offset)) as P;
+    case 28:
+      return (reader.readStringOrNull(offset)) as P;
+    case 29:
+      return (reader.readString(offset)) as P;
+    case 30:
+      return (reader.readDateTime(offset)) as P;
+    case 31:
+      return (reader.readBool(offset)) as P;
+    case 32:
+      return (reader.readLongOrNull(offset)) as P;
+    default:
+      throw IsarError('Unknown property with id $propertyId');
+  }
+}
+
+Id _downloadJobGetId(DownloadJob object) {
+  return object.id;
+}
+
+List<IsarLinkBase<dynamic>> _downloadJobGetLinks(DownloadJob object) {
+  return [];
+}
+
+void _downloadJobAttach(
+  IsarCollection<dynamic> col,
+  Id id,
+  DownloadJob object,
+) {
+  object.id = id;
+}
+
+extension DownloadJobByIndex on IsarCollection<DownloadJob> {
+  Future<DownloadJob?> getByJobId(String jobId) {
+    return getByIndex(r'jobId', [jobId]);
+  }
+
+  DownloadJob? getByJobIdSync(String jobId) {
+    return getByIndexSync(r'jobId', [jobId]);
+  }
+
+  Future<bool> deleteByJobId(String jobId) {
+    return deleteByIndex(r'jobId', [jobId]);
+  }
+
+  bool deleteByJobIdSync(String jobId) {
+    return deleteByIndexSync(r'jobId', [jobId]);
+  }
+
+  Future<List<DownloadJob?>> getAllByJobId(List<String> jobIdValues) {
+    final values = jobIdValues.map((e) => [e]).toList();
+    return getAllByIndex(r'jobId', values);
+  }
+
+  List<DownloadJob?> getAllByJobIdSync(List<String> jobIdValues) {
+    final values = jobIdValues.map((e) => [e]).toList();
+    return getAllByIndexSync(r'jobId', values);
+  }
+
+  Future<int> deleteAllByJobId(List<String> jobIdValues) {
+    final values = jobIdValues.map((e) => [e]).toList();
+    return deleteAllByIndex(r'jobId', values);
+  }
+
+  int deleteAllByJobIdSync(List<String> jobIdValues) {
+    final values = jobIdValues.map((e) => [e]).toList();
+    return deleteAllByIndexSync(r'jobId', values);
+  }
+
+  Future<Id> putByJobId(DownloadJob object) {
+    return putByIndex(r'jobId', object);
+  }
+
+  Id putByJobIdSync(DownloadJob object, {bool saveLinks = true}) {
+    return putByIndexSync(r'jobId', object, saveLinks: saveLinks);
+  }
+
+  Future<List<Id>> putAllByJobId(List<DownloadJob> objects) {
+    return putAllByIndex(r'jobId', objects);
+  }
+
+  List<Id> putAllByJobIdSync(
+    List<DownloadJob> objects, {
+    bool saveLinks = true,
+  }) {
+    return putAllByIndexSync(r'jobId', objects, saveLinks: saveLinks);
+  }
+}
+
+extension DownloadJobQueryWhereSort
+    on QueryBuilder<DownloadJob, DownloadJob, QWhere> {
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhere> anyId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(const IdWhereClause.any());
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhere> anyCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'createdAt'),
+      );
+    });
+  }
+}
+
+extension DownloadJobQueryWhere
+    on QueryBuilder<DownloadJob, DownloadJob, QWhereClause> {
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> idEqualTo(Id id) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> idNotEqualTo(
+    Id id,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            )
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            )
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> idGreaterThan(
+    Id id, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.greaterThan(lower: id, includeLower: include),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> idLessThan(
+    Id id, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.lessThan(upper: id, includeUpper: include),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> idBetween(
+    Id lowerId,
+    Id upperId, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.between(
+          lower: lowerId,
+          includeLower: includeLower,
+          upper: upperId,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> jobIdEqualTo(
+    String jobId,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'jobId', value: [jobId]),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> jobIdNotEqualTo(
+    String jobId,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [],
+                upper: [jobId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [jobId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [jobId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [],
+                upper: [jobId],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> statusEqualTo(
+    String status,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'status', value: [status]),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> statusNotEqualTo(
+    String status,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'status',
+                lower: [],
+                upper: [status],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'status',
+                lower: [status],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'status',
+                lower: [status],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'status',
+                lower: [],
+                upper: [status],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> createdAtEqualTo(
+    DateTime createdAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'createdAt', value: [createdAt]),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> createdAtNotEqualTo(
+    DateTime createdAt,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'createdAt',
+                lower: [],
+                upper: [createdAt],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'createdAt',
+                lower: [createdAt],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'createdAt',
+                lower: [createdAt],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'createdAt',
+                lower: [],
+                upper: [createdAt],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause>
+  createdAtGreaterThan(DateTime createdAt, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'createdAt',
+          lower: [createdAt],
+          includeLower: include,
+          upper: [],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> createdAtLessThan(
+    DateTime createdAt, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'createdAt',
+          lower: [],
+          upper: [createdAt],
+          includeUpper: include,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterWhereClause> createdAtBetween(
+    DateTime lowerCreatedAt,
+    DateTime upperCreatedAt, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'createdAt',
+          lower: [lowerCreatedAt],
+          includeLower: includeLower,
+          upper: [upperCreatedAt],
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+}
+
+extension DownloadJobQueryFilter
+    on QueryBuilder<DownloadJob, DownloadJob, QFilterCondition> {
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'activeProcessInstanceId'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'activeProcessInstanceId'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'activeProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'activeProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'activeProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'activeProcessInstanceId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'activeProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'activeProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'activeProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'activeProcessInstanceId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'activeProcessInstanceId',
+          value: '',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeProcessInstanceIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          property: r'activeProcessInstanceId',
+          value: '',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'activeWorkerId'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'activeWorkerId'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'activeWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'activeWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'activeWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'activeWorkerId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'activeWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'activeWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'activeWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'activeWorkerId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'activeWorkerId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  activeWorkerIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'activeWorkerId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'album'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  albumIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'album'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'album',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  albumGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'album',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'album',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'album',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'album',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'album',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'album',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'album',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> albumIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'album', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  albumIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'album', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> artistIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'artist'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  artistIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'artist'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> artistEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'artist',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  artistGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'artist',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> artistLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'artist',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> artistBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'artist',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  artistStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'artist',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> artistEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'artist',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> artistContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'artist',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> artistMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'artist',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  artistIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'artist', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  artistIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'artist', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  cancelEpochIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'cancelEpoch'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  cancelEpochIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'cancelEpoch'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  cancelEpochEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'cancelEpoch', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  cancelEpochGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'cancelEpoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  cancelEpochLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'cancelEpoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  cancelEpochBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'cancelEpoch',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimEpochIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'claimEpoch'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimEpochIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'claimEpoch'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimEpochEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'claimEpoch', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimEpochGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'claimEpoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimEpochLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'claimEpoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimEpochBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'claimEpoch',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimedAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'claimedAt'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimedAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'claimedAt'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimedAtEqualTo(DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'claimedAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimedAtGreaterThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'claimedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimedAtLessThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'claimedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  claimedAtBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'claimedAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  createdAtEqualTo(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'createdAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  createdAtGreaterThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'createdAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  createdAtLessThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'createdAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  createdAtBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'createdAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'destinationPath'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'destinationPath'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'destinationPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'destinationPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'destinationPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'destinationPath',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'destinationPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'destinationPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'destinationPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'destinationPath',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'destinationPath', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  destinationPathIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'destinationPath', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  downloadedBytesEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'downloadedBytes', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  downloadedBytesGreaterThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'downloadedBytes',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  downloadedBytesLessThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'downloadedBytes',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  downloadedBytesBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'downloadedBytes',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  durationMsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'durationMs'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  durationMsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'durationMs'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  durationMsEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'durationMs', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  durationMsGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'durationMs',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  durationMsLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'durationMs',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  durationMsBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'durationMs',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> epochEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'epoch', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  epochGreaterThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'epoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> epochLessThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'epoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> epochBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'epoch',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'etag'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  etagIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'etag'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'etag',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'etag',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'etag',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'etag',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'etag',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'etag',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'etag',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'etag',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> etagIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'etag', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  etagIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'etag', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  expectedBytesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'expectedBytes'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  expectedBytesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'expectedBytes'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  expectedBytesEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'expectedBytes', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  expectedBytesGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'expectedBytes',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  expectedBytesLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'expectedBytes',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  expectedBytesBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'expectedBytes',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'failureReason'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'failureReason'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'failureReason',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'failureReason',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'failureReason',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'failureReason',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'failureReason',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'failureReason',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'failureReason',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'failureReason',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'failureReason', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  failureReasonIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'failureReason', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> idEqualTo(
+    Id value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'id', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> idGreaterThan(
+    Id value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> idLessThan(
+    Id value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> idBetween(
+    Id lower,
+    Id upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'id',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'isrc'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  isrcIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'isrc'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'isrc',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'isrc',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'isrc',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> isrcIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isrc', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  isrcIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'isrc', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  jobIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'jobId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'jobId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> jobIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'jobId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  jobIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'jobId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'lastFailureClass'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'lastFailureClass'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'lastFailureClass',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'lastFailureClass',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'lastFailureClass',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'lastFailureClass',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'lastFailureClass',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'lastFailureClass',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'lastFailureClass',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'lastFailureClass',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'lastFailureClass', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastFailureClassIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'lastFailureClass', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'lastModified'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'lastModified'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'lastModified',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'lastModified',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'lastModified',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'lastModified',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'lastModified',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'lastModified',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'lastModified',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'lastModified',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'lastModified', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  lastModifiedIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'lastModified', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  nextRetryAtIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'nextRetryAt'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  nextRetryAtIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'nextRetryAt'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  nextRetryAtEqualTo(DateTime? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'nextRetryAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  nextRetryAtGreaterThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'nextRetryAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  nextRetryAtLessThan(DateTime? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'nextRetryAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  nextRetryAtBetween(
+    DateTime? lower,
+    DateTime? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'nextRetryAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'partialPath'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'partialPath'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'partialPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'partialPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'partialPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'partialPath',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'partialPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'partialPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'partialPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'partialPath',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'partialPath', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  partialPathIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'partialPath', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'preferredFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'preferredFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'preferredFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'preferredFormat',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'preferredFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'preferredFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'preferredFormat',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'preferredFormat',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'preferredFormat', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  preferredFormatIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'preferredFormat', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'providerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'providerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'providerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'providerId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'providerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'providerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'providerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'providerId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'providerId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  providerIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'providerId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'requestId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'requestId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'requestId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'requestId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'requestId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'requestId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'requestId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'requestId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'requestId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  requestIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'requestId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  retryCountEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'retryCount', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  retryCountGreaterThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'retryCount',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  retryCountLessThan(int value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'retryCount',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  retryCountBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'retryCount',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> serverIdEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'serverId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  serverIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'serverId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  serverIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'serverId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> serverIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'serverId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  serverIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'serverId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  serverIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'serverId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  serverIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'serverId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> serverIdMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'serverId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  serverIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'serverId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  serverIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'serverId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'sourceTrackId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sourceTrackId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sourceTrackId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sourceTrackId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'sourceTrackId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'sourceTrackId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'sourceTrackId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'sourceTrackId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sourceTrackId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  sourceTrackIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'sourceTrackId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> statusEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  statusGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> statusLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> statusBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'status',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  statusStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> statusEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> statusContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> statusMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'status',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  statusIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'status', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  statusIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'status', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'thumbnail'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'thumbnail'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'thumbnail',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'thumbnail',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'thumbnail',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'thumbnail',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'thumbnail',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'thumbnail',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'thumbnail',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'thumbnail',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'thumbnail', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  thumbnailIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'thumbnail', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleEqualTo(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  titleGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'title',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'title',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> titleIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'title', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  titleIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'title', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  updatedAtEqualTo(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'updatedAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  updatedAtGreaterThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'updatedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  updatedAtLessThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'updatedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  updatedAtBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'updatedAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  workManagerEnqueuePendingEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'workManagerEnqueuePending',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> yearIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'year'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition>
+  yearIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'year'),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> yearEqualTo(
+    int? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'year', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> yearGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'year',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> yearLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'year',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterFilterCondition> yearBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'year',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+}
+
+extension DownloadJobQueryObject
+    on QueryBuilder<DownloadJob, DownloadJob, QFilterCondition> {}
+
+extension DownloadJobQueryLinks
+    on QueryBuilder<DownloadJob, DownloadJob, QFilterCondition> {}
+
+extension DownloadJobQuerySortBy
+    on QueryBuilder<DownloadJob, DownloadJob, QSortBy> {
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByActiveProcessInstanceId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeProcessInstanceId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByActiveProcessInstanceIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeProcessInstanceId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByActiveWorkerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWorkerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByActiveWorkerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWorkerId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByAlbum() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'album', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByAlbumDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'album', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByArtist() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'artist', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByArtistDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'artist', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByCancelEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cancelEpoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByCancelEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cancelEpoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByClaimEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimEpoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByClaimEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimEpoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByClaimedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByClaimedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByCreatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByDestinationPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'destinationPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByDestinationPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'destinationPath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByDownloadedBytes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadedBytes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByDownloadedBytesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadedBytes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByDurationMs() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'durationMs', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByDurationMsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'durationMs', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'epoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'epoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByEtag() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'etag', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByEtagDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'etag', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByExpectedBytes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expectedBytes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByExpectedBytesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expectedBytes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByFailureReason() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'failureReason', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByFailureReasonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'failureReason', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByIsrc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByIsrcDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByJobId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByJobIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByLastFailureClass() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastFailureClass', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByLastFailureClassDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastFailureClass', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByLastModified() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastModified', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByLastModifiedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastModified', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByNextRetryAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nextRetryAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByNextRetryAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nextRetryAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByPartialPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'partialPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByPartialPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'partialPath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByPreferredFormat() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'preferredFormat', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByPreferredFormatDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'preferredFormat', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByProviderId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'providerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByProviderIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'providerId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByRequestId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'requestId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByRequestIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'requestId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByRetryCount() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryCount', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByRetryCountDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryCount', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByServerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'serverId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByServerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'serverId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortBySourceTrackId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceTrackId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortBySourceTrackIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceTrackId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByThumbnail() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnail', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByThumbnailDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnail', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByTitle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'title', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByTitleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'title', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByUpdatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByWorkManagerEnqueuePending() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'workManagerEnqueuePending', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  sortByWorkManagerEnqueuePendingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'workManagerEnqueuePending', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByYear() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'year', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> sortByYearDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'year', Sort.desc);
+    });
+  }
+}
+
+extension DownloadJobQuerySortThenBy
+    on QueryBuilder<DownloadJob, DownloadJob, QSortThenBy> {
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByActiveProcessInstanceId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeProcessInstanceId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByActiveProcessInstanceIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeProcessInstanceId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByActiveWorkerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWorkerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByActiveWorkerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'activeWorkerId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByAlbum() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'album', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByAlbumDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'album', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByArtist() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'artist', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByArtistDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'artist', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByCancelEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cancelEpoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByCancelEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'cancelEpoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByClaimEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimEpoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByClaimEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimEpoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByClaimedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByClaimedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'claimedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByCreatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByDestinationPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'destinationPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByDestinationPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'destinationPath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByDownloadedBytes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadedBytes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByDownloadedBytesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'downloadedBytes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByDurationMs() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'durationMs', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByDurationMsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'durationMs', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'epoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'epoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByEtag() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'etag', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByEtagDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'etag', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByExpectedBytes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expectedBytes', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByExpectedBytesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'expectedBytes', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByFailureReason() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'failureReason', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByFailureReasonDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'failureReason', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByIsrc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByIsrcDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isrc', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByJobId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByJobIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByLastFailureClass() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastFailureClass', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByLastFailureClassDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastFailureClass', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByLastModified() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastModified', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByLastModifiedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastModified', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByNextRetryAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nextRetryAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByNextRetryAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'nextRetryAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByPartialPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'partialPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByPartialPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'partialPath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByPreferredFormat() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'preferredFormat', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByPreferredFormatDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'preferredFormat', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByProviderId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'providerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByProviderIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'providerId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByRequestId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'requestId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByRequestIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'requestId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByRetryCount() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryCount', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByRetryCountDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'retryCount', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByServerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'serverId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByServerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'serverId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenBySourceTrackId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceTrackId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenBySourceTrackIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sourceTrackId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByThumbnail() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnail', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByThumbnailDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'thumbnail', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByTitle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'title', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByTitleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'title', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByUpdatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByWorkManagerEnqueuePending() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'workManagerEnqueuePending', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy>
+  thenByWorkManagerEnqueuePendingDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'workManagerEnqueuePending', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByYear() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'year', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QAfterSortBy> thenByYearDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'year', Sort.desc);
+    });
+  }
+}
+
+extension DownloadJobQueryWhereDistinct
+    on QueryBuilder<DownloadJob, DownloadJob, QDistinct> {
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct>
+  distinctByActiveProcessInstanceId({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'activeProcessInstanceId',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByActiveWorkerId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'activeWorkerId',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByAlbum({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'album', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByArtist({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'artist', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByCancelEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'cancelEpoch');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByClaimEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'claimEpoch');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByClaimedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'claimedAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'createdAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByDestinationPath({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'destinationPath',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct>
+  distinctByDownloadedBytes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'downloadedBytes');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByDurationMs() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'durationMs');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'epoch');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByEtag({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'etag', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByExpectedBytes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'expectedBytes');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByFailureReason({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'failureReason',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByIsrc({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isrc', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByJobId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'jobId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByLastFailureClass({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'lastFailureClass',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByLastModified({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'lastModified', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByNextRetryAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'nextRetryAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByPartialPath({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'partialPath', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByPreferredFormat({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'preferredFormat',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByProviderId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'providerId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByRequestId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'requestId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByRetryCount() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'retryCount');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByServerId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'serverId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctBySourceTrackId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'sourceTrackId',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByStatus({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'status', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByThumbnail({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'thumbnail', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByTitle({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'title', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'updatedAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct>
+  distinctByWorkManagerEnqueuePending() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'workManagerEnqueuePending');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DownloadJob, QDistinct> distinctByYear() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'year');
+    });
+  }
+}
+
+extension DownloadJobQueryProperty
+    on QueryBuilder<DownloadJob, DownloadJob, QQueryProperty> {
+  QueryBuilder<DownloadJob, int, QQueryOperations> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations>
+  activeProcessInstanceIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'activeProcessInstanceId');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations>
+  activeWorkerIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'activeWorkerId');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> albumProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'album');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> artistProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'artist');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int?, QQueryOperations> cancelEpochProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'cancelEpoch');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int?, QQueryOperations> claimEpochProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'claimEpoch');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DateTime?, QQueryOperations> claimedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'claimedAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DateTime, QQueryOperations> createdAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'createdAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations>
+  destinationPathProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'destinationPath');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int, QQueryOperations> downloadedBytesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'downloadedBytes');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int?, QQueryOperations> durationMsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'durationMs');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int, QQueryOperations> epochProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'epoch');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> etagProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'etag');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int?, QQueryOperations> expectedBytesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'expectedBytes');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> failureReasonProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'failureReason');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> isrcProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isrc');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations> jobIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'jobId');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations>
+  lastFailureClassProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lastFailureClass');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> lastModifiedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lastModified');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DateTime?, QQueryOperations> nextRetryAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'nextRetryAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> partialPathProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'partialPath');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations>
+  preferredFormatProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'preferredFormat');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations> providerIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'providerId');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations> requestIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'requestId');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int, QQueryOperations> retryCountProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'retryCount');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations> serverIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'serverId');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations> sourceTrackIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sourceTrackId');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations> statusProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'status');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String?, QQueryOperations> thumbnailProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'thumbnail');
+    });
+  }
+
+  QueryBuilder<DownloadJob, String, QQueryOperations> titleProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'title');
+    });
+  }
+
+  QueryBuilder<DownloadJob, DateTime, QQueryOperations> updatedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'updatedAt');
+    });
+  }
+
+  QueryBuilder<DownloadJob, bool, QQueryOperations>
+  workManagerEnqueuePendingProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'workManagerEnqueuePending');
+    });
+  }
+
+  QueryBuilder<DownloadJob, int?, QQueryOperations> yearProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'year');
+    });
+  }
+}
+
+// coverage:ignore-file
+// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
+
+extension GetDestinationReservationCollection on Isar {
+  IsarCollection<DestinationReservation> get destinationReservations =>
+      this.collection();
+}
+
+const DestinationReservationSchema = CollectionSchema(
+  name: r'DestinationReservation',
+  id: 8076104168235330684,
+  properties: {
+    r'canonicalDestKey': PropertySchema(
+      id: 0,
+      name: r'canonicalDestKey',
+      type: IsarType.string,
+    ),
+    r'createdAt': PropertySchema(
+      id: 1,
+      name: r'createdAt',
+      type: IsarType.dateTime,
+    ),
+    r'displayDestPath': PropertySchema(
+      id: 2,
+      name: r'displayDestPath',
+      type: IsarType.string,
+    ),
+    r'jobId': PropertySchema(id: 3, name: r'jobId', type: IsarType.string),
+    r'ownerClaimEpoch': PropertySchema(
+      id: 4,
+      name: r'ownerClaimEpoch',
+      type: IsarType.long,
+    ),
+    r'ownerProcessInstanceId': PropertySchema(
+      id: 5,
+      name: r'ownerProcessInstanceId',
+      type: IsarType.string,
+    ),
+    r'ownerWorkerId': PropertySchema(
+      id: 6,
+      name: r'ownerWorkerId',
+      type: IsarType.string,
+    ),
+    r'status': PropertySchema(id: 7, name: r'status', type: IsarType.string),
+    r'updatedAt': PropertySchema(
+      id: 8,
+      name: r'updatedAt',
+      type: IsarType.dateTime,
+    ),
+  },
+
+  estimateSize: _destinationReservationEstimateSize,
+  serialize: _destinationReservationSerialize,
+  deserialize: _destinationReservationDeserialize,
+  deserializeProp: _destinationReservationDeserializeProp,
+  idName: r'id',
+  indexes: {
+    r'canonicalDestKey': IndexSchema(
+      id: -8626448123042175595,
+      name: r'canonicalDestKey',
+      unique: true,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'canonicalDestKey',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+      ],
+    ),
+    r'jobId': IndexSchema(
+      id: 7916160552736803877,
+      name: r'jobId',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'jobId',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+      ],
+    ),
+  },
+  links: {},
+  embeddedSchemas: {},
+
+  getId: _destinationReservationGetId,
+  getLinks: _destinationReservationGetLinks,
+  attach: _destinationReservationAttach,
+  version: '3.4.1',
+);
+
+int _destinationReservationEstimateSize(
+  DestinationReservation object,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  var bytesCount = offsets.last;
+  bytesCount += 3 + object.canonicalDestKey.length * 3;
+  bytesCount += 3 + object.displayDestPath.length * 3;
+  bytesCount += 3 + object.jobId.length * 3;
+  {
+    final value = object.ownerProcessInstanceId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.ownerWorkerId;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  bytesCount += 3 + object.status.length * 3;
+  return bytesCount;
+}
+
+void _destinationReservationSerialize(
+  DestinationReservation object,
+  IsarWriter writer,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  writer.writeString(offsets[0], object.canonicalDestKey);
+  writer.writeDateTime(offsets[1], object.createdAt);
+  writer.writeString(offsets[2], object.displayDestPath);
+  writer.writeString(offsets[3], object.jobId);
+  writer.writeLong(offsets[4], object.ownerClaimEpoch);
+  writer.writeString(offsets[5], object.ownerProcessInstanceId);
+  writer.writeString(offsets[6], object.ownerWorkerId);
+  writer.writeString(offsets[7], object.status);
+  writer.writeDateTime(offsets[8], object.updatedAt);
+}
+
+DestinationReservation _destinationReservationDeserialize(
+  Id id,
+  IsarReader reader,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  final object = DestinationReservation();
+  object.canonicalDestKey = reader.readString(offsets[0]);
+  object.createdAt = reader.readDateTime(offsets[1]);
+  object.displayDestPath = reader.readString(offsets[2]);
+  object.id = id;
+  object.jobId = reader.readString(offsets[3]);
+  object.ownerClaimEpoch = reader.readLongOrNull(offsets[4]);
+  object.ownerProcessInstanceId = reader.readStringOrNull(offsets[5]);
+  object.ownerWorkerId = reader.readStringOrNull(offsets[6]);
+  object.status = reader.readString(offsets[7]);
+  object.updatedAt = reader.readDateTime(offsets[8]);
+  return object;
+}
+
+P _destinationReservationDeserializeProp<P>(
+  IsarReader reader,
+  int propertyId,
+  int offset,
+  Map<Type, List<int>> allOffsets,
+) {
+  switch (propertyId) {
+    case 0:
+      return (reader.readString(offset)) as P;
+    case 1:
+      return (reader.readDateTime(offset)) as P;
+    case 2:
+      return (reader.readString(offset)) as P;
+    case 3:
+      return (reader.readString(offset)) as P;
+    case 4:
+      return (reader.readLongOrNull(offset)) as P;
+    case 5:
+      return (reader.readStringOrNull(offset)) as P;
+    case 6:
+      return (reader.readStringOrNull(offset)) as P;
+    case 7:
+      return (reader.readString(offset)) as P;
+    case 8:
+      return (reader.readDateTime(offset)) as P;
+    default:
+      throw IsarError('Unknown property with id $propertyId');
+  }
+}
+
+Id _destinationReservationGetId(DestinationReservation object) {
+  return object.id;
+}
+
+List<IsarLinkBase<dynamic>> _destinationReservationGetLinks(
+  DestinationReservation object,
+) {
+  return [];
+}
+
+void _destinationReservationAttach(
+  IsarCollection<dynamic> col,
+  Id id,
+  DestinationReservation object,
+) {
+  object.id = id;
+}
+
+extension DestinationReservationByIndex
+    on IsarCollection<DestinationReservation> {
+  Future<DestinationReservation?> getByCanonicalDestKey(
+    String canonicalDestKey,
+  ) {
+    return getByIndex(r'canonicalDestKey', [canonicalDestKey]);
+  }
+
+  DestinationReservation? getByCanonicalDestKeySync(String canonicalDestKey) {
+    return getByIndexSync(r'canonicalDestKey', [canonicalDestKey]);
+  }
+
+  Future<bool> deleteByCanonicalDestKey(String canonicalDestKey) {
+    return deleteByIndex(r'canonicalDestKey', [canonicalDestKey]);
+  }
+
+  bool deleteByCanonicalDestKeySync(String canonicalDestKey) {
+    return deleteByIndexSync(r'canonicalDestKey', [canonicalDestKey]);
+  }
+
+  Future<List<DestinationReservation?>> getAllByCanonicalDestKey(
+    List<String> canonicalDestKeyValues,
+  ) {
+    final values = canonicalDestKeyValues.map((e) => [e]).toList();
+    return getAllByIndex(r'canonicalDestKey', values);
+  }
+
+  List<DestinationReservation?> getAllByCanonicalDestKeySync(
+    List<String> canonicalDestKeyValues,
+  ) {
+    final values = canonicalDestKeyValues.map((e) => [e]).toList();
+    return getAllByIndexSync(r'canonicalDestKey', values);
+  }
+
+  Future<int> deleteAllByCanonicalDestKey(List<String> canonicalDestKeyValues) {
+    final values = canonicalDestKeyValues.map((e) => [e]).toList();
+    return deleteAllByIndex(r'canonicalDestKey', values);
+  }
+
+  int deleteAllByCanonicalDestKeySync(List<String> canonicalDestKeyValues) {
+    final values = canonicalDestKeyValues.map((e) => [e]).toList();
+    return deleteAllByIndexSync(r'canonicalDestKey', values);
+  }
+
+  Future<Id> putByCanonicalDestKey(DestinationReservation object) {
+    return putByIndex(r'canonicalDestKey', object);
+  }
+
+  Id putByCanonicalDestKeySync(
+    DestinationReservation object, {
+    bool saveLinks = true,
+  }) {
+    return putByIndexSync(r'canonicalDestKey', object, saveLinks: saveLinks);
+  }
+
+  Future<List<Id>> putAllByCanonicalDestKey(
+    List<DestinationReservation> objects,
+  ) {
+    return putAllByIndex(r'canonicalDestKey', objects);
+  }
+
+  List<Id> putAllByCanonicalDestKeySync(
+    List<DestinationReservation> objects, {
+    bool saveLinks = true,
+  }) {
+    return putAllByIndexSync(
+      r'canonicalDestKey',
+      objects,
+      saveLinks: saveLinks,
+    );
+  }
+}
+
+extension DestinationReservationQueryWhereSort
+    on QueryBuilder<DestinationReservation, DestinationReservation, QWhere> {
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterWhere>
+  anyId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(const IdWhereClause.any());
+    });
+  }
+}
+
+extension DestinationReservationQueryWhere
+    on
+        QueryBuilder<
+          DestinationReservation,
+          DestinationReservation,
+          QWhereClause
+        > {
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  idEqualTo(Id id) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  idNotEqualTo(Id id) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            )
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            )
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  idGreaterThan(Id id, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.greaterThan(lower: id, includeLower: include),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  idLessThan(Id id, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.lessThan(upper: id, includeUpper: include),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  idBetween(
+    Id lowerId,
+    Id upperId, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.between(
+          lower: lowerId,
+          includeLower: includeLower,
+          upper: upperId,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  canonicalDestKeyEqualTo(String canonicalDestKey) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'canonicalDestKey',
+          value: [canonicalDestKey],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  canonicalDestKeyNotEqualTo(String canonicalDestKey) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'canonicalDestKey',
+                lower: [],
+                upper: [canonicalDestKey],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'canonicalDestKey',
+                lower: [canonicalDestKey],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'canonicalDestKey',
+                lower: [canonicalDestKey],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'canonicalDestKey',
+                lower: [],
+                upper: [canonicalDestKey],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  jobIdEqualTo(String jobId) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'jobId', value: [jobId]),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterWhereClause
+  >
+  jobIdNotEqualTo(String jobId) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [],
+                upper: [jobId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [jobId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [jobId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'jobId',
+                lower: [],
+                upper: [jobId],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+}
+
+extension DestinationReservationQueryFilter
+    on
+        QueryBuilder<
+          DestinationReservation,
+          DestinationReservation,
+          QFilterCondition
+        > {
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'canonicalDestKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'canonicalDestKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'canonicalDestKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'canonicalDestKey',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'canonicalDestKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'canonicalDestKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'canonicalDestKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'canonicalDestKey',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'canonicalDestKey', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  canonicalDestKeyIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'canonicalDestKey', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  createdAtEqualTo(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'createdAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  createdAtGreaterThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'createdAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  createdAtLessThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'createdAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  createdAtBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'createdAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'displayDestPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'displayDestPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'displayDestPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'displayDestPath',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'displayDestPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'displayDestPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'displayDestPath',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'displayDestPath',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'displayDestPath', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  displayDestPathIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'displayDestPath', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  idEqualTo(Id value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'id', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  idGreaterThan(Id value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  idLessThan(Id value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  idBetween(
+    Id lower,
+    Id upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'id',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'jobId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'jobId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'jobId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'jobId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  jobIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'jobId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerClaimEpochIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'ownerClaimEpoch'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerClaimEpochIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'ownerClaimEpoch'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerClaimEpochEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'ownerClaimEpoch', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerClaimEpochGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'ownerClaimEpoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerClaimEpochLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'ownerClaimEpoch',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerClaimEpochBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'ownerClaimEpoch',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'ownerProcessInstanceId'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'ownerProcessInstanceId'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'ownerProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'ownerProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'ownerProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'ownerProcessInstanceId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'ownerProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'ownerProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'ownerProcessInstanceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'ownerProcessInstanceId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'ownerProcessInstanceId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerProcessInstanceIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          property: r'ownerProcessInstanceId',
+          value: '',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'ownerWorkerId'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'ownerWorkerId'),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'ownerWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'ownerWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'ownerWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'ownerWorkerId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'ownerWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'ownerWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'ownerWorkerId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'ownerWorkerId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'ownerWorkerId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  ownerWorkerIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'ownerWorkerId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'status',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'status',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'status',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'status', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  statusIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'status', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  updatedAtEqualTo(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'updatedAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  updatedAtGreaterThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'updatedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  updatedAtLessThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'updatedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<
+    DestinationReservation,
+    DestinationReservation,
+    QAfterFilterCondition
+  >
+  updatedAtBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'updatedAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+}
+
+extension DestinationReservationQueryObject
+    on
+        QueryBuilder<
+          DestinationReservation,
+          DestinationReservation,
+          QFilterCondition
+        > {}
+
+extension DestinationReservationQueryLinks
+    on
+        QueryBuilder<
+          DestinationReservation,
+          DestinationReservation,
+          QFilterCondition
+        > {}
+
+extension DestinationReservationQuerySortBy
+    on QueryBuilder<DestinationReservation, DestinationReservation, QSortBy> {
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByCanonicalDestKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canonicalDestKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByCanonicalDestKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canonicalDestKey', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByCreatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByDisplayDestPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'displayDestPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByDisplayDestPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'displayDestPath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByJobId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByJobIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByOwnerClaimEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerClaimEpoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByOwnerClaimEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerClaimEpoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByOwnerProcessInstanceId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerProcessInstanceId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByOwnerProcessInstanceIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerProcessInstanceId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByOwnerWorkerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerWorkerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByOwnerWorkerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerWorkerId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  sortByUpdatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.desc);
+    });
+  }
+}
+
+extension DestinationReservationQuerySortThenBy
+    on
+        QueryBuilder<
+          DestinationReservation,
+          DestinationReservation,
+          QSortThenBy
+        > {
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByCanonicalDestKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canonicalDestKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByCanonicalDestKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'canonicalDestKey', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByCreatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'createdAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByDisplayDestPath() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'displayDestPath', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByDisplayDestPathDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'displayDestPath', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByJobId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByJobIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'jobId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByOwnerClaimEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerClaimEpoch', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByOwnerClaimEpochDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerClaimEpoch', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByOwnerProcessInstanceId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerProcessInstanceId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByOwnerProcessInstanceIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerProcessInstanceId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByOwnerWorkerId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerWorkerId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByOwnerWorkerIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'ownerWorkerId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByStatus() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByStatusDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'status', Sort.desc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QAfterSortBy>
+  thenByUpdatedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'updatedAt', Sort.desc);
+    });
+  }
+}
+
+extension DestinationReservationQueryWhereDistinct
+    on QueryBuilder<DestinationReservation, DestinationReservation, QDistinct> {
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByCanonicalDestKey({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'canonicalDestKey',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByCreatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'createdAt');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByDisplayDestPath({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'displayDestPath',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByJobId({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'jobId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByOwnerClaimEpoch() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'ownerClaimEpoch');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByOwnerProcessInstanceId({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'ownerProcessInstanceId',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByOwnerWorkerId({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'ownerWorkerId',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByStatus({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'status', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DestinationReservation, QDistinct>
+  distinctByUpdatedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'updatedAt');
+    });
+  }
+}
+
+extension DestinationReservationQueryProperty
+    on
+        QueryBuilder<
+          DestinationReservation,
+          DestinationReservation,
+          QQueryProperty
+        > {
+  QueryBuilder<DestinationReservation, int, QQueryOperations> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, String, QQueryOperations>
+  canonicalDestKeyProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'canonicalDestKey');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DateTime, QQueryOperations>
+  createdAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'createdAt');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, String, QQueryOperations>
+  displayDestPathProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'displayDestPath');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, String, QQueryOperations>
+  jobIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'jobId');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, int?, QQueryOperations>
+  ownerClaimEpochProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'ownerClaimEpoch');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, String?, QQueryOperations>
+  ownerProcessInstanceIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'ownerProcessInstanceId');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, String?, QQueryOperations>
+  ownerWorkerIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'ownerWorkerId');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, String, QQueryOperations>
+  statusProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'status');
+    });
+  }
+
+  QueryBuilder<DestinationReservation, DateTime, QQueryOperations>
+  updatedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'updatedAt');
     });
   }
 }

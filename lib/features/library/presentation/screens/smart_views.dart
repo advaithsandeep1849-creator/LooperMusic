@@ -246,12 +246,13 @@ class DownloadsView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final pagedAsync = ref.watch(pagedSongsProvider(PagedQueryKind.downloads));
     final downloadsMap = ref.watch(downloadsProvider);
-    final activeDownloads = downloadsMap.values
+    final activeDownloads = downloadsMap.entries
         .where(
-          (d) =>
-              d.status == DownloadStatus.downloading ||
-              d.status == DownloadStatus.queued ||
-              d.status == DownloadStatus.failed,
+          (e) =>
+              e.value.status == DownloadStatus.downloading ||
+              e.value.status == DownloadStatus.queued ||
+              e.value.status == DownloadStatus.retrying ||
+              e.value.status == DownloadStatus.failed,
         )
         .toList();
 
@@ -289,7 +290,7 @@ class DownloadsView extends ConsumerWidget {
                           ),
                         ),
                         if (activeDownloads.any(
-                          (d) => d.status == DownloadStatus.failed,
+                          (e) => e.value.status == DownloadStatus.failed,
                         ))
                           TextButton(
                             onPressed: () => ref
@@ -306,8 +307,11 @@ class DownloadsView extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    for (final item in activeDownloads) ...[
-                      _DownloadProgressTile(item: item),
+                    for (final entry in activeDownloads) ...[
+                      _DownloadProgressTile(
+                        jobKey: entry.key,
+                        item: entry.value,
+                      ),
                       const SizedBox(height: 8),
                     ],
                   ],
@@ -365,7 +369,8 @@ class DownloadsView extends ConsumerWidget {
 }
 
 class _DownloadProgressTile extends ConsumerWidget {
-  const _DownloadProgressTile({required this.item});
+  const _DownloadProgressTile({required this.jobKey, required this.item});
+  final String jobKey;
   final DownloadItem item;
 
   @override
@@ -373,6 +378,7 @@ class _DownloadProgressTile extends ConsumerWidget {
     final accent = Theme.of(context).colorScheme.primary;
     final isDownloading = item.status == DownloadStatus.downloading;
     final isQueued = item.status == DownloadStatus.queued;
+    final isRetrying = item.status == DownloadStatus.retrying;
     final isFailed = item.status == DownloadStatus.failed;
 
     final percent = (item.progress * 100).clamp(0, 100).toInt();
@@ -380,6 +386,8 @@ class _DownloadProgressTile extends ConsumerWidget {
         ? '$percent%'
         : isQueued
         ? 'Queued'
+        : isRetrying
+        ? 'Retrying (${item.retryCount})'
         : 'Failed';
 
     return Container(
@@ -441,6 +449,21 @@ class _DownloadProgressTile extends ConsumerWidget {
                       : Colors.white54,
                 ),
               ),
+              if (isFailed) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: const Icon(LucideIcons.rotateCw, size: 15),
+                  color: accent,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  onPressed: () {
+                    AppHaptics.light();
+                    ref
+                        .read(downloadsProvider.notifier)
+                        .retryFailed(jobKey);
+                  },
+                ),
+              ],
               const SizedBox(width: 4),
               IconButton(
                 icon: const Icon(LucideIcons.x, size: 16),
@@ -449,13 +472,25 @@ class _DownloadProgressTile extends ConsumerWidget {
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: () {
                   AppHaptics.light();
-                  ref
-                      .read(downloadsProvider.notifier)
-                      .cancel(item.song.videoId);
+                  ref.read(downloadsProvider.notifier).cancel(jobKey);
                 },
               ),
             ],
           ),
+          if (isFailed &&
+              item.error != null &&
+              item.error!.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              item.error!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.jostStyle(
+                fontSize: 11,
+                color: Colors.redAccent.withValues(alpha: 0.9),
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),

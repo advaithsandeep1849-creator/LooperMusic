@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/features/library/domain/models/models.dart';
+import 'package:looper_player/features/online/data/audio_quality_classifier.dart';
 import 'package:looper_player/features/playback/data/audio_analyzer.dart';
 import 'package:looper_player/features/settings/domain/quality_badge_style.dart';
 
@@ -11,9 +13,12 @@ enum QualityTier {
   /// 1-bit DSD (DSF/DFF).
   dsd,
 
-  /// Lossless beyond CD quality: 24-bit or more, or above 48 kHz.
+  /// Lossless beyond CD quality: 24-bit or more, or above 48 kHz,
+  /// with verified integrity and trustworthy lossless provenance.
   hiRes,
   lossless,
+  unverified,
+  invalid,
   high,
   standard,
 }
@@ -38,6 +43,7 @@ class QualityInfo {
   final int sampleRate;
   final int bitrate;
   final int channels;
+  final String? customLabel;
 
   const QualityInfo({
     required this.tier,
@@ -46,13 +52,116 @@ class QualityInfo {
     this.sampleRate = 0,
     this.bitrate = 0,
     this.channels = 0,
+    this.customLabel,
   });
+
+  factory QualityInfo.fromSongAndAnalysis(Song song, AudioAnalysis? a) {
+    final integrity = AudioQualityClassifier.integrityFromStorage(
+      song.verificationStatus,
+    );
+    final provenance = SourceProvenance.fromStorage(song.provenanceStatus);
+
+    if (integrity == AudioIntegrity.integrityFailed) {
+      return const QualityInfo(
+        tier: QualityTier.invalid,
+        customLabel: 'Invalid audio',
+      );
+    }
+
+    if (a == null) {
+      final pathInfo = QualityInfo.fromPath(song.path);
+      if (pathInfo.tier == QualityTier.unverified &&
+          integrity == AudioIntegrity.fullStreamVerified &&
+          provenance.isTrustworthyLossless) {
+        final assessment = AudioQualityClassifier.classify(
+          containerValidity: ContainerValidity.validFlac,
+          audioIntegrity: integrity,
+          provenance: provenance,
+          sampleRate: song.sampleRate,
+          bitDepth: song.bitDepth,
+        );
+        return QualityInfo._fromAssessment(
+          assessment,
+          codec: pathInfo.codec,
+          sampleRate: song.sampleRate ?? 0,
+          bitsPerSample: song.bitDepth ?? 0,
+        );
+      }
+      return pathInfo;
+    }
+
+    final codec = a.codec.toUpperCase();
+    if (codec == 'FLAC' ||
+        song.originalFormat?.toLowerCase() == 'flac' ||
+        song.verificationStatus != null) {
+      final isFlacContainer =
+          codec == 'FLAC' || song.originalFormat?.toLowerCase() == 'flac';
+      final assessment = AudioQualityClassifier.classify(
+        containerValidity: isFlacContainer
+            ? ContainerValidity.validFlac
+            : ContainerValidity.unknown,
+        audioIntegrity: integrity,
+        provenance: provenance,
+        sampleRate: a.sampleRate > 0 ? a.sampleRate : song.sampleRate,
+        bitDepth: a.bitsPerSample > 0 ? a.bitsPerSample : song.bitDepth,
+        channels: a.channels,
+        isLossyFormat: _lossyCodecs.contains(codec),
+      );
+      return QualityInfo._fromAssessment(
+        assessment,
+        codec: codec,
+        sampleRate: a.sampleRate > 0 ? a.sampleRate : (song.sampleRate ?? 0),
+        bitsPerSample: a.bitsPerSample > 0
+            ? a.bitsPerSample
+            : (song.bitDepth ?? 0),
+        bitrate: a.bitrate,
+        channels: a.channels,
+      );
+    }
+
+    return QualityInfo.fromAnalysis(a);
+  }
+
+  factory QualityInfo._fromAssessment(
+    AudioQualityAssessment assessment, {
+    String? codec,
+    int sampleRate = 0,
+    int bitsPerSample = 0,
+    int bitrate = 0,
+    int channels = 0,
+  }) {
+    final QualityTier tier = switch (assessment.classification) {
+      QualityClassification.hiRes => QualityTier.hiRes,
+      QualityClassification.lossless => QualityTier.lossless,
+      QualityClassification.flacUnverifiedSource ||
+      QualityClassification.flacNotFullyVerified => QualityTier.unverified,
+      QualityClassification.invalidAudio => QualityTier.invalid,
+      QualityClassification.lossy => QualityTier.high,
+    };
+    return QualityInfo(
+      tier: tier,
+      codec: codec,
+      bitsPerSample: bitsPerSample,
+      sampleRate: sampleRate,
+      bitrate: bitrate,
+      channels: channels,
+      customLabel: tier == QualityTier.unverified || tier == QualityTier.invalid
+          ? assessment.classification.label
+          : null,
+    );
+  }
 
   factory QualityInfo.fromAnalysis(AudioAnalysis a) {
     final codec = a.codec.toUpperCase();
     final QualityTier tier;
+    String? customLabel;
     if (codec == 'DSD' || codec == 'DSF' || codec == 'DFF') {
       tier = QualityTier.dsd;
+    } else if (codec == 'FLAC') {
+      // Without verified full-stream integrity and trustworthy provenance,
+      // a FLAC header alone (even 24-bit/96kHz) must not claim Lossless/Hi-Res.
+      tier = QualityTier.unverified;
+      customLabel = QualityClassification.flacNotFullyVerified.label;
     } else if (_losslessCodecs.contains(codec)) {
       tier = a.bitsPerSample >= 24 || a.sampleRate > 48000
           ? QualityTier.hiRes
@@ -73,14 +182,23 @@ class QualityInfo {
       sampleRate: a.sampleRate,
       bitrate: a.bitrate,
       channels: a.channels,
+      customLabel: customLabel,
     );
   }
 
   /// Guess from the file extension while the analysis is still running.
+  /// Never claims Lossless solely from a `.flac` file extension.
   factory QualityInfo.fromPath(String path) {
     final ext = path.split('.').last.toUpperCase();
     if (ext == 'DSF' || ext == 'DFF') {
       return QualityInfo(tier: QualityTier.dsd, codec: ext);
+    }
+    if (ext == 'FLAC') {
+      return QualityInfo(
+        tier: QualityTier.unverified,
+        codec: ext,
+        customLabel: QualityClassification.flacNotFullyVerified.label,
+      );
     }
     if (_losslessCodecs.contains(ext)) {
       return QualityInfo(tier: QualityTier.lossless, codec: ext);
@@ -131,6 +249,8 @@ class QualityBadge extends StatelessWidget {
     QualityTier.dsd || QualityTier.hiRes => _gold,
     QualityTier.lossless => _silver,
     QualityTier.high => primary,
+    QualityTier.unverified ||
+    QualityTier.invalid ||
     QualityTier.standard => null,
   };
 
@@ -140,6 +260,8 @@ class QualityBadge extends StatelessWidget {
         QualityTier.dsd => 'DSD',
         QualityTier.hiRes => context.l10n.qualityHiRes,
         QualityTier.lossless => context.l10n.qualityLossless,
+        QualityTier.unverified => 'FLAC · Unverified',
+        QualityTier.invalid => 'Invalid audio',
         QualityTier.high => context.l10n.qualityHigh,
         QualityTier.standard => context.l10n.qualityStandard,
       };
@@ -149,6 +271,8 @@ class QualityBadge extends StatelessWidget {
     QualityTier.dsd => 'DSD',
     QualityTier.hiRes => 'HI-RES',
     QualityTier.lossless => 'LOSSLESS',
+    QualityTier.unverified => 'UNVERIFIED',
+    QualityTier.invalid => 'INVALID',
     QualityTier.high => 'HQ',
     QualityTier.standard => 'SQ',
   };
@@ -175,9 +299,9 @@ class QualityBadge extends StatelessWidget {
     QualityBadgeStyle style, {
     bool shortTier = false,
   }) {
-    final String tierName = shortTier
-        ? tierShortLabel(info.tier)
-        : tierLabel(context, info.tier);
+    final String tierName =
+        info.customLabel ??
+        (shortTier ? tierShortLabel(info.tier) : tierLabel(context, info.tier));
     if (style.layout == QualityBadgeLayout.name) return tierName;
     final l10n = context.l10n;
     final String? channels = channelsLabel(context, info.channels);
@@ -273,6 +397,9 @@ class QualityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (info.tier == QualityTier.invalid) {
+      return const SizedBox.shrink();
+    }
     final Color? tint = tintFor(
       style,
       info,

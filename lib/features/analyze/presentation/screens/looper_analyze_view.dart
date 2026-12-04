@@ -15,7 +15,9 @@ import 'package:looper_player/features/analyze/presentation/widgets/analyze_over
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_top_albums_section.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_top_artists_section.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_top_songs_section.dart';
+import 'package:looper_player/features/analyze/domain/rewind_capsule_models.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_trend_chart.dart';
+import 'package:looper_player/features/analyze/presentation/widgets/rewind_capsule_sheet.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/staggered_reveal.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/ui/android/widgets/premium_section.dart';
@@ -155,6 +157,7 @@ class _AnalyzeBody extends ConsumerWidget {
         : null;
 
     final lead = <Widget>[
+      _RewindCapsuleBanner(accent: accent),
       if (topSong != null)
         AnalyzeHeroCard(
           stat: topSong,
@@ -213,6 +216,105 @@ class _AnalyzeBody extends ConsumerWidget {
               ],
             )
           : column([...lead, ...rest]),
+    );
+  }
+}
+
+class _RewindCapsuleBanner extends StatelessWidget {
+  const _RewindCapsuleBanner({required this.accent});
+
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accent.withValues(alpha: 0.25),
+            const Color(0xFF171422),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.disc3, color: accent, size: 20),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Rewind Capsule',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Icon(LucideIcons.sparkles, color: accent, size: 16),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Your monthly & yearly story recap with global listener benchmarks and optional BYOK tag cleanup.',
+            style: TextStyle(color: Colors.white70, fontSize: 12.5),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () {
+                    AppHaptics.light();
+                    showRewindCapsuleSheet(
+                      context,
+                      initialPeriod: RewindPeriod(
+                        type: RewindPeriodType.monthly,
+                        year: now.year,
+                        month: now.month,
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.black,
+                  ),
+                  icon: const Icon(LucideIcons.calendar, size: 15),
+                  label: const Text(
+                    'Monthly',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    AppHaptics.light();
+                    showRewindCapsuleSheet(
+                      context,
+                      initialPeriod: RewindPeriod(
+                        type: RewindPeriodType.yearly,
+                        year: now.year,
+                      ),
+                    );
+                  },
+                  icon: const Icon(LucideIcons.trophy, size: 15),
+                  label: const Text('Yearly'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

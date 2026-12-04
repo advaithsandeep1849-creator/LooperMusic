@@ -209,6 +209,20 @@ class _SongsListState extends ConsumerState<SongsList> {
     );
   }
 
+  void _bulkPlayQueue() {
+    final selected = _selectedSongs;
+    if (selected.isEmpty) return;
+    AppHaptics.medium();
+    ref.read(playbackProvider.notifier).playExactQueue(selected);
+    _clearSelection();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Playing queue (${selected.length} songs)'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void _bulkShare() {
     ref.read(playbackProvider.notifier).shareSongs(_selectedSongs);
     _clearSelection();
@@ -281,6 +295,12 @@ class _SongsListState extends ConsumerState<SongsList> {
           TextButton(
             onPressed: _selectAll,
             child: Text(context.l10n.selectAll),
+          ),
+          IconButton(
+            icon: const Icon(LucideIcons.play, size: 19),
+            color: accentColor,
+            tooltip: 'Play selected as queue',
+            onPressed: _bulkPlayQueue,
           ),
           IconButton(
             icon: const Icon(LucideIcons.heart, size: 20),

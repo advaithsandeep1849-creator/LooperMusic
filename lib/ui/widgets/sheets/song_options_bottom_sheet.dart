@@ -484,34 +484,156 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                         FutureBuilder<Song?>(
                           future: OnlinePlayback.localTwin(song),
                           builder: (context, snapshot) {
-                            final isDownloaded = snapshot.data != null;
+                            final localTwin = snapshot.data;
+                            final isDownloaded = localTwin != null;
+                            final isFlac =
+                                localTwin?.originalFormat?.toLowerCase() ==
+                                'flac';
                             return MenuOptionTile(
-                              label: isDownloaded
+                              label: isFlac
                                   ? l10n.downloaded
-                                  : l10n.download,
-                              icon: isDownloaded
+                                  : isDownloaded
+                                      ? '${l10n.downloaded} (AAC/Opus)'
+                                      : l10n.download,
+                              icon: isFlac
                                   ? LucideIcons.check
                                   : LucideIcons.download,
-                              iconColor: isDownloaded
-                                  ? Colors.white38
-                                  : accentColor,
-                              onTap: isDownloaded
+                              iconColor: isFlac ? Colors.white38 : accentColor,
+                              onTap: isFlac
                                   ? () {}
                                   : () {
                                       AppHaptics.light();
                                       final onlineSong = song.toOnlineSong();
-                                      ref
-                                          .read(downloadsProvider.notifier)
-                                          .enqueue(onlineSong);
                                       Navigator.pop(context);
-                                      ScaffoldMessenger.of(
-                                        parentContext,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            l10n.downloadingSong(song.title),
+                                      showModalBottomSheet<void>(
+                                        context: parentContext,
+                                        useRootNavigator: true,
+                                        backgroundColor: const Color(
+                                          0xFF181818,
+                                        ),
+                                        shape: const RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.vertical(
+                                            top: Radius.circular(20),
                                           ),
-                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                        builder: (sheetCtx) => SafeArea(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 12,
+                                            ),
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                ListTile(
+                                                  leading: Icon(
+                                                    LucideIcons.disc3,
+                                                    color: accentColor,
+                                                  ),
+                                                  title: const Text(
+                                                    'FLAC (Lossless)',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                  subtitle: const Text(
+                                                    'Internet Archive (open-licensed) or configured server',
+                                                    style: TextStyle(
+                                                      color: Colors.white60,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  onTap: () {
+                                                    AppHaptics.light();
+                                                    Navigator.pop(sheetCtx);
+                                                    ref
+                                                        .read(
+                                                          downloadsProvider
+                                                              .notifier,
+                                                        )
+                                                        .enqueueLossless(
+                                                          onlineSong,
+                                                        );
+                                                    ScaffoldMessenger.of(
+                                                      parentContext,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          l10n.downloadingSong(
+                                                            song.title,
+                                                          ),
+                                                        ),
+                                                        behavior:
+                                                            SnackBarBehavior
+                                                                .floating,
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                                ListTile(
+                                                  enabled: !isDownloaded,
+                                                  leading: Icon(
+                                                    isDownloaded
+                                                        ? LucideIcons.check
+                                                        : LucideIcons.download,
+                                                    color: isDownloaded
+                                                        ? Colors.white38
+                                                        : accentColor,
+                                                  ),
+                                                  title: Text(
+                                                    'AAC / Opus (Standard)',
+                                                    style: TextStyle(
+                                                      color: isDownloaded
+                                                          ? Colors.white38
+                                                          : Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                  subtitle: Text(
+                                                    isDownloaded
+                                                        ? l10n.downloaded
+                                                        : 'YouTube Music stream',
+                                                    style: const TextStyle(
+                                                      color: Colors.white60,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  onTap: isDownloaded
+                                                      ? null
+                                                      : () {
+                                                          AppHaptics.light();
+                                                          Navigator.pop(
+                                                            sheetCtx,
+                                                          );
+                                                          ref
+                                                              .read(
+                                                                downloadsProvider
+                                                                    .notifier,
+                                                              )
+                                                              .enqueue(
+                                                                onlineSong,
+                                                              );
+                                                          ScaffoldMessenger.of(
+                                                            parentContext,
+                                                          ).showSnackBar(
+                                                            SnackBar(
+                                                              content: Text(
+                                                                l10n.downloadingSong(
+                                                                  song.title,
+                                                                ),
+                                                              ),
+                                                              behavior:
+                                                                  SnackBarBehavior
+                                                                      .floating,
+                                                            ),
+                                                          );
+                                                        },
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
                                       );
                                     },

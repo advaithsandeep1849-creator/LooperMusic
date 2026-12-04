@@ -1,6 +1,7 @@
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
+import 'package:looper_player/ui/widgets/sheets/ai_mix_sheet.dart';
 import 'package:looper_player/core/providers/collection_navigation.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -496,6 +497,10 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
             ..insert(0, pick);
         }
         ref.read(playbackProvider.notifier).setPlaylist(queue);
+      },
+      onOpenAiMix: () {
+        AppHaptics.medium();
+        showAiMixSheet(context);
       },
     );
 

@@ -235,15 +235,15 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     // Synchronously check the cache first to avoid any 300ms debounce flickering
     final cachedAnalysis = AudioAnalyzer.getCachedAnalysis(song.path);
     final QualityInfo qualityInfo = cachedAnalysis != null
-        ? QualityInfo.fromAnalysis(cachedAnalysis)
+        ? QualityInfo.fromSongAndAnalysis(song, cachedAnalysis)
         : ref
                   .watch(currentSongAnalysisProvider)
                   .whenOrNull(
                     data: (analysis) => analysis == null
                         ? null
-                        : QualityInfo.fromAnalysis(analysis),
+                        : QualityInfo.fromSongAndAnalysis(song, analysis),
                   ) ??
-              QualityInfo.fromPath(song.path);
+              QualityInfo.fromSongAndAnalysis(song, null);
 
     final settings = ref.watch(settingsProvider);
     final useBlur =

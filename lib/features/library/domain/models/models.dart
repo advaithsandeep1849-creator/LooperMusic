@@ -61,6 +61,33 @@ class Song {
   @Index()
   bool needsEnrichment = false;
 
+  /// Optional ISRC (International Standard Recording Code) for cross-provider
+  /// recording identification.
+  @Index()
+  String? isrc;
+
+  /// Provider that supplied this track (e.g. 'ytmusic', 'opensubsonic', 'local').
+  String? sourceProvider;
+
+  /// Identifier of the specific server/instance when downloaded from a
+  /// user-configured server.
+  String? sourceServerId;
+
+  /// Original container/codec format reported by the source (e.g. 'flac', 'm4a').
+  String? originalFormat;
+
+  /// Provenance classification ('verified_original', 'unverified', 'lossy').
+  String? provenanceStatus;
+
+  /// Technical verification status ('passed', 'failed', 'unchecked').
+  String? verificationStatus;
+
+  /// Bit depth reported/verified for lossless audio (e.g. 16, 24).
+  int? bitDepth;
+
+  /// Sample rate in Hz (e.g. 44100, 96000).
+  int? sampleRate;
+
   // Metadata for search
   @Index(type: IndexType.value, caseSensitive: false)
   List<String> get searchTerms => [
@@ -485,4 +512,86 @@ class AppSettings {
   /// Whether to lock display to the highest available refresh rate (e.g. 120Hz).
   /// Null on existing installs, treated as true.
   bool? forceHighRefreshRate;
+}
+
+/// Persistent download job record for crash-safe OpenSubsonic FLAC queueing.
+@collection
+class DownloadJob {
+  Id id = Isar.autoIncrement;
+
+  /// Stable composite identity: `<providerId>:<serverId>:<sourceTrackId>`.
+  @Index(unique: true)
+  late String jobId;
+
+  late String providerId;
+  late String serverId;
+  late String sourceTrackId;
+  late String requestId;
+
+  late String title;
+  String? artist;
+  String? album;
+  int? durationMs;
+  int? year;
+  String? thumbnail;
+  String? isrc;
+  String preferredFormat = 'flac';
+
+  String? partialPath;
+  String? destinationPath;
+
+  int downloadedBytes = 0;
+  int? expectedBytes;
+  String? etag;
+  String? lastModified;
+
+  /// Lifecycle state: queued, downloading, verifying, reconciling_library,
+  /// retrying, completed, failed, cancelled.
+  @Index()
+  late String status;
+
+  /// Monotonically incremented on every transition to guard against stale async writes.
+  int epoch = 0;
+
+  /// Step 2 (Stage 5D.2b): Persistent execution ownership and retry-handoff state.
+  String? activeWorkerId;
+  String? activeProcessInstanceId;
+  DateTime? claimedAt;
+  int? claimEpoch;
+  int? cancelEpoch;
+  bool workManagerEnqueuePending = false;
+
+  int retryCount = 0;
+  DateTime? nextRetryAt;
+  String? lastFailureClass;
+  String? failureReason;
+
+  @Index()
+  late DateTime createdAt;
+  late DateTime updatedAt;
+}
+
+/// Persistent destination-path reservation preventing two concurrent FLAC jobs
+/// from claiming or overwriting the same final destination file.
+@collection
+class DestinationReservation {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true)
+  late String canonicalDestKey;
+
+  late String displayDestPath;
+
+  @Index()
+  late String jobId;
+
+  String? ownerWorkerId;
+  String? ownerProcessInstanceId;
+  int? ownerClaimEpoch;
+
+  /// Lifecycle state: 'reserved' | 'committed'.
+  late String status;
+
+  late DateTime createdAt;
+  late DateTime updatedAt;
 }

@@ -501,6 +501,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MicrogAuth.CHANNEL)
             .setMethodCallHandler(auth::onMethodCall)
 
+        (applicationContext as? LooperApplication)?.let { looperApp ->
+            com.looper.music.flac.FlacRuntimeBridge(looperApp)
+                .attach(flutterEngine.dartExecutor.binaryMessenger)
+        }
+
         val updateChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL)
         inAppUpdater?.onDestroy() // configureFlutterEngine can run again for the same activity
         val updater = InAppUpdater(this) { updateChannel.invokeMethod("onUpdateDownloaded", null) }

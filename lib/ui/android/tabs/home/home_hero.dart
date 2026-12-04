@@ -39,6 +39,7 @@ class HomeHero extends StatefulWidget {
     required this.onPlayMix,
     required this.onPlayCover,
     required this.onSurprise,
+    this.onOpenAiMix,
   });
 
   final List<Song> mix;
@@ -56,6 +57,9 @@ class HomeHero extends StatefulWidget {
 
   /// The dice was rolled while showing [pick].
   final void Function(Song? pick) onSurprise;
+
+  /// Opens the BYOK AI Queue / Playlist generator sheet.
+  final VoidCallback? onOpenAiMix;
 
   @override
   State<HomeHero> createState() => _HomeHeroState();
@@ -243,11 +247,13 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
 
   bool get _hasMix => widget.mix.isNotEmpty;
   bool get _hasSurprise => _surprise != null;
+  bool get _hasAiMix => widget.onOpenAiMix != null;
   int get _pageCount =>
       (_hasMix ? 1 : 0) +
       (_hasArtist ? 1 : 0) +
       (_hasWeekly ? 1 : 0) +
-      (_hasSurprise ? 1 : 0);
+      (_hasSurprise ? 1 : 0) +
+      (_hasAiMix ? 1 : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -287,6 +293,8 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
             imagePath: _surprise!.artPath,
           ),
         ),
+      if (_hasAiMix)
+        _MixBackground(songs: wall.isNotEmpty ? wall : widget.library.take(12).toList()),
     ];
     final fronts = <Widget>[
       if (_hasMix)
@@ -342,6 +350,16 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
               setState(() => _surprise = _pickSurprise());
             },
           ),
+        ),
+      if (_hasAiMix)
+        _HeroPage(
+          title: 'AI Mix',
+          subtitle: 'Type a vibe or genre to build a custom queue or playlist.',
+          action: _PlayPill(
+            label: 'Create',
+            onTap: widget.onOpenAiMix!,
+          ),
+          actionAtBottom: true,
         ),
     ];
     // Fresh install / nothing loaded yet: a still card keeps the hero's
