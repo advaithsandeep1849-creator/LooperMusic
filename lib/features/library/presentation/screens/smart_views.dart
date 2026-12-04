@@ -433,6 +433,16 @@ class _DownloadProgressTile extends ConsumerWidget {
                         color: Colors.white60,
                       ),
                     ),
+                    if (isFailed && item.error != null)
+                      Text(
+                        item.error!.replaceFirst('Exception: ', ''),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.jostStyle(
+                          fontSize: 11,
+                          color: Colors.redAccent.withValues(alpha: 0.8),
+                        ),
+                      ),
                   ],
                 ),
               ),

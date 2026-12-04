@@ -191,7 +191,7 @@ extension _CollectionHeader on CollectionDetailView {
           if (isArtist && ref.watch(onlineActiveProvider))
             round(
               LucideIcons.globe,
-              () => _exploreArtistOnline(context, title, thumbnail),
+              () => openArtistOnline(context, title),
               l10n.onlineDiscover,
             ),
           if (isArtist)

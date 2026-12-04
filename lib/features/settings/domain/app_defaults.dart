@@ -158,7 +158,7 @@ abstract final class AppDefaults {
   static const bool blurMusicBar = false;
   static const bool pillMusicBar = true;
   static const bool frostedMusicBar = true;
-  static const bool showCachedSongs = false;
+  static const bool showCachedSongs = true;
   static const bool statusBarBlur = false;
   static const bool playerDynamicBackground = false;
   static const bool keepBackgroundGradient = false;
@@ -170,6 +170,7 @@ abstract final class AppDefaults {
   static const String playerLyricLineTransition = 'cube';
   static const String playerStyle = 'arc';
   static const bool playerStyleAccent = false;
+  static const bool m3StyledIcons = false;
   static const bool cardBlackBackground = false;
   static const bool cardAccentBackground = false;
   static const bool cardAccentColors = false;
@@ -183,6 +184,13 @@ abstract final class AppDefaults {
   static const double libraryDarkness = 0.72;
   static const double musicDarkness = 0.39;
   static const double lyricsDarkness = 0.35;
+  static const double statusBarBlurIntensity = 3.0;
+  static const double headerBlurIntensity = 24.0;
+  static const double musicBarBlurIntensity = 16.0;
+  static const double navbarBlurIntensity = 3.0;
+  static const double sheetBlurIntensity = 16.0;
+  static const double playerBlurIntensity = 18.0;
+  static const double lyricsBlurIntensity = 20.0;
   static const double defaultDesktopBackgroundDarkness = 0.92;
   static const double bgBrightness = 0.5;
   static const double bgOpacity = 0.3;
@@ -190,6 +198,7 @@ abstract final class AppDefaults {
   static const double lyricsFontScale = 1.0;
   static const bool keepScreenAwake = true;
   static const bool forceHighRefreshRate = true;
+  static const bool likeCelebrationAnimation = true;
 
   /// The ▶▶ mark from the Home design, drawn in a round header button.
   static const String selectedAvatarAsset = 'looper_mark.svg';
@@ -213,10 +222,14 @@ abstract final class AppDefaults {
   /// unit): -2 tightens every line by 2% of its size.
   static const double letterSpacingPercent = -2.0;
   static const bool useNewFontLyrics = true;
-  static const String customFontFamilyLyrics = 'Stack Sans Text';
+  static const String? customFontFamilyLyrics = null;
   static const String customFontWeightLyrics = 'Normal';
   static const int customFontWeightLyricsDelta = 0;
   static const int activeLyricsFontWeightDelta = 0;
+  static const int lyricsWeightOverride = 0;
+  static const bool lyricsItalic = false;
+  static const double lyricsLineSpacing = 1.0;
+  static const String lyricsTextCase = 'auto';
 
   // ===========================================================================
   // SECTION 4: LYRICS DEFAULTS
@@ -230,9 +243,10 @@ abstract final class AppDefaults {
   static const bool lyricsOwnBackground = false;
   static const bool enableLyricsGradient = true;
   static const bool ambientColorBackground = true;
-  static const String lyricsAlignment = 'left';
+  static const String lyricsAlignment = 'auto';
   static const bool dynamicAccentColor = true;
   static const String lyricsSyncStyle = 'char';
+  static const String lyricsStyle = 'classic';
   static const int defaultLyricsOffsetMs = 200;
   static const String defaultLyricsProvider = 'lrc.red';
   static const bool autoLyricsFallback = true;

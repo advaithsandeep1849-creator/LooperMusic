@@ -18,6 +18,7 @@ class MicrogInfo {
 /// tokens or cookies.
 abstract final class MicrogPlatform {
   static const _channel = MethodChannel('com.looper.music/microg');
+  static const _secretChannel = MethodChannel('com.looper.music/secret_box');
 
   /// A one-time link that signs a browser into Google and lands on YouTube
   /// Music. Bearer tokens are refused by music.youtube.com's web API (HTTP
@@ -67,11 +68,11 @@ abstract final class MicrogPlatform {
 
   /// Android Keystore AES-GCM.
   static Future<String> seal(String text) async =>
-      (await _channel.invokeMethod<String>('seal', {'text': text}))!;
+      (await _secretChannel.invokeMethod<String>('seal', {'text': text}))!;
 
   /// Null when the key is gone; the session is then lost.
   static Future<String?> open(String text) =>
-      _channel.invokeMethod<String>('open', {'text': text});
+      _secretChannel.invokeMethod<String>('open', {'text': text});
 }
 
 class MicrogException implements Exception {

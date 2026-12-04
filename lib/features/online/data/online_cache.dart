@@ -31,6 +31,9 @@ class OnlineCache {
   final _downloads = <String, Future<String?>>{};
   final _cachedIds = <String>{};
 
+  /// Why the last download of a video id failed, for the Downloads screen.
+  final lastError = <String, Object>{};
+
   // One shared future, so the partial cleanup runs once, before any download.
   Future<Directory> _directory() => _dir ??= _init();
 
@@ -255,6 +258,7 @@ class OnlineCache {
       return done.path;
     } catch (e) {
       LoggerHelper.write('$_tag: download of $videoId failed', e);
+      lastError[videoId] = e;
       await sink?.close();
       try {
         await partial.delete();

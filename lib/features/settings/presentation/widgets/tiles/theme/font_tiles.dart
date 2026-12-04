@@ -10,7 +10,10 @@ class UseNewFontTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.type),
       title: Text(l10n.useCustomFont, style: _tileTitleStyle()),
-      subtitle: Text(l10n.useCustomFontDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.useCustomFontDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.useNewFont,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateUseNewFont(value);
@@ -92,7 +95,10 @@ class UseNewFontLyricsTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.type),
       title: Text(l10n.useCustomFontLyrics, style: _tileTitleStyle()),
-      subtitle: Text(l10n.useCustomFontLyricsDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.useCustomFontLyricsDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.useNewFontLyrics,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateUseNewFontLyrics(value);

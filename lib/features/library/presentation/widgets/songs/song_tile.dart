@@ -3,6 +3,7 @@ import 'package:looper_player/ui/widgets/common/song_artist_picker.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/song_metadata.dart';
 import 'package:flutter/material.dart';
+import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/ui/widgets/common/highlighted_text.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
@@ -72,13 +73,16 @@ class SongTile extends ConsumerWidget {
     // A song by several artists asks which one to open.
     final artistName = await pickSongArtist(context, song);
     if (artistName == null || !context.mounted) return;
-    await ref
-        .read(appNavigationProvider.notifier)
-        .showArtistNamed(
-          artistName,
-          subtitle: l10n.artists,
-          fallbackArt: song.artPath,
-        );
+    final navigation = ref.read(appNavigationProvider.notifier);
+    openArtistOnline(
+      context,
+      artistName,
+      offline: () => navigation.showArtistNamed(
+        artistName,
+        subtitle: l10n.artists,
+        fallbackArt: song.artPath,
+      ),
+    );
   }
 
   @override

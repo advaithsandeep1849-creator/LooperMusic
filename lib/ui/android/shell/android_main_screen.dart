@@ -1,3 +1,4 @@
+import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/welcome/setup_exit_transition.dart';
 
@@ -34,7 +35,10 @@ import 'package:looper_player/features/playback/presentation/providers/playback/
 import 'package:looper_player/core/providers/player_expand_provider.dart';
 import 'package:looper_player/core/services/storage/storage_access.dart';
 
+import 'bar_styles.dart';
+import 'capsule_navbar.dart';
 import 'classic_navbar.dart';
+import 'minimal_navbar.dart';
 import 'premium_navbar.dart';
 import '../widgets/premium_section.dart';
 
@@ -102,6 +106,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
 
   bool _navAtRoot = true;
   late final _NavDepthObserver _navDepthObserver;
+  final _activityObserver = ActivityNavObserver('tab');
 
   void _setNavAtRoot(bool atRoot) {
     if (_navAtRoot == atRoot) return;
@@ -243,13 +248,20 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
   }
 
   /// The navbar for [tabs]: the Classic Navbar's three, or all four.
-  Widget _navbar(NavItem rootItem, List<NavItem> tabs) {
+  Widget _navbar(
+    NavItem rootItem,
+    List<NavItem> tabs,
+    NavbarStyle navbarStyle,
+  ) {
     final index = tabs.indexOf(rootItem).clamp(0, tabs.length - 1);
     void onTap(int i) =>
         ref.read(appNavigationProvider.notifier).setItem(tabs[i]);
-    return tabs == _classicTabs
-        ? ClassicNavbar(currentIndex: index, onTap: onTap)
-        : PremiumNavbar(currentIndex: index, onTap: onTap);
+    return switch (navbarStyle) {
+      NavbarStyle.classic => ClassicNavbar(currentIndex: index, onTap: onTap),
+      NavbarStyle.capsule => CapsuleNavbar(currentIndex: index, onTap: onTap),
+      NavbarStyle.minimal => MinimalNavbar(currentIndex: index, onTap: onTap),
+      NavbarStyle.premium => PremiumNavbar(currentIndex: index, onTap: onTap),
+    };
   }
 
   Widget _buildTabStack(bool classic) {
@@ -340,8 +352,12 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     final l10n = AppLocalizations.of(context)!;
     final song = ref.watch(playbackProvider.select((s) => s.currentSong));
     final navigatorKey = ref.read(androidNavigatorKeyProvider);
-    final classicNavbar = ref.watch(
-      settingsProvider.select((s) => s.classicNavbar),
+    final navbarStyle = ref.watch(
+      settingsProvider.select((s) => NavbarStyle.fromSetting(s.navbarStyle)),
+    );
+    final classicNavbar = navbarStyle == NavbarStyle.classic;
+    final barStyle = MusicBarStyle.fromSetting(
+      ref.watch(settingsProvider.select((s) => s.musicBarStyle)),
     );
     final navTabs = classicNavbar ? _classicTabs : _rootTabs;
     NavItem rootOf(NavigationState nav) => _rootNavItem(nav, navTabs);
@@ -499,9 +515,20 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     // the navbar's off-screen slide distance both match it exactly.
     final bool isShortWindow = Responsive.isShort(MediaQuery.sizeOf(context));
     final double navbarHeight =
-        (classicNavbar
-            ? ClassicNavbar.heightFor(compact: isShortWindow)
-            : PremiumNavbar.heightFor(compact: isShortWindow)) +
+        switch (navbarStyle) {
+          NavbarStyle.classic => ClassicNavbar.heightFor(
+            compact: isShortWindow,
+          ),
+          NavbarStyle.capsule => CapsuleNavbar.heightFor(
+            compact: isShortWindow,
+          ),
+          NavbarStyle.minimal => MinimalNavbar.heightFor(
+            compact: isShortWindow,
+          ),
+          NavbarStyle.premium => PremiumNavbar.heightFor(
+            compact: isShortWindow,
+          ),
+        } +
         MediaQuery.of(context).padding.bottom;
 
     final baseTheme = Theme.of(context);
@@ -720,7 +747,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                       enabled: settings.enableSlideGesture,
                       child: Navigator(
                         key: navigatorKey,
-                        observers: [_navDepthObserver],
+                        observers: [_navDepthObserver, _activityObserver],
                         onGenerateRoute: (settings) {
                           return PageRouteBuilder(
                             pageBuilder:
@@ -733,7 +760,11 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                                           _buildTabStack(
                                             ref.watch(
                                               settingsProvider.select(
-                                                (s) => s.classicNavbar,
+                                                (s) =>
+                                                    NavbarStyle.fromSetting(
+                                                      s.navbarStyle,
+                                                    ) ==
+                                                    NavbarStyle.classic,
                                               ),
                                             ),
                                           ),
@@ -764,7 +795,12 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                     bottom: 0,
                     child: IgnorePointer(
                       child: AnimatedOpacity(
-                        opacity: _navAtRoot ? 1.0 : 0.0,
+                        opacity:
+                            (_navAtRoot ||
+                                (song != null &&
+                                    barStyle == MusicBarStyle.bare))
+                            ? 1.0
+                            : 0.0,
                         duration: const Duration(milliseconds: 250),
                         curve: Curves.easeInOut,
                         // Starts behind the mini player's middle and is
@@ -773,6 +809,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                         child: Container(
                           height: classicNavbar
                               ? 180
+                              : barStyle == MusicBarStyle.bare
+                              ? navbarHeight + 90.0
                               : navbarHeight + 4.0 + musicBarHeight / 2 + 8,
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -791,6 +829,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                                     ],
                               stops: classicNavbar
                                   ? const [0.0, 0.35, 0.7, 1.0]
+                                  : barStyle == MusicBarStyle.bare
+                                  ? const [0.0, 0.50]
                                   : const [0.0, 0.61],
                             ),
                           ),
@@ -860,7 +900,11 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                                         ),
                                       );
                                     },
-                                    child: _navbar(rootItem, navTabs),
+                                    child: _navbar(
+                                      rootItem,
+                                      navTabs,
+                                      navbarStyle,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -957,7 +1001,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const SizedBox(height: 4),
-                              _navbar(rootItem, navTabs),
+                              _navbar(rootItem, navTabs, navbarStyle),
                             ],
                           ),
                         ),

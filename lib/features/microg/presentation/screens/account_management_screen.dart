@@ -11,6 +11,8 @@ import 'package:looper_player/features/microg/presentation/providers/auth_provid
 import 'package:looper_player/features/microg/presentation/screens/web_login_screen.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:looper_player/features/online/data/online_settings.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
 /// Settings > Online music > Google account: sign in (microG or Google's
 /// page), see who is signed in, sign out.
@@ -120,6 +122,26 @@ class _AccountManagementScreenState
                     : l10n.accountSignedIn,
                 style: _sub(),
               ),
+            ),
+            SwitchListTile(
+              secondary: const Icon(
+                LucideIcons.userCheck,
+                color: Colors.white70,
+              ),
+              title: Text(l10n.accountUseForOnline, style: _title()),
+              subtitle: Text(l10n.accountUseForOnlineDesc, style: _sub()),
+              value: ref.watch(
+                onlineSettingsProvider.select((s) => s.useAccount),
+              ),
+              onChanged: (on) {
+                AppHaptics.selection();
+                ref
+                    .read(onlineSettingsProvider.notifier)
+                    .setUseAccount(on)
+                    .then((_) {
+                      if (on) ref.read(authProvider.notifier).resync();
+                    });
+              },
             ),
             ListTile(
               leading: const Icon(LucideIcons.logOut, color: Colors.white70),

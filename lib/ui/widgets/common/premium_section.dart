@@ -160,8 +160,8 @@ class PremiumSection extends ConsumerWidget {
           // read instead of one each (plain blur when there's no group).
           child: BackdropFilter.grouped(
             filter: ImageFilter.blur(
-              sigmaX: blurAmount.clamp(0.0, 16.0),
-              sigmaY: blurAmount.clamp(0.0, 16.0),
+              sigmaX: blurAmount.clamp(0.0, 40.0),
+              sigmaY: blurAmount.clamp(0.0, 40.0),
             ),
             child: containerBody,
           ),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
+import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/online/data/stream_resolver.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 
@@ -26,6 +27,7 @@ class OnlineSettings {
     this.downloadQuality = OnlineQuality.high,
     this.contentRegion,
     this.contentLanguage,
+    this.useAccount = true,
   });
 
   /// Master switch: off hides every online surface ("local only").
@@ -60,6 +62,10 @@ class OnlineSettings {
   /// Content language code (null = Auto from app).
   final String? contentLanguage;
 
+  /// Send the signed-in account with online requests. Off = anonymous, as
+  /// before signing in; the session stays saved.
+  final bool useAccount;
+
   OnlineSettings copyWith({
     bool? enabled,
     bool? disclaimerAccepted,
@@ -75,6 +81,7 @@ class OnlineSettings {
     OnlineQuality? downloadQuality,
     String? Function()? contentRegion,
     String? Function()? contentLanguage,
+    bool? useAccount,
   }) => OnlineSettings(
     enabled: enabled ?? this.enabled,
     disclaimerAccepted: disclaimerAccepted ?? this.disclaimerAccepted,
@@ -92,6 +99,7 @@ class OnlineSettings {
     contentLanguage: contentLanguage != null
         ? contentLanguage()
         : this.contentLanguage,
+    useAccount: useAccount ?? this.useAccount,
   );
 
   Map<String, dynamic> toJson() => {
@@ -109,6 +117,7 @@ class OnlineSettings {
     'downloadQuality': downloadQuality.name,
     if (contentRegion != null) 'contentRegion': contentRegion,
     if (contentLanguage != null) 'contentLanguage': contentLanguage,
+    'useAccount': useAccount,
   };
 
   static OnlineQuality _q(Object? v, OnlineQuality d) =>
@@ -135,6 +144,7 @@ class OnlineSettings {
     downloadQuality: _q(j['downloadQuality'], OnlineQuality.high),
     contentRegion: _validateRegion(j['contentRegion']),
     contentLanguage: j['contentLanguage'] as String?,
+    useAccount: j['useAccount'] as bool? ?? true,
   );
 }
 
@@ -163,11 +173,28 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
     }
     final raw = await LocalJsonStore.read(_key);
     if (raw is Map) state = current = OnlineSettings.fromJson(raw);
+    final s = current;
+    // Once per launch: what online music sends YouTube and over what
+    // network, so a user's log alone shows locale or VPN causes.
+    LoggerHelper.write(
+      'Diagnostics: os=${Platform.operatingSystemVersion}, '
+      'locale=${Platform.localeName}, simCountry=$deviceCountry, '
+      'contentRegion=${s.contentRegion}, contentLanguage=${s.contentLanguage}, '
+      'online=${s.enabled}, useAccount=${s.useAccount}, '
+      'network=${await networkInfo()}',
+    );
   }
 
   Future<void> update(OnlineSettings Function(OnlineSettings) change) async {
     state = current = change(state);
     await LocalJsonStore.write(_key, state.toJson());
+  }
+
+  /// Account on/off for online requests; the cached home feed was built
+  /// for the other mode, so it is dropped.
+  Future<void> setUseAccount(bool on) async {
+    await update((s) => s.copyWith(useAccount: on));
+    await LocalJsonStore.delete('online_home_v1');
   }
 
   /// Sets content region with validation, clearing home cache and resetting visitor (Doc 21 §3.2).
@@ -200,6 +227,17 @@ Future<bool> isNetworkMetered() async {
         false;
   } catch (_) {
     return false;
+  }
+}
+
+/// The active network for the logs, e.g. "wifi+vpn validated=true
+/// metered=false dns=plain"; "none" when there is none.
+Future<String> networkInfo() async {
+  if (!Platform.isAndroid) return 'n/a';
+  try {
+    return await _networkChannel.invokeMethod<String>('networkInfo') ?? '?';
+  } catch (e) {
+    return 'unknown ($e)';
   }
 }
 

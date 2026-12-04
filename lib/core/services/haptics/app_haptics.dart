@@ -57,6 +57,19 @@ class AppHaptics {
   static void selection() =>
       _play(const [_Pulse.tick(25, ms: 8, amplitude: 40)], _selectionClick);
 
+  /// A slider detent whose firmness follows [force] (0-1), so a slider can
+  /// feel like it tightens with its value and loosens under a fast drag.
+  static void detent(double force) {
+    final f = force.clamp(0.0, 1.0);
+    _play([
+      _Pulse.click(
+        (12 + 48 * f).round(),
+        ms: (6 + 6 * f).round(),
+        amplitude: (25 + 95 * f).round(),
+      ),
+    ], _selectionClick);
+  }
+
   /// A crisp click when something locks into place (a slider snapping to
   /// zero or a detent).
   static void snap() =>
@@ -92,6 +105,16 @@ class AppHaptics {
   static void heartbeat() => _play(const [
     _Pulse.low(50, ms: 20, amplitude: 55),
     _Pulse.click(55, ms: 14, amplitude: 115, gap: 85),
+  ], _mediumImpact);
+
+  /// Pulling the open player past the top: a "ha-ha-ha-ha" giggle, five
+  /// quick taps that speed up a little and fade out.
+  static void giggle() => _play(const [
+    _Pulse.click(55, ms: 12, amplitude: 120),
+    _Pulse.click(50, ms: 12, amplitude: 110, gap: 85),
+    _Pulse.click(45, ms: 11, amplitude: 95, gap: 75),
+    _Pulse.click(40, ms: 10, amplitude: 80, gap: 70),
+    _Pulse.click(30, ms: 10, amplitude: 60, gap: 70),
   ], _mediumImpact);
 
   static Future<void> _lightImpact() => HapticFeedback.lightImpact();

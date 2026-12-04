@@ -193,7 +193,7 @@ void main() {
         position: const Duration(seconds: 1),
       );
 
-      for (final style in [PlayerLayoutStyle.card, PlayerLayoutStyle.arc, PlayerLayoutStyle.linear]) {
+      for (final style in [PlayerLayoutStyle.card, PlayerLayoutStyle.arc, PlayerLayoutStyle.studio]) {
         ScreenAwake.resetForTesting();
         await tester.pumpWidget(_wrapApp(
           child: StyledPlayerLayout(

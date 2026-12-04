@@ -14,6 +14,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.webkit.CookieManager
+import java.util.concurrent.atomic.AtomicBoolean
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.security.KeyStore
@@ -78,10 +79,24 @@ class MicrogAuth(private val activity: Activity) {
                 call.argument<String>("scope")!!,
                 result,
             )
-            "webCookies" -> result.success(CookieManager.getInstance().getCookie(call.argument<String>("url")))
-            "clearWebCookies" -> CookieManager.getInstance().removeAllCookies {
-                CookieManager.getInstance().flush()
-                result.success(null)
+            "webCookies" -> {
+                val cm = CookieManager.getInstance()
+                cm.setAcceptCookie(true)
+                cm.flush()
+                result.success(cm.getCookie(call.argument<String>("url")))
+            }
+            "clearWebCookies" -> {
+                val cm = CookieManager.getInstance()
+                cm.setAcceptCookie(true)
+                val replied = AtomicBoolean(false)
+                // Older WebViews can stall removeAllCookies before a WebView exists.
+                main.postDelayed({
+                    if (replied.compareAndSet(false, true)) result.success(null)
+                }, 1500)
+                cm.removeAllCookies {
+                    cm.flush()
+                    if (replied.compareAndSet(false, true)) result.success(null)
+                }
             }
             "seal" -> result.success(seal(call.argument<String>("text")!!))
             "open" -> result.success(open(call.argument<String>("text")!!))
@@ -157,6 +172,12 @@ class MicrogAuth(private val activity: Activity) {
             putString("overridePackage", YTM_PACKAGE)
             putByteArray("overrideCertificate", Base64.decode(YTM_CERT, Base64.DEFAULT))
         }
+        val replied = AtomicBoolean(false)
+        main.postDelayed({
+            if (replied.compareAndSet(false, true)) {
+                result.success(mapOf("error" to "timeout"))
+            }
+        }, 30_000)
         val callback = AccountManagerCallback<Bundle> { future ->
             val reply = try {
                 val bundle = future.result
@@ -165,7 +186,9 @@ class MicrogAuth(private val activity: Activity) {
             } catch (e: Exception) {
                 mapOf("error" to (e.message ?: e.javaClass.simpleName))
             }
-            result.success(reply)
+            if (replied.compareAndSet(false, true)) {
+                result.success(reply)
+            }
         }
         // With an activity, AccountManager runs GmsCore's approval dialogs itself.
         am.getAuthToken(account, scope, options, activity, callback, main)

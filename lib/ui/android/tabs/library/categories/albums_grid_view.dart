@@ -44,7 +44,7 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
     final onlineAlbums =
         ref.watch(onlineAccountAlbumsProvider).value ??
         const <OnlineCollection>[];
-    final accent = ref.watch(settingsProvider).accent;
+    final accent = ref.watch(settingsProvider.select((s) => s.accent));
 
     return Builder(
       builder: (context) {
@@ -92,6 +92,9 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                     a,
               ]
             : const <OnlineCollection>[];
+        if (displayOnline.length > 1) {
+          sortOnlineAlbumsList(displayOnline, sortOption);
+        }
 
         final totalDisplayCount = displayLocal.length + displayOnline.length;
 

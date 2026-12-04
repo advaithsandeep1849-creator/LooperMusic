@@ -10,10 +10,16 @@ import 'package:looper_player/features/online/data/online_api.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
+import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
+import 'package:looper_player/ui/widgets/collection_detail/collection_hero.dart';
 import 'package:looper_player/ui/widgets/collection_detail/collection_pinned_bar.dart';
+import 'package:looper_player/ui/widgets/common/filter_pill.dart';
+import 'package:looper_player/ui/widgets/common/home_design_kit.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+enum _CollectionFilter { all, albums, playlists, radios }
 
 /// Full screen paginated view for online shelves, online artists, and
 /// online playlists/albums. Supports infinite scrolling with continuation tokens.
@@ -53,6 +59,7 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
   bool _isLoadingInitial = false;
   bool _isLoadingMore = false;
   bool _hasAttemptedFirstFetch = false;
+  _CollectionFilter _collectionFilter = _CollectionFilter.all;
 
   /// Mixes and Discover have no YouTube "more" page (none, or an RD radio
   /// id `browse` can't page), so they grow by radio of the listed songs.
@@ -124,7 +131,6 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
       });
       _fillScreen();
     } catch (_) {
-      // Count failures too, so a dead network can't loop.
       if (mounted) {
         setState(() {
           _radioMisses++;
@@ -215,175 +221,366 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
     }
   }
 
+  List<OnlineCollection> _filteredCollections() {
+    return switch (_collectionFilter) {
+      _CollectionFilter.all => _collections,
+      _CollectionFilter.albums => [
+        for (final c in _collections)
+          if (c.kind == CollectionKind.album) c,
+      ],
+      _CollectionFilter.playlists => [
+        for (final c in _collections)
+          if (c.kind == CollectionKind.playlist && !c.isRadio) c,
+      ],
+      _CollectionFilter.radios => [
+        for (final c in _collections)
+          if (c.isRadio) c,
+      ],
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final surface = Theme.of(context).colorScheme.surface;
+    final accent = ref.watch(settingsProvider.select((s) => s.accent));
     final totalCount = _songs.length + _collections.length;
     final isArtistMode =
         widget.kind == CollectionKind.artist ||
         (_collections.isNotEmpty &&
             _collections.every((c) => c.kind == CollectionKind.artist));
 
+    final hasAlbums = _collections.any((c) => c.kind == CollectionKind.album);
+    final hasPlaylists = _collections.any(
+      (c) => c.kind == CollectionKind.playlist && !c.isRadio,
+    );
+    final hasRadios = _collections.any((c) => c.isRadio);
+    final showCollectionFilters =
+        !isArtistMode &&
+        [hasAlbums, hasPlaylists, hasRadios].where((e) => e).length > 1;
+    final visibleCollections = isArtistMode
+        ? _collections
+        : _filteredCollections();
+
+    final eyebrow = isArtistMode
+        ? '${l10n.onlineMusic} · ${l10n.artists}'.toUpperCase()
+        : l10n.onlineMusic.toUpperCase();
+
+    final countLabel = isArtistMode
+        ? '$totalCount ${l10n.artists.toLowerCase()}'
+        : (_songs.isNotEmpty
+              ? '$totalCount ${l10n.songs.toLowerCase()}'
+              : '$totalCount ${l10n.albums.toLowerCase()}');
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      body: SafeArea(
-        child: CustomScrollView(
-          controller: _controller,
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: LooperScrollPhysics(),
-          ),
-          slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: CollectionPinnedBar(
-                controller: _controller,
-                titleKey: _titleKey,
-                title: widget.title,
-                onBack: () => Navigator.of(context).maybePop(),
-                onAdd: _songs.isNotEmpty
-                    ? () => playOnlineSongs(ref, _songs, 0)
-                    : null,
-                actionIcon: _songs.isNotEmpty ? LucideIcons.play : null,
+      backgroundColor: surface,
+      body: Stack(
+        children: [
+          // Subtle ambient radial header glow fading into surface.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 280,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.5, -0.75),
+                    radius: 1.3,
+                    colors: [
+                      accent.withValues(alpha: 0.14),
+                      surface.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
               ),
             ),
+          ),
+          SafeArea(
+            child: CustomScrollView(
+              controller: _controller,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: LooperScrollPhysics(),
+              ),
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: CollectionPinnedBar(
+                    controller: _controller,
+                    titleKey: _titleKey,
+                    title: widget.title,
+                    onBack: () => Navigator.of(context).maybePop(),
+                    onAdd: _songs.isNotEmpty
+                        ? () => playOnlineSongs(ref, _songs, 0)
+                        : null,
+                    actionIcon: _songs.isNotEmpty ? LucideIcons.play : null,
+                  ),
+                ),
 
-            // Header Section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.title,
-                      key: _titleKey,
-                      style: AppFonts.jostStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isArtistMode
-                          ? '$totalCount ${l10n.artists.toLowerCase()}'
-                          : (_songs.isNotEmpty
-                                ? '$totalCount ${l10n.songs.toLowerCase()}'
-                                : '$totalCount ${l10n.albums.toLowerCase()}'),
-                      style: AppFonts.jostStyle(
-                        fontSize: 13,
-                        color: Colors.white38,
-                      ),
-                    ),
-                    if (_songs.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          FilledButton.icon(
-                            onPressed: () {
-                              AppHaptics.light();
-                              playOnlineSongs(ref, _songs, 0);
-                            },
-                            icon: const Icon(LucideIcons.play, size: 18),
-                            label: Text(l10n.playAll),
+                // Two-line Editorial Header + Actions
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          eyebrow,
+                          style: AppFonts.jostStyle(
+                            color: Colors.white.withValues(alpha: 0.48),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.1,
                           ),
-                          const SizedBox(width: 12),
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              AppHaptics.light();
-                              final shuffled = List<OnlineSong>.from(_songs)
-                                ..shuffle();
-                              ref.read(playbackProvider.notifier).setPlaylist([
-                                for (final s in shuffled) s.toSong(),
-                              ], initialIndex: 0);
-                            },
-                            icon: const Icon(LucideIcons.shuffle, size: 18),
-                            label: Text(l10n.shuffleTitle),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.title,
+                          key: _titleKey,
+                          style: homeDisplay(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(countLabel, style: homeCardSub()),
+                            if (_radioMode && _songs.isNotEmpty) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: Container(
+                                  width: 3,
+                                  height: 3,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.35),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                l10n.onlineRadioStation,
+                                style: homeCardSub(),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (_songs.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              HeroPillButton(
+                                icon: Icons.play_arrow_rounded,
+                                label: l10n.playAll,
+                                onTap: () {
+                                  AppHaptics.light();
+                                  playOnlineSongs(ref, _songs, 0);
+                                },
+                              ),
+                              const SizedBox(width: 12),
+                              HeroRoundButton(
+                                icon: LucideIcons.shuffle,
+                                size: 48,
+                                semanticLabel: l10n.shuffleTitle,
+                                onTap: () {
+                                  AppHaptics.light();
+                                  final shuffled = List<OnlineSong>.from(_songs)
+                                    ..shuffle();
+                                  ref
+                                      .read(playbackProvider.notifier)
+                                      .setPlaylist([
+                                        for (final s in shuffled) s.toSong(),
+                                      ], initialIndex: 0);
+                                },
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-
-            // Initial Loading Spinner
-            if (_isLoadingInitial)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else ...[
-              // Songs Section
-              if (_songs.isNotEmpty)
-                SliverList.builder(
-                  itemCount: _songs.length,
-                  itemBuilder: (context, i) {
-                    final song = _songs[i].toSong();
-                    return SongTile(
-                      key: ValueKey('online-view-all-$i-${song.path}'),
-                      song: song,
-                      songs: [for (final s in _songs) s.toSong()],
-                      l10n: l10n,
-                      showAlbum: true,
-                    );
-                  },
-                ),
-
-              // Collections Section (Artists Grid vs Card Grid)
-              if (_collections.isNotEmpty)
-                isArtistMode
-                    ? SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        sliver: SliverGrid.builder(
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 3,
-                                mainAxisSpacing: 18,
-                                crossAxisSpacing: 14,
-                                childAspectRatio: 0.74,
-                              ),
-                          itemCount: _collections.length,
-                          itemBuilder: (context, i) =>
-                              _GridArtistCard(artist: _collections[i]),
-                        ),
-                      )
-                    : SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        sliver: SliverGrid.builder(
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisSpacing: 18,
-                                crossAxisSpacing: 14,
-                                childAspectRatio: 0.76,
-                              ),
-                          itemCount: _collections.length,
-                          itemBuilder: (context, i) =>
-                              _GridCollectionCard(collection: _collections[i]),
-                        ),
-                      ),
-
-              // Bottom Pagination Loading Indicator, while more can come
-              if (_isLoadingMore || _hasMore)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
+                      ],
                     ),
                   ),
                 ),
 
-              const SliverToBoxAdapter(child: SizedBox(height: 180)),
-            ],
-          ],
-        ),
+                // Optional Collection Kind Filter Pills
+                if (showCollectionFilters)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            FilterPill(
+                              label: l10n.searchFilterAll,
+                              isSelected:
+                                  _collectionFilter == _CollectionFilter.all,
+                              accent: accent,
+                              onTap: () => setState(
+                                () => _collectionFilter = _CollectionFilter.all,
+                              ),
+                            ),
+                            if (hasAlbums) ...[
+                              const SizedBox(width: 8),
+                              FilterPill(
+                                label: l10n.albums,
+                                isSelected:
+                                    _collectionFilter ==
+                                    _CollectionFilter.albums,
+                                accent: accent,
+                                onTap: () => setState(
+                                  () => _collectionFilter =
+                                      _CollectionFilter.albums,
+                                ),
+                              ),
+                            ],
+                            if (hasPlaylists) ...[
+                              const SizedBox(width: 8),
+                              FilterPill(
+                                label: l10n.playlists,
+                                isSelected:
+                                    _collectionFilter ==
+                                    _CollectionFilter.playlists,
+                                accent: accent,
+                                onTap: () => setState(
+                                  () => _collectionFilter =
+                                      _CollectionFilter.playlists,
+                                ),
+                              ),
+                            ],
+                            if (hasRadios) ...[
+                              const SizedBox(width: 8),
+                              FilterPill(
+                                label: l10n.onlineRadioStation,
+                                isSelected:
+                                    _collectionFilter ==
+                                    _CollectionFilter.radios,
+                                accent: accent,
+                                onTap: () => setState(
+                                  () => _collectionFilter =
+                                      _CollectionFilter.radios,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Initial Loading Spinner
+                if (_isLoadingInitial)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else ...[
+                  // Songs Section (wrapped in Looper's 16px translucent card)
+                  if (_songs.isNotEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: DecoratedSliver(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.055),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.04),
+                          ),
+                        ),
+                        sliver: SliverPadding(
+                          padding: const EdgeInsets.all(6),
+                          sliver: SliverList.builder(
+                            itemCount: _songs.length,
+                            itemBuilder: (context, i) {
+                              final song = _songs[i].toSong();
+                              return SongTile(
+                                key: ValueKey(
+                                  'online-view-all-$i-${song.path}',
+                                ),
+                                song: song,
+                                songs: [for (final s in _songs) s.toSong()],
+                                l10n: l10n,
+                                showAlbum: true,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Collections Section (Artists Grid vs Card Grid)
+                  if (visibleCollections.isNotEmpty)
+                    isArtistMode
+                        ? SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            sliver: SliverGrid.builder(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    mainAxisSpacing: 18,
+                                    crossAxisSpacing: 12,
+                                    childAspectRatio: 0.72,
+                                  ),
+                              itemCount: visibleCollections.length,
+                              itemBuilder: (context, i) => _GridArtistCard(
+                                artist: visibleCollections[i],
+                              ),
+                            ),
+                          )
+                        : SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            sliver: SliverGrid.builder(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 18,
+                                    crossAxisSpacing: 14,
+                                    childAspectRatio: 0.75,
+                                  ),
+                              itemCount: visibleCollections.length,
+                              itemBuilder: (context, i) => _GridCollectionCard(
+                                collection: visibleCollections[i],
+                              ),
+                            ),
+                          ),
+
+                  // Bottom Pagination Loading Pill
+                  if (_isLoadingMore || _hasMore)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.055),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            child: const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 180)),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -395,31 +592,65 @@ class _GridCollectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => openOnlineCollection(context, collection),
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        AppHaptics.light();
+        openOnlineCollection(context, collection);
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AspectRatio(
             aspectRatio: 1.0,
-            child: OptimizedImage(
-              imageUrl: collection.thumbnail,
-              fit: BoxFit.cover,
-              borderRadius: BorderRadius.circular(14),
-              placeholder: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Center(
-                  child: Icon(
-                    LucideIcons.disc3,
-                    size: 36,
-                    color: Colors.white38,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: OptimizedImage(
+                    imageUrl: collection.thumbnail,
+                    fit: BoxFit.cover,
+                    placeholder: Container(
+                      color: Colors.white.withValues(alpha: 0.05),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.disc3,
+                          size: 36,
+                          color: Colors.white38,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                if (collection.isRadio)
+                  Positioned(
+                    bottom: 8,
+                    right: 8,
+                    child: Semantics(
+                      label: l10n.onlineRadioStation,
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          LucideIcons.radio,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -427,11 +658,7 @@ class _GridCollectionCard extends StatelessWidget {
             collection.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppFonts.jostStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
+            style: homeCardTitle(size: 15),
           ),
           if (collection.subtitle != null &&
               collection.subtitle!.isNotEmpty) ...[
@@ -440,10 +667,7 @@ class _GridCollectionCard extends StatelessWidget {
               collection.subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppFonts.jostStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontSize: 12,
-              ),
+              style: homeCardSub(size: 13),
             ),
           ],
         ],
@@ -459,24 +683,37 @@ class _GridArtistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => openOnlineCollection(context, artist),
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        AppHaptics.light();
+        openOnlineCollection(context, artist);
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           AspectRatio(
             aspectRatio: 1.0,
-            child: ClipOval(
-              child: OptimizedImage(
-                imageUrl: artist.thumbnail,
-                fit: BoxFit.cover,
-                placeholder: Container(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  child: const Center(
-                    child: Icon(
-                      LucideIcons.user,
-                      size: 32,
-                      color: Colors.white38,
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  width: 1.5,
+                ),
+              ),
+              padding: const EdgeInsets.all(2),
+              child: ClipOval(
+                child: OptimizedImage(
+                  imageUrl: artist.thumbnail,
+                  fit: BoxFit.cover,
+                  placeholder: Container(
+                    color: Colors.white.withValues(alpha: 0.05),
+                    child: const Center(
+                      child: Icon(
+                        LucideIcons.user,
+                        size: 32,
+                        color: Colors.white38,
+                      ),
                     ),
                   ),
                 ),
@@ -489,11 +726,7 @@ class _GridArtistCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: AppFonts.jostStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: homeCardTitle(size: 14),
           ),
           if (artist.subtitle != null && artist.subtitle!.isNotEmpty) ...[
             const SizedBox(height: 2),
@@ -502,10 +735,7 @@ class _GridArtistCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppFonts.jostStyle(
-                color: Colors.white.withValues(alpha: 0.5),
-                fontSize: 11,
-              ),
+              style: homeCardSub(size: 12),
             ),
           ],
         ],

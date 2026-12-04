@@ -194,8 +194,21 @@ class AnimatedArtworkService {
 
   AnimatedArtwork? getCachedSync(String key) {
     final inMem = _memoryCache[key];
-    if (inMem != null && !inMem.isExpired) return inMem;
+    if (inMem != null && !inMem.isExpired) return _existing(inMem);
     return null;
+  }
+
+  /// [a] without the cached files Android has since deleted (the cache folder
+  /// is cleared whenever it likes): a missing file left the still cover up on
+  /// the first play, while the video quietly downloaded again for the next.
+  AnimatedArtwork _existing(AnimatedArtwork a) {
+    bool gone(String? path) =>
+        path != null && path.isNotEmpty && !File(path).existsSync();
+    if (!gone(a.localPathSquare) && !gone(a.localPathTall)) return a;
+    final json = a.toJson();
+    if (gone(a.localPathSquare)) json['localPathSquare'] = null;
+    if (gone(a.localPathTall)) json['localPathTall'] = null;
+    return _memoryCache[a.key] = AnimatedArtwork.fromJson(json);
   }
 
   String keyForSong(Song song) {
@@ -215,7 +228,7 @@ class AnimatedArtworkService {
 
   Future<AnimatedArtwork?> getCached(String key) async {
     final inMem = _memoryCache[key];
-    if (inMem != null && !inMem.isExpired) return inMem;
+    if (inMem != null && !inMem.isExpired) return _existing(inMem);
 
     final index = await LocalJsonStore.read(_indexKey);
     if (index is Map && index.containsKey(key)) {
@@ -224,7 +237,7 @@ class AnimatedArtworkService {
       );
       if (!entry.isExpired) {
         _memoryCache[key] = entry;
-        return entry;
+        return _existing(entry);
       }
     }
     return null;
@@ -422,13 +435,18 @@ class AnimatedArtworkService {
     // 1. Apple Catalog API with editorialVideo
     try {
       final token = await AppleWebToken.getToken();
-      if (token != null) {
+      // The album first, then the song title: a wrong album tag (Android
+      // names untagged files' album after their folder, e.g. "Looper")
+      // otherwise never matched anything.
+      for (final type in [
+        if (cleanAlbum.isNotEmpty) 'albums',
+        if (cleanTitle.isNotEmpty) 'songs',
+      ]) {
+        if (token == null) break;
         final storefront =
             OnlineSettingsNotifier.current.contentRegion?.toLowerCase() ?? 'us';
-        final q =
-            '$cleanArtist ${cleanAlbum.isNotEmpty ? cleanAlbum : cleanTitle}'
-                .trim();
-        final type = cleanAlbum.isNotEmpty ? 'albums' : 'songs';
+        final q = '$cleanArtist ${type == 'albums' ? cleanAlbum : cleanTitle}'
+            .trim();
         final uri =
             Uri.parse(
               'https://amp-api.music.apple.com/v1/catalog/$storefront/search',
@@ -472,7 +490,7 @@ class AnimatedArtworkService {
             if (!strictMatch(
               wantArtist: cleanArtist,
               resultArtist: rArtist,
-              wantAlbum: cleanAlbum.isNotEmpty ? cleanAlbum : null,
+              wantAlbum: type == 'albums' ? cleanAlbum : null,
               resultAlbum: type == 'albums' ? rAlbum : null,
               wantTitle: cleanTitle.isNotEmpty ? cleanTitle : null,
               resultTitle: rTitle,
@@ -483,7 +501,7 @@ class AnimatedArtworkService {
             }
             final sc = scoreMatch(
               wantArtist: cleanArtist,
-              wantAlbum: cleanAlbum.isNotEmpty ? cleanAlbum : cleanTitle,
+              wantAlbum: type == 'albums' ? cleanAlbum : cleanTitle,
               wantTitle: cleanTitle.isNotEmpty ? cleanTitle : null,
               resultArtist: rArtist,
               resultAlbum: rAlbum,
@@ -497,7 +515,15 @@ class AnimatedArtworkService {
 
           if (bestItem != null) {
             final attr = bestItem['attributes'] as Map? ?? const {};
-            final ev = attr['editorialVideo'] as Map?;
+            // A song's motion cover is its album's (include=albums).
+            final ev =
+                attr['editorialVideo'] as Map? ??
+                (((bestItem['relationships'] as Map?)?['albums']
+                                as Map?)?['data']
+                            as List?)
+                        ?.whereType<Map>()
+                        .firstOrNull?['attributes']?['editorialVideo']
+                    as Map?;
             if (ev != null) {
               final sq =
                   ev['motionDetailSquare']?['video']?.toString() ??
@@ -528,20 +554,21 @@ class AnimatedArtworkService {
       LoggerHelper.write('Apple catalog API motion lookup error: $e');
     }
 
-    // 2. Apple Music page scrape fallback
-    String? appleMusicUrl = cleanAlbum.isNotEmpty
-        ? await _searchAppleMusicUrl(artist: cleanArtist, album: cleanAlbum)
-        : null;
-
-    if (appleMusicUrl == null && cleanTitle.isNotEmpty) {
-      appleMusicUrl = await _searchAppleMusicSongUrl(
-        artist: cleanArtist,
-        title: cleanTitle,
-        duration: duration,
-      );
-    }
-
-    if (appleMusicUrl != null) {
+    // 2. Apple Music page scrape fallback: the album's page, then the
+    // song's (a wrong album tag can find a page without motion).
+    final pages = <Future<String?> Function()>[
+      if (cleanAlbum.isNotEmpty)
+        () => _searchAppleMusicUrl(artist: cleanArtist, album: cleanAlbum),
+      if (cleanTitle.isNotEmpty)
+        () => _searchAppleMusicSongUrl(
+          artist: cleanArtist,
+          title: cleanTitle,
+          duration: duration,
+        ),
+    ];
+    for (final page in pages) {
+      final appleMusicUrl = await page();
+      if (appleMusicUrl == null) continue;
       try {
         final (square, tall) = await _scrapeAppleMusicPage(appleMusicUrl);
         if (square != null || tall != null) {
@@ -914,6 +941,15 @@ class AnimatedArtworkService {
     }
   }
 
+  final _directMp4 = <String, Future<String?>>{};
+
+  /// [resolveDirectMp4Url], looked up once per URL (a failure is retried).
+  Future<String?> directMp4For(String url) =>
+      _directMp4[url] ??= resolveDirectMp4Url(url).then((mp4) {
+        if (mp4 == null) _directMp4.remove(url);
+        return mp4;
+      });
+
   /// Extracts the direct MP4 URL from an Apple Music master `.m3u8` manifest.
   /// ponytail: Parse standard HLS stream tags with minimal allocations.
   Future<String?> resolveDirectMp4Url(String m3u8Url) async {
@@ -1122,9 +1158,7 @@ class AnimatedArtworkService {
   Future<String?> localFileFor(String url) {
     return _localFiles[url] ??=
         () async {
-          final mp4 = url.endsWith('.mp4')
-              ? url
-              : await resolveDirectMp4Url(url);
+          final mp4 = url.endsWith('.mp4') ? url : await directMp4For(url);
           if (mp4 == null) return null;
           final dir = await _getCacheDir();
           final file = File(
@@ -1243,6 +1277,20 @@ class AnimatedArtworkService {
 
 // --- Riverpod Providers ---
 
+/// Apple motion artwork URLs whose video failed to load this session; songs
+/// using one fall back to their YouTube video instead of the still cover.
+class FailedMotionArtwork extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String url) {
+    if (!state.contains(url)) state = {...state, url};
+  }
+}
+
+final failedMotionArtworkProvider =
+    NotifierProvider<FailedMotionArtwork, Set<String>>(FailedMotionArtwork.new);
+
 final animatedArtworkForSongProvider = FutureProvider.autoDispose
     .family<AnimatedArtwork?, Song>((ref, song) async {
       final settings = ref.watch(animatedArtworkSettingsProvider);
@@ -1255,21 +1303,50 @@ final animatedArtworkForSongProvider = FutureProvider.autoDispose
         return YoutubeVideoArtwork.resolve(song);
       }
 
-      if (!settings.source.usesApple) return youtube();
+      if (!settings.source.usesApple) return _retried(ref, youtube);
+      final failed = ref.watch(failedMotionArtworkProvider);
+      bool playable(AnimatedArtwork a) =>
+          !failed.contains(a.urlSquare) &&
+          !failed.contains(a.urlTall) &&
+          !failed.contains(a.urlWide);
       final cached = AnimatedArtworkService.instance.getCachedSongSync(song);
       if (cached != null) {
-        if (cached.hasMotion) {
+        if (cached.hasMotion && playable(cached)) {
           AnimatedArtworkService.instance._triggerBackgroundDownload(cached);
           return cached;
         }
         return youtube();
       }
-      // Ask YouTube alongside Apple rather than after it: Apple's chain of
-      // lookups can take 10-30 s to come back empty. Apple still wins.
-      final yt = youtube().catchError((Object _) => null);
-      return await AnimatedArtworkService.instance.resolveForSong(song) ??
-          await yt;
+      return _retried(ref, () async {
+        // Ask YouTube alongside Apple rather than after it: Apple's chain of
+        // lookups can take 10-30 s to come back empty. Apple still wins.
+        final yt = youtube().catchError((Object _) => null);
+        final apple = await AnimatedArtworkService.instance.resolveForSong(
+          song,
+        );
+        return apple != null && playable(apple) ? apple : await yt;
+      });
     });
+
+/// Runs [lookup] again after 4 s and 12 s while it comes back empty and the
+/// song is still shown. A first lookup often fails for a moment (YouTube
+/// holds back while the song's own stream resolves, an expired Apple token,
+/// a timeout); without this the song showed its still cover until it was
+/// played again. Known "no video" answers come from the caches at no cost.
+Future<AnimatedArtwork?> _retried(
+  Ref ref,
+  Future<AnimatedArtwork?> Function() lookup,
+) async {
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  for (final wait in const [Duration(seconds: 4), Duration(seconds: 12)]) {
+    final art = await lookup();
+    if (art != null || disposed) return art;
+    await Future<void>.delayed(wait);
+    if (disposed) return null;
+  }
+  return lookup();
+}
 
 final animatedArtworkForCollectionProvider = FutureProvider.autoDispose
     .family<AnimatedArtwork?, ({String? artist, String? album})>((

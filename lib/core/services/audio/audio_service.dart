@@ -233,6 +233,8 @@ class AudioService {
         autoApplyPlaylistNavigation: false,
         actions: _sessionActions,
         interruptionPolicy: _interruptionPolicy,
+        // "Manage Audio Focus" off: never take focus, play along with others.
+        mixWithOthers: _interruptionPolicy == InterruptionPolicy.keepPlaying,
       ),
     );
   }
@@ -470,6 +472,7 @@ class AudioService {
           // Read now, not before the artwork loaded: a policy change may
           // have landed meanwhile.
           interruptionPolicy: _interruptionPolicy,
+          mixWithOthers: _interruptionPolicy == InterruptionPolicy.keepPlaying,
         ),
       );
       if (generation == _mediaMetadataGeneration) {
@@ -489,6 +492,21 @@ class AudioService {
     }
   }
 
+  static const looperUserAgent = 'LooperMusic';
+
+  /// Encodes HTTP headers for mpv's `http-header-fields` string-list property.
+  /// Excludes `User-Agent` (set via `user-agent`) and escapes commas.
+  static String encodeHeaderFields(Map<String, String> headers) {
+    if (headers.isEmpty) return '';
+    final entries = <String>[];
+    for (final e in headers.entries) {
+      if (e.key.toLowerCase() == 'user-agent') continue;
+      final cleanVal = e.value.replaceAll(',', r'\,');
+      entries.add('${e.key}: $cleanVal');
+    }
+    return entries.join(',');
+  }
+
   Future<void> play(
     String path, {
     Map<String, dynamic>? metadata,
@@ -498,17 +516,30 @@ class AudioService {
     String? customFilter,
     InterruptionPolicy interruptionPolicy = InterruptionPolicy.pauseAndResume,
     String? userAgent,
+    Map<String, String> headers = const {},
     double? onlineLoudnessGain,
+    String? logPath,
   }) async {
     _onlineLoudnessGain = onlineLoudnessGain ?? 0.0;
-    if (userAgent != null) {
-      // Online streams: googlevideo expects the issuing client's agent.
-      try {
-        await player.setRawProperty('user-agent', userAgent);
-      } catch (_) {}
-    }
+    // Always set both properties on every open so a previous YouTube client
+    // agent or source auth header never leaks onto the next track (docs/lossless/07).
+    try {
+      await player.setRawProperty('user-agent', userAgent ?? looperUserAgent);
+      await player.setRawProperty(
+        'http-header-fields',
+        encodeHeaderFields(headers),
+      );
+    } catch (_) {}
+    final safePath =
+        logPath ??
+        ((path.startsWith('http://') || path.startsWith('https://'))
+            ? () {
+                final u = Uri.tryParse(path);
+                return u == null ? 'http://***' : '${u.scheme}://${u.host}/***';
+              }()
+            : path.split('?').first);
     LoggerHelper.write(
-      'AudioService: play() requested for path: ${path.split('?').first}, title: ${metadata?['title']}, play: $play',
+      'AudioService: play() requested for path: $safePath, title: ${metadata?['title']}, play: $play',
     );
     if (equalizerGains != null) {
       _lastEqualizerGains = equalizerGains;

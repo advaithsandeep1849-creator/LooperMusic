@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:http/http.dart' as http;
+import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
@@ -149,7 +151,26 @@ class InnerTube {
   String get country => _country;
   String get language => _language;
 
+  /// Regions YouTube Music answers every call from with 400 "invalid
+  /// argument" (checked 2026-12-02); they get US content instead.
+  /// shortcut: a fixed list, add to it if a region's logs show search 400s.
+  static const _unsupportedRegions = {
+    'AF', 'CN', 'CU', 'ER', 'IR', 'KP', 'MM', 'SD', 'SS', 'SY', 'TM', //
+  };
+
+  /// Set once a call came back 400 "invalid argument" with the device's
+  /// language / region and went through as en / US: YouTube Music refuses
+  /// many locales (Maori, en-NZ, Samoan...), and a list would keep missing
+  /// some. For the rest of the session every call goes out as en / US.
+  bool _plainLocale = false;
+
   String get _country {
+    if (_plainLocale) return 'US';
+    final c = _rawCountry;
+    return _unsupportedRegions.contains(c) ? 'US' : c;
+  }
+
+  String get _rawCountry {
     final configured = OnlineSettingsNotifier.current.contentRegion;
     if (configured != null && RegExp(r'^[A-Z]{2}$').hasMatch(configured)) {
       return configured;
@@ -165,6 +186,7 @@ class InnerTube {
   }
 
   String get _language {
+    if (_plainLocale) return 'en';
     final configured = OnlineSettingsNotifier.current.contentLanguage;
     if (configured != null && configured.isNotEmpty) {
       return configured.toLowerCase();
@@ -312,21 +334,23 @@ class InnerTube {
     }
     if (automatic && onHold) throw OnlineHoldException();
     final vd = await visitorData();
-    final payload = {
-      'context': {
-        'client': {
-          'clientName': 'WEB_REMIX',
-          'clientVersion': InnerTubeClients.remixVersion,
-          'hl': _language,
-          'gl': _country,
-          'visitorData': vd,
-        },
-      },
-      ...body,
-    };
     // Signed in, the account's headers ride along; a 401 gets one retry
     // after the account refreshes its token.
-    for (var retried = false; ; retried = true) {
+    var retried = false;
+    var triedPlain = false;
+    while (true) {
+      final payload = {
+        'context': {
+          'client': {
+            'clientName': 'WEB_REMIX',
+            'clientVersion': InnerTubeClients.remixVersion,
+            'hl': _language,
+            'gl': _country,
+            'visitorData': vd,
+          },
+        },
+        ...body,
+      };
       final auth = await AccountAuth.instance.headers();
       final res = await client
           .post(
@@ -352,17 +376,43 @@ class InnerTube {
           auth.isNotEmpty &&
           !retried &&
           await AccountAuth.instance.recover()) {
+        retried = true;
         continue;
+      }
+      // The device's locale refused: one more try as en / US, kept for the
+      // session only if that one goes through.
+      if (res.statusCode == 400 &&
+          !_plainLocale &&
+          !triedPlain &&
+          res.body.contains('INVALID_ARGUMENT')) {
+        triedPlain = true;
+        _plainLocale = true;
+        continue;
+      }
+      if (triedPlain && res.statusCode != 200) _plainLocale = false;
+      if (triedPlain && res.statusCode == 200) {
+        LoggerHelper.write(
+          'InnerTube: locale refused (locale=${Platform.localeName}, '
+          'simCountry=${OnlineSettingsNotifier.deviceCountry}), using en / US',
+        );
       }
       if (res.statusCode != 200) {
         throw InnerTubeException(
-          '$endpoint: ${res.body.length > 200 ? res.body.substring(0, 200) : res.body}',
+          '$endpoint (hl=$_language gl=$_country): '
+          '${res.body.length > 200 ? res.body.substring(0, 200) : res.body}',
           status: res.statusCode,
         );
       }
-      return jsonDecode(res.body) as Map<String, dynamic>;
+      return _decodeJsonMap(res.body);
     }
   }
+
+  /// Decodes large InnerTube payloads off the UI isolate so incoming feed
+  /// responses don't drop frames while scrolling.
+  static Future<Map<String, dynamic>> _decodeJsonMap(String raw) =>
+      raw.length > 16384
+      ? Isolate.run(() => jsonDecode(raw) as Map<String, dynamic>)
+      : Future.value(jsonDecode(raw) as Map<String, dynamic>);
 
   String _nonce(int n) {
     const abc =
@@ -420,7 +470,7 @@ class InnerTube {
     _noteStatus(res);
     Map<String, dynamic>? body;
     try {
-      body = jsonDecode(res.body) as Map<String, dynamic>;
+      body = await _decodeJsonMap(res.body);
     } catch (_) {}
     return (res.statusCode, body);
   }

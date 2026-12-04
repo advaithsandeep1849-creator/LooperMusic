@@ -1,8 +1,14 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/features/online/data/online_api.dart';
+import 'package:looper_player/features/online/data/innertube.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/stream_resolver.dart';
 
@@ -131,5 +137,111 @@ abstract final class YoutubeVideoArtwork {
     }
     await LocalJsonStore.write(_counterpartKey, map);
     return found;
+  }
+}
+
+/// googlevideo answers 403 to open-ended byte ranges ("bytes=0-", what the
+/// Android video player asks for) and to whole-file requests, but serves
+/// bounded ones. The player streams from this loopback server instead, which
+/// turns each request into bounded 2 MB range requests, like the audio cache.
+abstract final class YoutubeVideoProxy {
+  static const _tag = 'YoutubeVideoProxy';
+  static const _chunk = 2 * 1024 * 1024;
+  static Future<HttpServer>? _server;
+  static final _targets = <String, ({String url, String userAgent})>{};
+
+  /// A loopback URL that plays [url] (sent with [userAgent]).
+  static Future<String> urlFor(String url, String userAgent) async {
+    final server = await (_server ??= _start());
+    final key = '${url.hashCode.toUnsigned(32)}';
+    _targets[key] = (url: url, userAgent: userAgent);
+    while (_targets.length > 16) {
+      _targets.remove(_targets.keys.first);
+    }
+    return 'http://127.0.0.1:${server.port}/v/$key.mp4';
+  }
+
+  static Future<HttpServer> _start() async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((req) => unawaited(_serve(req)));
+    return server;
+  }
+
+  static Future<void> _serve(HttpRequest req) async {
+    final res = req.response;
+    final name = req.uri.pathSegments.isEmpty ? '' : req.uri.pathSegments.last;
+    final target = _targets[name.replaceAll('.mp4', '')];
+    final total = target == null
+        ? null
+        : int.tryParse(Uri.parse(target.url).queryParameters['clen'] ?? '');
+    if (target == null || total == null || total <= 0) {
+      res.statusCode = HttpStatus.notFound;
+      await res.close();
+      return;
+    }
+    final range = parseRange(req.headers.value(HttpHeaders.rangeHeader), total);
+    if (range == null) {
+      res
+        ..statusCode = HttpStatus.requestedRangeNotSatisfiable
+        ..headers.set(HttpHeaders.contentRangeHeader, 'bytes */$total');
+      await res.close();
+      return;
+    }
+    final (start, end) = range;
+    res
+      ..statusCode = req.headers.value(HttpHeaders.rangeHeader) == null
+          ? HttpStatus.ok
+          : HttpStatus.partialContent
+      ..headers.contentType = ContentType('video', 'mp4')
+      ..headers.set(HttpHeaders.acceptRangesHeader, 'bytes')
+      ..headers.contentLength = end - start + 1;
+    if (res.statusCode == HttpStatus.partialContent) {
+      res.headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$total');
+    }
+    if (req.method == 'HEAD') {
+      await res.close();
+      return;
+    }
+    try {
+      for (var pos = start; pos <= end; pos += _chunk) {
+        final last = pos + _chunk - 1 < end ? pos + _chunk - 1 : end;
+        final up = await InnerTube.instance.client.send(
+          http.Request('GET', Uri.parse(target.url))
+            ..headers['User-Agent'] = target.userAgent
+            ..headers['Range'] = 'bytes=$pos-$last',
+        );
+        if (up.statusCode != HttpStatus.partialContent) {
+          LoggerHelper.write('$_tag: googlevideo answered ${up.statusCode}');
+          await up.stream.drain<void>();
+          break;
+        }
+        await res.addStream(up.stream);
+      }
+    } catch (_) {
+      // The player closed the connection (seek, dispose): nothing to do.
+    }
+    try {
+      await res.close();
+    } catch (_) {}
+  }
+
+  /// The inclusive byte span a Range header asks for, clamped to [total];
+  /// no header means the whole file; null when it can't be served.
+  @visibleForTesting
+  static (int, int)? parseRange(String? header, int total) {
+    if (header == null) return (0, total - 1);
+    final m = RegExp(r'^bytes=(\d*)-(\d*)$').firstMatch(header.trim());
+    if (m == null) return null;
+    final a = m.group(1)!, b = m.group(2)!;
+    if (a.isEmpty) {
+      // Suffix range: the last N bytes.
+      final n = int.tryParse(b);
+      if (n == null || n <= 0) return null;
+      return (total - n < 0 ? 0 : total - n, total - 1);
+    }
+    final start = int.parse(a);
+    final end = b.isEmpty ? total - 1 : int.parse(b);
+    if (start >= total || end < start) return null;
+    return (start, end < total ? end : total - 1);
   }
 }

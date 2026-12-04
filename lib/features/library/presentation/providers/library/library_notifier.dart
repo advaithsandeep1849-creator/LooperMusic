@@ -1,3 +1,4 @@
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
 import 'package:looper_player/core/utils/refresh_slot.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
@@ -467,9 +468,13 @@ class Library extends _$Library {
   Future<void> toggleFavorite(Song song) async {
     final newFavorite = !song.isFavorite;
     song.isFavorite = newFavorite;
+    final videoId = song.videoId;
+    if (song.isOnline && videoId != null) {
+      unawaited(YtmActivity.like(videoId, newFavorite));
+    }
 
     try {
-      if (song.path.startsWith('yt:')) {
+      if (song.isRemote) {
         await OnlinePlayback.persist([song]);
       }
       await DbService.isar.writeTxn(() async {
@@ -500,6 +505,12 @@ class Library extends _$Library {
   /// favorite states.
   Future<void> setFavorite(List<Song> songs, bool value) async {
     if (songs.isEmpty) return;
+    for (final s in songs) {
+      final videoId = s.videoId;
+      if (s.isOnline && videoId != null && s.isFavorite != value) {
+        unawaited(YtmActivity.like(videoId, value));
+      }
+    }
     await OnlinePlayback.persist(songs);
     await DbService.isar.writeTxn(() async {
       final ids = songs.map((s) => s.id).toList();
@@ -531,7 +542,7 @@ class Library extends _$Library {
       final songsToDelete = allSongs.where((song) {
         // Online songs have no folder; deleting them would lose favorites
         // and playlist entries.
-        if (song.path.startsWith('yt:')) return false;
+        if (song.isRemote) return false;
         // Downloads stay even when their folder is not a library folder.
         if (DownloadFolders.contains(song.path, downloadDirs)) return false;
         return !activeFolders.any((folder) {
@@ -982,7 +993,9 @@ class Library extends _$Library {
   QueryBuilder<Song, Song, QAfterFilterCondition> _localSongs() {
     final cached = _cachedSongPaths;
     return DbService.isar.songs.filter().group((q) {
-      final local = q.not().pathStartsWith('yt:');
+      final local = q.group(
+        (g) => g.not().pathStartsWith('yt:').and().not().pathStartsWith('src:'),
+      );
       return cached.isEmpty
           ? local
           : local.or().anyOf(cached, (q, path) => q.pathEqualTo(path));
@@ -1106,6 +1119,9 @@ class Library extends _$Library {
           .filter()
           .not()
           .pathStartsWith('yt:')
+          .and()
+          .not()
+          .pathStartsWith('src:')
           .sortByPlayCountDesc()
           .thenByDateAddedDesc()
           .thenByPath()
@@ -1115,6 +1131,9 @@ class Library extends _$Library {
           .filter()
           .not()
           .pathStartsWith('yt:')
+          .and()
+          .not()
+          .pathStartsWith('src:')
           .sortByDateAddedDesc()
           .thenByPath()
           .limit(10)

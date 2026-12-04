@@ -7,6 +7,8 @@ extension _HomeTabSections on _AndroidHomeTabState {
     required VoidCallback onActionTap,
     required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
+    // One card plus its margins: the row snaps a card at a time.
+    required double snapExtent,
     double listHeight = 170,
     String? label,
     // Artist rows page with ← → instead of a View All pill.
@@ -41,6 +43,7 @@ extension _HomeTabSections on _AndroidHomeTabState {
                 itemCount: itemCount,
                 itemBuilder: itemBuilder,
                 listHeight: listHeight,
+                snapExtent: snapExtent,
                 label: label,
                 arrows: arrows,
               ),
@@ -55,6 +58,7 @@ extension _HomeTabSections on _AndroidHomeTabState {
     required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
     required double listHeight,
+    required double snapExtent,
     String? label,
     bool arrows = false,
   }) {
@@ -68,7 +72,7 @@ extension _HomeTabSections on _AndroidHomeTabState {
               title: title,
               label: label,
               trailing: arrows
-                  ? HomeRowArrows(controller: controller)
+                  ? HomeRowArrows(controller: controller, extent: snapExtent)
                   : HomeViewAllPill(label: actionText, onTap: onActionTap),
             ),
             SizedBox(
@@ -76,7 +80,7 @@ extension _HomeTabSections on _AndroidHomeTabState {
               child: ListView.builder(
                 controller: controller,
                 scrollDirection: Axis.horizontal,
-                physics: const LooperScrollPhysics(),
+                physics: CardSnapPhysics(extent: snapExtent),
                 // Cards' own margins bring the first one to x = 23.
                 padding: const EdgeInsets.symmetric(horizontal: 14.5),
                 itemCount: itemCount,
@@ -113,7 +117,8 @@ extension _HomeTabSections on _AndroidHomeTabState {
       height: rows * rowHeight,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        physics: const LooperScrollPhysics(),
+        // Snaps a column at a time, like the other shelves.
+        physics: const CardSnapPhysics(extent: columnWidth),
         padding: const EdgeInsets.only(left: 25, right: 8),
         itemCount: columns,
         itemExtent: columnWidth,
@@ -150,11 +155,13 @@ extension _HomeTabSections on _AndroidHomeTabState {
       width: 90,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       child: InkWell(
-        onTap: () async {
-          AppHaptics.light();
-          await ref
-              .read(appNavigationProvider.notifier)
-              .showArtist(artist, subtitle: l10n.artist);
+        onTap: () {
+          final navigation = ref.read(appNavigationProvider.notifier);
+          openArtistOnline(
+            context,
+            artist.name,
+            offline: () => navigation.showArtist(artist, subtitle: l10n.artist),
+          );
         },
         borderRadius: BorderRadius.circular(30),
         child: Column(

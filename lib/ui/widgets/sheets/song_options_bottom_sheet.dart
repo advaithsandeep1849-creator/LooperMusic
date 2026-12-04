@@ -29,6 +29,7 @@ import 'package:looper_player/features/playlists/data/services/playlist_service.
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/ui/android/player/equalizer/android_equalizer_screen.dart';
+import 'package:looper_player/ui/android/player/expanded/player_style_picker.dart';
 
 // Extracted modular components
 import 'package:looper_player/ui/widgets/common/menu_option_tile.dart';
@@ -37,6 +38,8 @@ import 'package:looper_player/ui/widgets/sheets/add_to_playlist_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/sleep_timer_sheet_content.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
+import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
+import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 
 void showSongOptionsBottomSheet({
   required BuildContext context,
@@ -48,6 +51,7 @@ void showSongOptionsBottomSheet({
   bool showEqualizerAndTechnicalInfoOptions = true,
   // The Now Playing menu (Figma player sheet) applied app-wide to three-dot clicks.
   bool styled = true,
+  bool showPlayerStyleOption = false,
 }) {
   showModalBottomSheet(
     context: context,
@@ -63,6 +67,7 @@ void showSongOptionsBottomSheet({
           showRenameOption: showRenameOption,
           showEqualizerAndTechnicalInfoOptions:
               showEqualizerAndTechnicalInfoOptions,
+          showPlayerStyleOption: showPlayerStyleOption,
           parentContext: context,
         ),
   );
@@ -74,6 +79,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
   final bool showDeleteOption;
   final bool showRenameOption;
   final bool showEqualizerAndTechnicalInfoOptions;
+  final bool showPlayerStyleOption;
   final BuildContext parentContext;
 
   const _SongOptionsSheetContent({
@@ -82,6 +88,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
     required this.showDeleteOption,
     required this.showRenameOption,
     required this.showEqualizerAndTechnicalInfoOptions,
+    this.showPlayerStyleOption = false,
     required this.parentContext,
   });
 
@@ -257,6 +264,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
               children: [
                 SongArtwork(
                   song: song,
+                  showIndicator: false,
                   size: 52,
                   borderRadius: BorderRadius.circular(12),
                   placeholder: Container(
@@ -413,7 +421,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                             }
                           },
                         ),
-                      if (showRenameOption && !song.isOnline)
+                      if (showRenameOption && !song.isRemote)
                         MenuOptionTile(
                           label: l10n.editSongInfo,
                           icon: LucideIcons.edit3,
@@ -456,7 +464,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                         },
                       ),
                       if (showEqualizerAndTechnicalInfoOptions &&
-                          !song.isOnline)
+                          !song.isRemote)
                         MenuOptionTile(
                           label: l10n.technicalInfoFrequency,
                           icon: LucideIcons.activity,
@@ -698,7 +706,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                             );
                           },
                         ),
-                      if (showDeleteOption && !song.isOnline)
+                      if (showDeleteOption && !song.isRemote)
                         MenuOptionTile(
                           label: l10n.deleteFile,
                           icon: LucideIcons.trash2,
@@ -745,11 +753,12 @@ class _SongOptionsSheetContent extends ConsumerWidget {
     );
 
     if (useBlur) {
+      final blurSigma = settings.sheetBlurSigma;
       return RepaintBoundary(
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
             child: sheetContent,
           ),
         ),
@@ -770,6 +779,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     required super.showDeleteOption,
     required super.showRenameOption,
     required super.showEqualizerAndTechnicalInfoOptions,
+    super.showPlayerStyleOption,
     required super.parentContext,
   });
 
@@ -878,7 +888,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
       ),
     );
     final playback = ref.read(playbackProvider.notifier);
-    final bool local = !song.isOnline;
+    final bool local = !song.isRemote;
 
     void snack(String text) {
       if (!parentContext.mounted) return;
@@ -984,6 +994,16 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         playback.shareSong(song);
         Navigator.pop(context);
       }),
+      if (showPlayerStyleOption)
+        _rowTile(
+          const Icon(LucideIcons.layoutTemplate, size: 18, color: Colors.white),
+          l10n.playerStyle,
+          () {
+            AppHaptics.light();
+            Navigator.pop(context);
+            openPlayerStylePicker(parentContext);
+          },
+        ),
       if (playlist != null)
         _rowTile(
           const Icon(LucideIcons.listX, size: 18, color: Colors.white),
@@ -1099,6 +1119,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                 children: [
                   SongArtwork(
                     song: song,
+                    showIndicator: false,
                     size: 52,
                     borderRadius: BorderRadius.circular(5),
                   ),
@@ -1192,6 +1213,8 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                         ],
                       ],
                     ),
+                    const SizedBox(height: 13),
+                    _ArtworkCard(song: song, label: _label),
                     for (final row in rows) ...[
                       const SizedBox(height: 13),
                       row,
@@ -1242,12 +1265,23 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
       ),
     );
 
+    // At most 60% of the screen; the options below the header scroll.
+    body = ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      ),
+      child: body,
+    );
+
     if (useBlur) {
+      final blurSigma = ref.watch(
+        settingsProvider.select((s) => s.sheetBlurSigma),
+      );
       body = RepaintBoundary(
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
             child: body,
           ),
         ),
@@ -1264,5 +1298,92 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     }
 
     return body;
+  }
+}
+
+/// Where the song's cover and moving artwork come from, or that there is
+/// none, in the player options sheet.
+class _ArtworkCard extends ConsumerWidget {
+  final Song song;
+  final TextStyle Function(double size) label;
+  const _ArtworkCard({required this.song, required this.label});
+
+  static String coverSource(String? path, AppLocalizations l10n) {
+    if (path == null || path.isEmpty) return l10n.artworkNotAvailable;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      final host = Uri.tryParse(path)?.host ?? '';
+      if (host.contains('ytimg') || host.contains('googleusercontent')) {
+        return 'YouTube Music';
+      }
+      return host.isEmpty ? path : host;
+    }
+    final name = path.split('/').last;
+    if (path.contains('/album_art/')) {
+      // shortcut: covers downloaded before the itunes_ prefix read as
+      // embedded; a rescan or re-download corrects them.
+      return name.startsWith('itunes_') ? 'iTunes' : l10n.artworkEmbedded;
+    }
+    return '${l10n.artworkFolderImage} · $name';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final motionOff = ref.watch(
+      animatedArtworkSettingsProvider.select(
+        (s) => s.mode == AnimatedArtworkMode.never,
+      ),
+    );
+    final String motion;
+    if (motionOff) {
+      motion = l10n.artworkMotionOff;
+    } else {
+      final art = ref.watch(animatedArtworkForSongProvider(song));
+      motion = switch (art) {
+        AsyncData(value: final a?) when a.hasMotion =>
+          a.key.startsWith('ytv:') ? 'YouTube video' : 'Apple Music',
+        AsyncLoading() => '…',
+        _ => l10n.artworkNotAvailable,
+      };
+    }
+    final dim = label(12).copyWith(color: Colors.white.withValues(alpha: 0.4));
+    Widget row(String name, String value) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          SizedBox(width: 64, child: Text(name, style: dim)),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: label(12),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.image, size: 16, color: Colors.white),
+              const SizedBox(width: 10),
+              Text(l10n.artworkDetails, style: label(14)),
+            ],
+          ),
+          row(l10n.artworkCover, coverSource(song.artPath, l10n)),
+          row(l10n.artworkMotion, motion),
+        ],
+      ),
+    );
   }
 }

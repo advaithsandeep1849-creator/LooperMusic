@@ -8,6 +8,7 @@ import 'package:looper_player/features/artwork/data/animated_artwork_service.dar
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
+import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:looper_player/ui/widgets/player/player_gradient/animated_player_gradient.dart';
@@ -153,7 +154,14 @@ class ForegroundAlbumArt extends ConsumerWidget {
           left: -24,
           right: -24,
           child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            imageFilter: ImageFilter.blur(
+              sigmaX: ref.watch(
+                settingsProvider.select((s) => s.playerBlurSigma),
+              ),
+              sigmaY: ref.watch(
+                settingsProvider.select((s) => s.playerBlurSigma),
+              ),
+            ),
             child: Opacity(
               opacity: glowOpacity,
               child: mediaSource != null
@@ -181,9 +189,23 @@ class ImmersiveHeroArt extends ConsumerWidget {
 
   /// Height of the fade at the bottom of the art.
   final double fadeHeight;
+
+  /// Scale of the picture inside its box (Studio zooms it while playing).
+  final double zoom;
+
+  /// A full-width square pinned to the top of the box, with the square
+  /// motion video (Vista); else the art fills the box.
+  final bool whole;
+
+  /// What [zoom] scales around (Vista: the top centre, so the art stays
+  /// attached to the top edge and spills off both sides, Figma 667).
+  final Alignment zoomAlignment;
   const ImmersiveHeroArt({
     required this.song,
     required this.fadeHeight,
+    this.zoom = 1,
+    this.whole = false,
+    this.zoomAlignment = Alignment.center,
     super.key,
   });
 
@@ -204,14 +226,34 @@ class ImmersiveHeroArt extends ConsumerWidget {
         .asData
         ?.value;
     final String? source = motion != null && motion.hasMotion
-        ? motion.bestTallMedia ?? motion.bestSquareMedia
+        ? (whole
+              ? motion.bestSquareMedia ?? motion.bestTallMedia
+              : motion.bestTallMedia ?? motion.bestSquareMedia)
         : null;
 
     return decorate(
-      AnimatedArtworkWidget(
-        mediaSource: source,
-        staticFallback: staticArt,
-        fit: BoxFit.cover,
+      ClipRect(
+        child: AnimatedScale(
+          scale: zoom,
+          alignment: zoomAlignment,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+          child: () {
+            final Widget video = AnimatedArtworkWidget(
+              mediaSource: source,
+              staticFallback: staticArt,
+              fit: BoxFit.cover,
+            );
+            // Plain Align + AspectRatio (no LayoutBuilder / OverflowBox: that
+            // combination looped layout and froze the app).
+            return whole
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: AspectRatio(aspectRatio: 1, child: video),
+                  )
+                : video;
+          }(),
+        ),
       ),
       fadeHeight: fadeHeight,
     );

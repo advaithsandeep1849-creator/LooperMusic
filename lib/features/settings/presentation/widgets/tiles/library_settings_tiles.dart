@@ -1,5 +1,7 @@
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:flutter/material.dart';
+import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart'
+    show settingsDesc;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
@@ -201,7 +203,10 @@ class ClearLyricsCacheTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.eraser),
       title: Text(l10n.clearLyricsCache, style: _tileTitleStyle()),
-      subtitle: Text(l10n.clearLyricsCacheDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.clearLyricsCacheDesc, style: _tileSubtitleStyle()),
+      ),
       onTap: () async {
         AppHaptics.medium();
         final confirmed = await showTaskDialog<bool>(
@@ -274,7 +279,10 @@ class ShowCachedSongsTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.hardDriveDownload),
       title: Text(l10n.showCachedSongs, style: _tileTitleStyle()),
-      subtitle: Text(l10n.showCachedSongsDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.showCachedSongsDesc, style: _tileSubtitleStyle()),
+      ),
       value: ref.watch(settingsProvider.select((s) => s.showCachedSongs)),
       onChanged: (value) async {
         AppHaptics.light();
@@ -297,9 +305,9 @@ class IncludeSystemAndMessagingAudioTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.audioLines),
       title: Text(l10n.includeOtherDeviceAudioTitle, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.includeOtherDeviceAudioDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.includeOtherDeviceAudioDesc, style: _tileSubtitleStyle()),
       ),
       value: enabled,
       onChanged: (value) async {

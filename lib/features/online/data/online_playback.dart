@@ -13,6 +13,7 @@ class PlayableSource {
   const PlayableSource(
     this.path, {
     this.userAgent,
+    this.headers = const {},
     this.streamed = false,
     this.loudnessDb,
     this.pick,
@@ -21,6 +22,9 @@ class PlayableSource {
 
   /// The User-Agent the stream URL was issued for (null for files).
   final String? userAgent;
+
+  /// Extra HTTP headers mpv should send when opening [path].
+  final Map<String, String> headers;
 
   /// True when playing from the network (not a cached or local file).
   final bool streamed;
@@ -146,6 +150,9 @@ abstract final class OnlinePlayback {
         .filter()
         .not()
         .pathStartsWith('yt:')
+        .and()
+        .not()
+        .pathStartsWith('src:')
         .titleContains(word, caseSensitive: false)
         .findAll();
     final onlineArtists = creditedArtists(
@@ -169,7 +176,7 @@ abstract final class OnlinePlayback {
   static Future<void> persist(Iterable<Song> songs) async {
     final fresh = [
       for (final s in songs)
-        if (s.isOnline && s.id == Isar.autoIncrement) s,
+        if (s.isRemote && s.id == Isar.autoIncrement) s,
     ];
     if (fresh.isEmpty) return;
     await DbService.isar.writeTxn(() async {

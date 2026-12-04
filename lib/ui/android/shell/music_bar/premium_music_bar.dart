@@ -1,3 +1,4 @@
+import 'package:looper_player/core/services/orientation_policy.dart';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -9,6 +10,7 @@ import 'package:looper_player/core/utils/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
+import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/ui/android/player/expanded/android_expanded_player.dart';
 import 'package:looper_player/ui/android/player/expanded/gesture_artwork.dart';
@@ -25,6 +27,9 @@ import 'package:looper_player/core/providers/player_expand_provider.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 
 import 'package:looper_player/ui/widgets/player/player_background_switcher.dart';
+import 'package:looper_player/ui/android/shell/bar_styles.dart';
+import 'package:looper_player/features/playback/presentation/widgets/lyrics/advanced_lyric_line/advanced_lyric_line.dart'
+    show artworkRawColorProvider;
 import 'fluid_player_motion.dart';
 import '../../widgets/premium_section.dart';
 
@@ -99,12 +104,15 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
   double _miniHorizontalOffset = 0.0;
   double _expandedHorizontalDx = 0.0;
   bool _hapticTriggered = false;
+  // Giggle haptic played for this pull past the open end (once per drag).
+  bool _giggled = false;
   late final AnimationController _miniHorizontalController;
 
   @override
   void initState() {
     super.initState();
     _expandProgress = ref.read(playerExpandProgressProvider);
+    OrientationPolicy.attach(_expandProgress);
     // Unbounded: values past 0..1 are the finger's (or a bounce's) overshoot
     // beyond an end, shown as rubber-band stretch (FluidPlayerGeometry
     // .stretchOf). Everything else only ever sees the clamped progress.
@@ -202,8 +210,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     if (r > 1.0) return 1.0;
     if (r < 0.0) return 0.0;
     if (pixelsPerSecondDy < -200) return 1.0;
-    if (pixelsPerSecondDy > 200) return 0.0;
-    return r > 0.4 ? 1.0 : 0.0;
+    if (pixelsPerSecondDy > 150) return 0.0;
+    return r > 0.72 ? 1.0 : 0.0;
   }
 
   // Runs every animation frame / drag event. Only feeds the shared notifier -
@@ -396,6 +404,11 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
       return const SizedBox.shrink();
     }
 
+    final barStyle = MusicBarStyle.fromSetting(settings.musicBarStyle);
+    final bool isPillLike =
+        barStyle == MusicBarStyle.pill || barStyle == MusicBarStyle.artglow;
+    final bool isRoundArt = barStyle != MusicBarStyle.bare;
+
     if (!settings.enableSlideGesture) {
       final Size windowSize = MediaQuery.sizeOf(context);
       // Landscape phones are short - shrink the bar to match PremiumNavbar's
@@ -537,17 +550,25 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // is open; the mini bar sits over Home, not over it.
     final bool frosted = settings.frostedMusicBar;
     final bool isBlurActive = frosted || settings.musicBarShouldBlur;
-    final bool barGlass = isBlurActive && !settings.enableDynamicTheming;
-    final Color minimizedBgColor = frosted
+    final bool barGlass =
+        isBlurActive &&
+        !settings.enableDynamicTheming &&
+        barStyle == MusicBarStyle.pill;
+    final Color minimizedBgColor = barStyle != MusicBarStyle.pill
+        ? Colors.transparent
+        : frosted
         ? PremiumMusicBarState.frostBarColor
         : isBlurActive
         ? (settings.enableDynamicTheming
               ? PremiumMusicBarState.barColor
               : PremiumMusicBarState.translucentBarColor)
         : Theme.of(context).colorScheme.surfaceContainer;
-    final double barBlurSigma = frosted
+    final double customBarSigma = settings.musicBarBlurSigma;
+    final double barBlurSigma =
+        frosted &&
+            settings.musicBarBlurIntensity == AppDefaults.musicBarBlurIntensity
         ? PremiumMusicBarState.frostBlurSigma
-        : 16.0;
+        : customBarSigma;
     final Size windowSize = MediaQuery.sizeOf(context);
     final double musicDarkness = settings.musicDarkness.isNaN
         ? 0.62
@@ -557,42 +578,49 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // window) and handed to the per-frame builder unchanged. Flutter skips
     // rebuilding an identical widget instance, and each of these gets fixed
     // constraints, so a frame of motion is just new paint offsets/opacities.
+    final PlayerLayoutStyle layoutStyle = PlayerLayoutStyle.fromSetting(
+      ref.watch(settingsProvider.select((s) => s.playerStyle)),
+    );
+    // Styled players paint their own background; the same one here fills the
+    // strip the open-end stretch uncovers below them, instead of a flat band.
     final Widget expandedBackground = RepaintBoundary(
-      // Fades between songs and between art and gradient instead of cutting.
-      child: PlayerBackgroundSwitcher(
-        child: () {
-          if (showArtBackground) {
-            return Stack(
-              // Same key across songs: the art crossfades inside itself.
-              key: const ValueKey('art'),
-              fit: StackFit.expand,
-              children: [
-                BlurredBackgroundArt(
-                  song: song,
-                  motion: false,
-                  crossfade: true,
-                ),
-                ColoredBox(
-                  color: Colors.black.withValues(alpha: musicDarkness),
-                ),
-              ],
-            );
-          } else if (settings.enablePlayerGradient) {
-            return SizedBox.expand(
-              key: const ValueKey('gradient'),
-              child: PlayerGradientBackground(
-                darkness: musicDarkness,
-                animated: settings.animatePlayerGradient,
-                followExpandProgress: true,
-              ),
-            );
-          }
-          return ColoredBox(
-            key: const ValueKey('surface'),
-            color: Theme.of(context).colorScheme.surface,
-          );
-        }(),
-      ),
+      child: layoutStyle != PlayerLayoutStyle.classic
+          ? nowPlayingBackground(context, ref, song, layoutStyle)
+          // Fades between songs and between art and gradient instead of cutting.
+          : PlayerBackgroundSwitcher(
+              child: () {
+                if (showArtBackground) {
+                  return Stack(
+                    // Same key across songs: the art crossfades inside itself.
+                    key: const ValueKey('art'),
+                    fit: StackFit.expand,
+                    children: [
+                      BlurredBackgroundArt(
+                        song: song,
+                        motion: false,
+                        crossfade: true,
+                      ),
+                      ColoredBox(
+                        color: Colors.black.withValues(alpha: musicDarkness),
+                      ),
+                    ],
+                  );
+                } else if (settings.enablePlayerGradient) {
+                  return SizedBox.expand(
+                    key: const ValueKey('gradient'),
+                    child: PlayerGradientBackground(
+                      darkness: musicDarkness,
+                      animated: settings.animatePlayerGradient,
+                      followExpandProgress: true,
+                    ),
+                  );
+                }
+                return ColoredBox(
+                  key: const ValueKey('surface'),
+                  color: Theme.of(context).colorScheme.surface,
+                );
+              }(),
+            ),
     );
 
     // Taps on the mini bar only - the expanded player's own buttons handle
@@ -608,9 +636,9 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
         child: _buildMiniPlayerContent(
           song,
           isPlaying,
-          settings.musicBarShouldBlur,
+          isBlurActive,
           Colors.transparent,
-          0.0,
+          barBlurSigma,
           settings,
         ),
       ),
@@ -629,9 +657,6 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // after a rotation.
     final bool isLandscape = Responsive.isLandscape(windowSize);
     final bool isCompact = Responsive.isShort(windowSize);
-    final PlayerLayoutStyle layoutStyle = PlayerLayoutStyle.fromSetting(
-      ref.watch(settingsProvider.select((s) => s.playerStyle)),
-    );
     final Rect expandedSlotRect = () {
       final Rect? measured = isLandscape
           ? styledLandscapeArtRect(
@@ -672,9 +697,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     final bool isImmersive =
         styledArt ||
         ref.watch(
-          animatedArtworkSettingsProvider.select(
-            (s) => s.immersiveBackground && s.mode != AnimatedArtworkMode.never,
-          ),
+          animatedArtworkSettingsProvider.select((s) => s.immersiveBackground),
         );
     final Rect expandedArtRect = isImmersive
         ? expandedSlotRect
@@ -747,6 +770,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
           _accumulatedDy = 0.0;
           _expandedHorizontalDx = 0.0;
           _hapticTriggered = false;
+          _giggled = false;
           _dragController.stop();
           _miniHorizontalController.stop();
         },
@@ -761,15 +785,10 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
             const double kTouchSlop = 8.0;
             if (_accumulatedDx.abs() > kTouchSlop ||
                 _accumulatedDy.abs() > kTouchSlop) {
-              if (_accumulatedDx.abs() > _accumulatedDy.abs() &&
-                  (isCollapsed || isExpanded)) {
+              if (_accumulatedDx.abs() > _accumulatedDy.abs() && isCollapsed) {
                 _dragAxis = _FluidDragAxis.horizontal;
-                if (isCollapsed) {
-                  _miniHorizontalOffset = _accumulatedDx;
-                  _miniHorizontalController.value = _miniHorizontalOffset;
-                } else {
-                  _expandedHorizontalDx = _accumulatedDx;
-                }
+                _miniHorizontalOffset = _accumulatedDx;
+                _miniHorizontalController.value = _miniHorizontalOffset;
               } else {
                 _dragAxis = _FluidDragAxis.vertical;
                 final double travel = _geometry(windowSize).travel;
@@ -780,8 +799,13 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
           }
 
           if (_dragAxis == _FluidDragAxis.vertical) {
-            final double travel = _geometry(windowSize).travel;
-            _dragController.value -= details.delta.dy / travel;
+            final FluidPlayerGeometry g = _geometry(windowSize);
+            _dragController.value -= details.delta.dy / g.travel;
+            if (!_giggled &&
+                g.stretchOf(_dragController.value) > g.stretchOpenMax * 0.6) {
+              _giggled = true;
+              AppHaptics.giggle();
+            }
           } else if (_dragAxis == _FluidDragAxis.horizontal) {
             final playbackState = ref.read(playbackProvider);
             final queue = playbackState.queue;
@@ -945,7 +969,12 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
               final double stretch = dismissT > 0
                   ? -lerpDouble(_dismissFrom, geometry.dismissTravel, dismissT)!
                   : geometry.stretchOf(r);
-              final double lift = stretch > 0 ? stretch : 0.0;
+              // Whole device pixels: a fractional lift leaves the immersive
+              // art's faded bottom edge mid-pixel, and that row shows as a line.
+              final double dpr = MediaQuery.devicePixelRatioOf(context);
+              final double lift = stretch > 0
+                  ? (stretch * dpr).roundToDouble() / dpr
+                  : 0.0;
               final double hOffset = _miniHorizontalOffset * (1.0 - p);
               final Rect panel = geometry.panelRect(
                 p,
@@ -954,7 +983,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
               );
               final double cornerRadius = FluidPlayerGeometry.panelRadiusAt(
                 p,
-                pill: settings.pillMusicBar,
+                pill: isPillLike,
               );
               final RRect panelRRect = RRect.fromRectAndRadius(
                 panel,
@@ -968,7 +997,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                   // Shadow + hairline border of the panel. Fades out in the
                   // first 20% so the blurred shadow isn't redrawn across a
                   // screen-sized rect for the whole motion.
-                  if (p < kFluidHandoff)
+                  if (p < kFluidHandoff &&
+                      (barStyle == MusicBarStyle.pill || p > 0.01))
                     Positioned.fromRect(
                       rect: panel,
                       child: IgnorePointer(
@@ -1016,7 +1046,9 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                 // 1. Minimized background. Faded through its color and
                                 // blur strength rather than an Opacity: a BackdropFilter
                                 // under an Opacity forces an extra offscreen pass.
-                                if (p < kFluidHandoff)
+                                if (p < kFluidHandoff &&
+                                    (barStyle == MusicBarStyle.pill ||
+                                        p > 0.01))
                                   Positioned.fill(
                                     key: const ValueKey('fluid_bg_minimized'),
                                     child: () {
@@ -1114,6 +1146,20 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                   ),
                                 ),
 
+                                // 4b. Easter egg in the strip the open-end stretch
+                                // uncovers under the player.
+                                if (lift > 1.0)
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    height: lift,
+                                    child: _ThanksStrip(
+                                      reveal: lift / geometry.stretchOpenMax,
+                                      height: geometry.stretchOpenMax,
+                                    ),
+                                  ),
+
                                 // 5. Morphing album art (flying/scaling between layouts).
                                 if (morphImage != null && p < kFluidHandoff)
                                   () {
@@ -1156,7 +1202,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                               borderRadius: BorderRadius.circular(
                                                 FluidPlayerGeometry.miniArtRadius(
                                                   compact: isCompact,
-                                                  round: settings.pillMusicBar,
+                                                  round: isRoundArt,
                                                 ),
                                               ),
                                               child: p > 0.01
@@ -1209,8 +1255,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                                 FluidPlayerGeometry.morphArtRadius(
                                                       p,
                                                       compact: isCompact,
-                                                      round:
-                                                          settings.pillMusicBar,
+                                                      round: isRoundArt,
                                                     ) /
                                                     scale,
                                               ),
@@ -1240,8 +1285,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                                 FluidPlayerGeometry.morphArtRadius(
                                                       p,
                                                       compact: isCompact,
-                                                      round:
-                                                          settings.pillMusicBar,
+                                                      round: isRoundArt,
                                                     ) /
                                                     scale,
                                               ),
@@ -1352,5 +1396,65 @@ class _RenderCatchShield extends RenderProxyBox {
       return true;
     }
     return super.hitTest(result, position: position);
+  }
+}
+
+/// Hearts and a thank-you line, pinned to the lifted player's bottom edge and
+/// fading in as the pull past the open end grows ([reveal] 0..1).
+class _ThanksStrip extends StatelessWidget {
+  const _ThanksStrip({required this.reveal, required this.height});
+
+  final double reveal;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final double t = ((reveal - 0.2) / 0.6).clamp(0.0, 1.0).toDouble();
+    Widget heart(double size, double delay) {
+      final double h = ((t - delay) / (1 - delay)).clamp(0.0, 1.0).toDouble();
+      return Transform.scale(
+        scale: Curves.easeOutBack.transform(h),
+        child: Icon(
+          Icons.favorite_rounded,
+          size: size,
+          color: const Color(0xFFFF4D6D),
+        ),
+      );
+    }
+
+    return IgnorePointer(
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: height,
+          maxHeight: height,
+          child: Opacity(
+            opacity: t,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    children: [heart(14, 0.3), heart(22, 0.0), heart(14, 0.3)],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    context.l10n.thanksForUsingLooper,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.75),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -21,6 +21,10 @@ import 'package:looper_player/features/artwork/data/animated_artwork_service.dar
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart';
+import 'package:looper_player/features/sources/data/source_cache.dart';
+import 'package:looper_player/features/sources/data/source_settings.dart';
+import 'package:looper_player/features/sources/presentation/sources_providers.dart';
+import 'package:looper_player/features/sources/presentation/sources_screen.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/folder_picker_helper.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -47,6 +51,7 @@ List<({String title, List<Widget> tiles})> onlineSettingsSections(
       title: l10n.onlineMusic,
       tiles: const [
         _EnabledTile(),
+        _SourcesTile(),
         OnlineAccountTile(),
         _RefreshTile(),
         ContentRegionTile(),
@@ -75,6 +80,8 @@ List<Widget> onlineCacheTiles(WidgetRef ref) =>
         _CachePlayedMobileTile(),
         _CacheLimitTile(),
         _CacheTile(),
+        _SourceCacheLimitTile(),
+        _SourceCacheTile(),
       ]
     : const [];
 
@@ -92,7 +99,11 @@ List<Widget> onlineDownloadTiles(WidgetRef ref) =>
     : const [];
 
 /// Animated artwork look (player-screen only), shown under Now Playing.
-List<Widget> animatedArtworkTiles(WidgetRef ref, {bool classic = true}) {
+List<Widget> animatedArtworkTiles(
+  WidgetRef ref, {
+  bool classic = true,
+  bool studio = false,
+}) {
   // Animated artwork is fetched online, so it hides with online music.
   if (!onlineAvailable ||
       !ref.watch(onlineSettingsProvider.select((s) => s.enabled))) {
@@ -106,7 +117,8 @@ List<Widget> animatedArtworkTiles(WidgetRef ref, {bool classic = true}) {
     if (artworkOn) ...[
       const _AnimatedArtworkSourceTile(),
       const _AnimateAlbumCoverTile(),
-      if (classic) ...const [_ImmersiveBackgroundTile(), _AmbientGlowTile()],
+      // Studio follows the Immersive toggle too (its edge-to-edge artwork).
+      if (classic) const _AmbientGlowTile(),
     ],
   ];
 }
@@ -145,7 +157,9 @@ class _Switch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => SwitchListTile(
     secondary: Icon(icon, color: Colors.white70),
     title: Text(title, style: _title()),
-    subtitle: subtitle == null ? null : Text(subtitle!, style: _sub()),
+    subtitle: subtitle == null
+        ? null
+        : settingsDesc(context, Text(subtitle!, style: _sub())),
     value: value,
     onChanged: onChanged,
   );
@@ -287,7 +301,10 @@ class _RefreshTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.refreshCw),
       title: Text(l10n.onlineRefresh, style: _title()),
-      subtitle: Text(l10n.onlineRefreshDesc, style: _sub()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.onlineRefreshDesc, style: _sub()),
+      ),
       onTap: () async {
         await ref.read(onlineHomeProvider.notifier).refresh();
         if (context.mounted) {
@@ -555,7 +572,10 @@ class _TasteTile extends StatelessWidget {
     return ListTile(
       leading: const Icon(LucideIcons.sparkles),
       title: Text(l10n.onlineYourTaste, style: _title()),
-      subtitle: Text(l10n.onlineYourTasteDesc, style: _sub()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.onlineYourTasteDesc, style: _sub()),
+      ),
       trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
       onTap: () =>
           Navigator.of(context).push(riseRoute(const TasteProfilesScreen())),
@@ -741,9 +761,12 @@ class _CacheTileState extends State<_CacheTile> {
         return ListTile(
           leading: const Icon(LucideIcons.trash2),
           title: Text(l10n.onlineClearCache, style: _title()),
-          subtitle: Text(
-            '${l10n.onlineCacheUsed('$mb MB')} • ${l10n.onlineClearCacheDesc}',
-            style: _sub(),
+          subtitle: settingsDesc(
+            context,
+            Text(
+              '${l10n.onlineCacheUsed('$mb MB')} • ${l10n.onlineClearCacheDesc}',
+              style: _sub(),
+            ),
           ),
           onTap: () async {
             final confirmed = await showTaskDialog<bool>(
@@ -864,7 +887,10 @@ class _AnimatedArtworkModeTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.sparkles),
       title: Text(l10n.animatedArtworks, style: _title()),
-      subtitle: Text(l10n.animatedArtworksDesc, style: _sub()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.animatedArtworksDesc, style: _sub()),
+      ),
       trailing: DropdownButton<AnimatedArtworkMode>(
         value: s.mode,
         underline: const SizedBox.shrink(),
@@ -901,12 +927,15 @@ class _AnimatedArtworkSourceTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.clapperboard),
       title: Text('Artwork Source', style: _title()),
-      subtitle: Text(
-        s.source.usesYoutube
-            ? 'Online songs show their music video (muted, in time with '
-                  'the song when it matches). Uses more data.'
-            : 'Motion covers from Apple Music',
-        style: _sub(),
+      subtitle: settingsDesc(
+        context,
+        Text(
+          s.source.usesYoutube
+              ? 'Online songs show their music video (muted, in time with '
+                    'the song when it matches). Uses more data.'
+              : 'Motion covers from Apple Music',
+          style: _sub(),
+        ),
       ),
       trailing: DropdownButton<AnimatedArtworkSource>(
         value: s.source,
@@ -949,8 +978,10 @@ class _AnimateAlbumCoverTile extends ConsumerWidget {
   }
 }
 
-class _ImmersiveBackgroundTile extends ConsumerWidget {
-  const _ImmersiveBackgroundTile();
+/// Immersive player: the still cover full width at the top. Its own Now
+/// Playing setting (stored with the artwork settings it used to sit under).
+class ImmersiveBackgroundTile extends ConsumerWidget {
+  const ImmersiveBackgroundTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -962,6 +993,14 @@ class _ImmersiveBackgroundTile extends ConsumerWidget {
       subtitle: l10n.immersivePlayerBackgroundDesc,
       value: s.immersiveBackground,
       onChanged: (val) {
+        // On Vista / Immersive the toggle switches between the two styles.
+        final style = ref.read(settingsProvider).playerStyle;
+        if (style == 'vista' || style == 'immersive') {
+          ref
+              .read(settingsProvider.notifier)
+              .updatePlayerStyle(val ? 'immersive' : 'vista');
+          return;
+        }
         ref
             .read(animatedArtworkSettingsProvider.notifier)
             .update((curr) => curr.copyWith(immersiveBackground: val));
@@ -1115,6 +1154,111 @@ class _OpenSubsonicServerTile extends StatelessWidget {
       onTap: () => Navigator.of(
         context,
       ).push(riseRoute(const OpenSubsonicSettingsScreen())),
+    );
+  }
+}
+
+class _SourcesTile extends ConsumerWidget {
+  const _SourcesTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final configs = ref.watch(sourceRegistryProvider);
+    final extraCount = configs.where((c) => !c.isYouTube).length;
+    final sub = extraCount == 0
+        ? 'Add a lossless source'
+        : 'YouTube, plus $extraCount more';
+    return ListTile(
+      leading: const Icon(LucideIcons.server, color: Colors.white70),
+      title: Text('Sources', style: _title()),
+      subtitle: Text(sub, style: _sub()),
+      trailing: const Icon(LucideIcons.chevronRight, color: Colors.white38),
+      onTap: () {
+        Navigator.of(context).push(riseRoute(const SourcesScreen()));
+      },
+    );
+  }
+}
+
+class _SourceCacheLimitTile extends ConsumerWidget {
+  const _SourceCacheLimitTile();
+
+  static const _limits = [512, 1024, 2048, 5120, 10240];
+
+  static String _fmt(int mb) => mb >= 1024 ? '${mb ~/ 1024} GB' : '$mb MB';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(sourceSettingsProvider);
+    return ListTile(
+      leading: const Icon(LucideIcons.hardDrive, color: Colors.white70),
+      title: Text('Lossless cache limit', style: _title()),
+      trailing: DropdownButton<int>(
+        value: _limits.contains(settings.sourceCacheLimitMB)
+            ? settings.sourceCacheLimitMB
+            : 2048,
+        dropdownColor: const Color(0xFF1A1A1A),
+        style: AppFonts.settingsStyle(color: Colors.white70),
+        underline: const SizedBox.shrink(),
+        items: [
+          for (final mb in _limits)
+            DropdownMenuItem(value: mb, child: Text(_fmt(mb))),
+        ],
+        onChanged: (mb) {
+          if (mb != null) {
+            ref
+                .read(sourceSettingsProvider.notifier)
+                .update(settings.copyWith(sourceCacheLimitMB: mb));
+          }
+        },
+      ),
+    );
+  }
+}
+
+class _SourceCacheTile extends StatefulWidget {
+  const _SourceCacheTile();
+
+  @override
+  State<_SourceCacheTile> createState() => _SourceCacheTileState();
+}
+
+class _SourceCacheTileState extends State<_SourceCacheTile> {
+  int? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final b = await SourceCache.instance.sizeBytes();
+    if (mounted) setState(() => _bytes = b);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mb = ((_bytes ?? 0) / (1024 * 1024)).toStringAsFixed(1);
+    return ListTile(
+      leading: const Icon(LucideIcons.trash2, color: Colors.redAccent),
+      title: Text(
+        'Clear lossless cache',
+        style: AppFonts.settingsStyle(color: Colors.redAccent),
+      ),
+      subtitle: Text('$mb MB used', style: _sub()),
+      onTap: () async {
+        await SourceCache.instance.clear();
+        await _refresh();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Lossless cache cleared'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
     );
   }
 }

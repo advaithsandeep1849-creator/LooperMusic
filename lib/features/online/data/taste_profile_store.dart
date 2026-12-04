@@ -9,6 +9,10 @@ import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/online/data/taste_profile_engine.dart';
 import 'package:looper_player/features/online/data/taste_store.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
+import 'package:looper_player/features/microg/data/account_auth.dart';
+import 'package:looper_player/features/online/data/account_data_sync.dart';
+import 'package:looper_player/features/online/data/online_settings.dart';
+import 'package:looper_player/features/online/data/parsers.dart';
 
 abstract final class TasteProfileStore {
   static const _cacheKey = 'taste_profile_v2';
@@ -34,14 +38,18 @@ abstract final class TasteProfileStore {
       invalidate();
       // Late enough for the previous song's listened time to be saved.
       _rebuildTimer?.cancel();
-      _rebuildTimer = Timer(const Duration(seconds: 20), () {
-        getOrBuild().then(
-          (_) {},
-          onError: (Object e) {
-            LoggerHelper.write('$_tag: background rebuild failed', e);
-          },
-        );
-      });
+      // Root zone: callers sit inside an Isar writeTxn, whose zone would
+      // otherwise make the rebuild's queries reuse that closed transaction.
+      _rebuildTimer = Zone.root.run(
+        () => Timer(const Duration(seconds: 20), () {
+          getOrBuild().then(
+            (_) {},
+            onError: (Object e) {
+              LoggerHelper.write('$_tag: background rebuild failed', e);
+            },
+          );
+        }),
+      );
     }
   }
 
@@ -120,6 +128,24 @@ abstract final class TasteProfileStore {
         if (k is String) k,
     };
 
+    // The YouTube Music account's own history, likes and saved albums (synced
+    // by AccountDataSync), only while signed in with the account switched on.
+    final useAccount =
+        AccountAuth.instance.signedIn &&
+        OnlineSettingsNotifier.current.useAccount;
+    final accHistory = useAccount
+        ? await AccountDataSync.getAccountHistory()
+        : const <OnlineSong>[];
+    final accLikes = useAccount
+        ? await AccountDataSync.getAccountFavorites()
+        : const <OnlineSong>[];
+    final accAlbums = useAccount
+        ? await AccountDataSync.getAccountAlbums()
+        : const <OnlineCollection>[];
+    final likedPaths = {for (final s in accLikes) 'yt:${s.videoId}'};
+    final localEventPaths = {for (final e in events) e.songPath};
+    final now = DateTime.now();
+
     final eventDTOs = [
       for (final e in events)
         TastePlayEventDTO(
@@ -131,6 +157,19 @@ abstract final class TasteProfileStore {
           listenedMs: e.listenedMs,
           playedAt: e.playedAt,
         ),
+      // shortcut: YouTube's history has no play times, only order, so each
+      // entry is spaced 30 min back from now; parse its "Today / This week"
+      // sections if recency scoring needs to be exact.
+      for (final (i, s) in accHistory.indexed)
+        if (!localEventPaths.contains('yt:${s.videoId}'))
+          TastePlayEventDTO(
+            songPath: 'yt:${s.videoId}',
+            songTitle: s.title,
+            artist: s.artist,
+            durationMs: s.durationMs,
+            listenedMs: s.durationMs ?? 180000,
+            playedAt: now.subtract(Duration(minutes: 30 * (i + 1))),
+          ),
     ];
 
     final downloadDirs = await DownloadFolders.all();
@@ -143,13 +182,29 @@ abstract final class TasteProfileStore {
           genre: s.genre,
           year: s.year,
           dateAdded: s.dateAdded,
-          isFavorite: s.isFavorite,
+          isFavorite: s.isFavorite || likedPaths.contains(s.path),
           isDownloaded: DownloadFolders.contains(s.path, downloadDirs),
         ),
     ];
+    final localPaths = {for (final s in songs) s.path};
+    songDTOs.addAll([
+      for (final s in accLikes)
+        if (!localPaths.contains('yt:${s.videoId}'))
+          TasteSongDTO(
+            path: 'yt:${s.videoId}',
+            title: s.title,
+            artist: s.artist,
+            year: s.year,
+            dateAdded: now,
+            isFavorite: true,
+          ),
+    ]);
 
     final tasteDTO = TasteInputDTO(
-      artists: [for (final a in taste.artists) a.name],
+      artists: {
+        for (final a in taste.artists) a.name,
+        for (final c in accAlbums) ...c.artists,
+      }.toList(),
       genres: taste.genres,
       recentSearches: [
         ...(searches is List ? searches : const []).whereType<String>().take(5),

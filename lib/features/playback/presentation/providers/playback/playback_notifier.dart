@@ -10,7 +10,8 @@ import 'package:looper_player/core/services/storage/media_store_write_service.da
 import 'package:looper_player/features/playback/presentation/providers/lyrics/lyrics_search_provider.dart';
 import 'package:looper_player/features/playback/domain/lyric_models.dart';
 import 'package:looper_player/features/playback/domain/volume_fader.dart';
-import 'package:mpv_audio_kit/mpv_audio_kit.dart';
+import 'package:mpv_audio_kit/mpv_audio_kit.dart' hide SourceResolver;
+import 'package:looper_player/core/services/audio/audio_service.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/features/library/data/scanner/scanner.dart';
@@ -33,10 +34,12 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/online/data/innertube.dart';
 import 'package:looper_player/features/online/data/taste_profile_store.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
+import 'package:looper_player/features/sources/data/source_resolver.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/data/recommendation_engine.dart';
 import 'package:looper_player/features/online/data/stream_resolver.dart';
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/playback/domain/crossmix_models.dart';
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
 import 'package:looper_player/features/playback/data/crossmix/cue_analyzer.dart';
@@ -890,11 +893,16 @@ class Playback extends _$Playback {
             },
           );
 
-          if (source.userAgent != null) {
-            try {
-              await idlePlayer.setRawProperty('user-agent', source.userAgent!);
-            } catch (_) {}
-          }
+          try {
+            await idlePlayer.setRawProperty(
+              'user-agent',
+              source.userAgent ?? AudioService.looperUserAgent,
+            );
+            await idlePlayer.setRawProperty(
+              'http-header-fields',
+              AudioService.encodeHeaderFields(source.headers),
+            );
+          } catch (_) {}
 
           _armedLoudnessDb = source.loudnessDb;
           await idlePlayer.open(media, play: false);
@@ -1064,7 +1072,7 @@ class Playback extends _$Playback {
 
     final isUrl =
         song.path.startsWith('http://') || song.path.startsWith('https://');
-    if (!isUrl && !song.isOnline) {
+    if (!isUrl && !song.isRemote) {
       await _requestStoragePermissions();
       final file = File(song.path);
       if (!await file.exists()) {
@@ -1170,7 +1178,7 @@ class Playback extends _$Playback {
       position: initialPosition ?? Duration.zero,
       isRestoredSession: initialPosition != null,
     );
-    if (song.isOnline) {
+    if (song.isRemote) {
       await OnlinePlayback.persist([song]);
     }
     ref.read(lyricsProvider.notifier).fetchForSong(song);
@@ -1227,9 +1235,11 @@ class Playback extends _$Playback {
           customFilter: customFilter,
           interruptionPolicy: _getInterruptionPolicy(),
           userAgent: source.userAgent,
+          headers: source.headers,
           onlineLoudnessGain: onlineLoudnessGain,
+          logPath: song.path,
         );
-    if (song.isOnline) _onlineFailStreak = 0;
+    if (song.isRemote) _onlineFailStreak = 0;
 
     if (targetPlay) {
       state = state.copyWith(isPlaying: true);
@@ -1292,6 +1302,12 @@ class Playback extends _$Playback {
 
       await DbService.isar.songs.put(songToUpdate);
     });
+
+    // Online plays also go to the account's YouTube Music history.
+    final videoId = song.videoId;
+    if (play && song.isOnline && videoId != null) {
+      unawaited(YtmActivity.report(videoId));
+    }
 
     if (settings.persistQueue) {
       await ref.read(settingsProvider.notifier).updateLastPlayedSong(song.id);
@@ -2189,6 +2205,21 @@ class Playback extends _$Playback {
     }
   }
 
+  /// Drops every song but the current one, which keeps playing. The open
+  /// player still has a song to show (clearQueue left it black), and the
+  /// queue isn't auto-filled again until the next play.
+  Future<void> clearUpNext() async {
+    final current = state.currentSong;
+    if (current == null) return clearQueue();
+    _soloQueue = true;
+    _playlist = [current];
+    _originalPlaylist = [current];
+    _currentIndex = 0;
+    _manualQueueCount = 0;
+    state = state.copyWith(queue: List.from(_playlist));
+    await _saveQueueState();
+  }
+
   Future<void> clearQueue() async {
     _soloQueue = false;
     _playlist = [];
@@ -2219,10 +2250,14 @@ class Playback extends _$Playback {
     }
     state = state.copyWith(currentSong: song, queue: List.from(_playlist));
     _updateNotification();
+    final videoId = song.videoId;
+    if (song.isOnline && videoId != null) {
+      unawaited(YtmActivity.like(videoId, newFavoriteState));
+    }
 
     // Persist to database safely
     try {
-      if (song.isOnline) {
+      if (song.isRemote) {
         await OnlinePlayback.persist([song]);
       }
 

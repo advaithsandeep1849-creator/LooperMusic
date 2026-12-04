@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/utils/refresh_slot.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
+import 'package:looper_player/core/motion/scroll_settler.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/microg/domain/auth_state.dart';
 import 'package:looper_player/features/microg/presentation/providers/auth_provider.dart';
@@ -279,8 +280,19 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
     await _load(false, mood: newMood, user: true);
   }
 
+  /// When an automatic load last came back with nothing: the next one waits
+  /// a minute instead of redoing every failing search on each trigger.
+  DateTime? _failedAt;
+
   Future<void> load({bool force = false}) {
     if (!force && _loadedThisSlot) return Future.value();
+    final failed = _failedAt;
+    if (!force &&
+        failed != null &&
+        DateTime.now().difference(failed) < const Duration(minutes: 1)) {
+      state = state.copyWith(loading: false);
+      return Future.value();
+    }
     return _running ??= _load(
       force,
       mood: state.activeMood,
@@ -386,12 +398,17 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
 
       if (shelves.isEmpty && forYouSongs.isEmpty) {
         // Keep what is on screen; an empty answer never replaces it.
+        _failedAt = DateTime.now();
+        LoggerHelper.write(
+          'Online home: nothing loaded (network: ${await networkInfo()})',
+        );
         state = state.copyWith(
           loading: false,
           error: StreamUnavailableException('nothing loaded'),
         );
         return;
       }
+      _failedAt = null;
       _loadedAt = DateTime.now();
       // Keep visible Quick Picks stable during background refresh: if we
       // already have items showing, don't swap them out under the user's
@@ -402,6 +419,7 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
           : (forYouSongs.isNotEmpty ? forYouSongs : state.forYou);
       if (forYouSongs.isNotEmpty) _tasteChanged = false;
 
+      await ScrollSettler.waitUntilIdle();
       state = OnlineHomeState(
         shelves: shelves,
         forYou: effectiveForYou,
@@ -425,7 +443,11 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
         'moods': [for (final m in nextMoods) m.toJson()],
       });
     } catch (e) {
-      LoggerHelper.write('Online home failed', e);
+      LoggerHelper.write(
+        'Online home failed (network: ${await networkInfo()})',
+        e,
+      );
+      _failedAt = DateTime.now();
       state = state.copyWith(loading: false, error: e);
     }
   }
@@ -444,6 +466,8 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
       final fresh = applyFeedLayoutPass(
         deduplicateShelves([...old, ...more]).skip(old.length).toList(),
       );
+      await ScrollSettler.waitUntilIdle();
+      if (state.continuation != token) return;
       state = OnlineHomeState(
         shelves: [...old, ...fresh],
         forYou: state.forYou,
@@ -873,7 +897,10 @@ final onlineSuggestionsProvider = FutureProvider.autoDispose
 final isOnlineConnectedProvider = Provider<bool>((ref) {
   final active = ref.watch(onlineActiveProvider);
   final auth = ref.watch(authProvider);
-  return active && auth.status == AuthStatus.signedIn;
+  final useAccount = ref.watch(
+    onlineSettingsProvider.select((s) => s.useAccount),
+  );
+  return active && useAccount && auth.status == AuthStatus.signedIn;
 });
 
 /// Revision counter bumped whenever account data sync writes new cache entries.

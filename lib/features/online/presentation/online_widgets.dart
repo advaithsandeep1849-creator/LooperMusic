@@ -24,6 +24,7 @@ import 'package:looper_player/features/online/presentation/taste_setup_screen.da
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
+import 'package:looper_player/ui/android/shell/android_main_screen.dart';
 import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:looper_player/ui/android/widgets/library_skeletons.dart';
 import 'package:looper_player/ui/widgets/common/app_skeleton.dart';
@@ -54,6 +55,24 @@ void openOnlineCollection(BuildContext context, OnlineCollection c) {
       ),
     ),
   );
+}
+
+/// Opens the online page of the artist called [name] on the app's page
+/// navigator (so it works from the player too). [offline] runs instead when
+/// no artist turns up, e.g. with no connection.
+void openArtistOnline(
+  BuildContext context,
+  String name, {
+  VoidCallback? offline,
+}) {
+  AppHaptics.light();
+  final navigator =
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(androidNavigatorKeyProvider).currentState ??
+      Navigator.of(context);
+  navigator.push(riseRoute(OnlineArtistByName(name: name, onMissing: offline)));
 }
 
 /// The browse id that opens [c] as a page (editorial playlists browse VL + id).
@@ -359,17 +378,30 @@ class OnlineCollectionCard extends StatelessWidget {
 }
 
 class OnlineSectionTitle extends StatelessWidget {
-  const OnlineSectionTitle(this.title, {super.key, this.trailing, this.name});
+  const OnlineSectionTitle(
+    this.title, {
+    super.key,
+    this.trailing,
+    this.name,
+    this.label,
+  });
   final String title;
   final Widget? trailing;
+
+  /// The grey line over [title], when the title has none of its own
+  /// (search's "Matching / Songs").
+  final String? label;
 
   /// The artist or song the title is about; it becomes the big title.
   final String? name;
 
   @override
   Widget build(BuildContext context) {
-    final (label, main) = splitShelfTitle(title, name: name);
-    return HomeSectionHeader(title: main, label: label, trailing: trailing);
+    if (label != null) {
+      return HomeSectionHeader(title: title, label: label, trailing: trailing);
+    }
+    final (split, main) = splitShelfTitle(title, name: name);
+    return HomeSectionHeader(title: main, label: split, trailing: trailing);
   }
 }
 
@@ -745,7 +777,7 @@ class _MultiRowTrackShelf extends ConsumerWidget {
           height: shelfHeight,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            physics: CardSnapPhysics(extent: columnWidth + 12),
+            physics: CardSnapPhysics(extent: columnWidth),
             padding: const EdgeInsets.symmetric(horizontal: 19),
             itemCount: math.min(6, columnCount),
             itemBuilder: (context, colIndex) {
@@ -975,6 +1007,8 @@ class _GenreGridShelf extends StatelessWidget {
           height: shelfHeight,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
+            // 170px item + its 12px gap.
+            physics: const CardSnapPhysics(extent: 182),
             padding: const EdgeInsets.symmetric(horizontal: 19),
             itemCount: math.min(10, colCount),
             itemBuilder: (context, colIndex) {
@@ -1115,13 +1149,14 @@ class _ArtistCircleShelf extends StatelessWidget {
             shelfTitle(l10n, shelf),
             name: shelf.args.firstOrNull,
             // The row still ends in a View All circle when there is more.
-            trailing: HomeRowArrows(controller: controller),
+            trailing: HomeRowArrows(controller: controller, extent: 98),
           ),
           SizedBox(
             height: shelfHeight,
             child: ListView.builder(
               controller: controller,
               scrollDirection: Axis.horizontal,
+              physics: const CardSnapPhysics(extent: 98),
               padding: const EdgeInsets.symmetric(horizontal: 15),
               itemCount: displayCount + (hasViewAll ? 1 : 0),
               itemBuilder: (context, i) {
@@ -1205,6 +1240,7 @@ class _StandardCardShelf extends StatelessWidget {
           height: shelfHeight,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
+            physics: const CardSnapPhysics(extent: 148),
             padding: const EdgeInsets.symmetric(horizontal: 19),
             itemCount: displayCount + (hasViewAll ? 1 : 0),
             itemBuilder: (context, i) {
@@ -1652,27 +1688,18 @@ class OnlineMoreSliver extends ConsumerWidget {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
 
-    final shelves = SliverToBoxAdapter(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        child: firstLoad
-            ? const AppSkeleton(
-                key: ValueKey('online_more_skeleton'),
-                child: OnlineShelfSkeleton(),
-              )
-            : KeyedSubtree(
-                key: const ValueKey('online_more_content'),
-                child: Column(
-                  children: [
-                    for (final shelf in remaining)
-                      OnlineShelfView(shelf: shelf),
-                  ],
-                ),
-              ),
-      ),
-    );
+    final Widget shelves = firstLoad
+        ? const SliverToBoxAdapter(
+            child: AppSkeleton(
+              key: ValueKey('online_more_skeleton'),
+              child: OnlineShelfSkeleton(),
+            ),
+          )
+        : SliverList.builder(
+            itemCount: remaining.length,
+            itemBuilder: (context, index) =>
+                OnlineShelfView(shelf: remaining[index]),
+          );
     if (firstLoad || home.continuation == null) return shelves;
     return SliverMainAxisGroup(
       slivers: [
@@ -1725,13 +1752,14 @@ class _ArtistsForYouRow extends ConsumerWidget {
             children: [
               OnlineSectionTitle(
                 l10n.artistsForYou,
-                trailing: HomeRowArrows(controller: controller),
+                trailing: HomeRowArrows(controller: controller, extent: 98),
               ),
               SizedBox(
                 height: 96,
                 child: ListView.builder(
                   controller: controller,
                   scrollDirection: Axis.horizontal,
+                  physics: const CardSnapPhysics(extent: 98),
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   itemCount: displayCount + (showMore ? 1 : 0),
                   itemBuilder: (context, i) {
@@ -1949,15 +1977,17 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
     });
   }
 
-  Widget _cards(List<OnlineCollection> items) => SizedBox(
-    height: 200,
-    child: ListView.builder(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 19),
-      itemCount: items.length,
-      itemBuilder: (_, i) => OnlineCollectionCard(collection: items[i]),
-    ),
-  );
+  // Same sizes as the local artist bubbles / album cards in Search.
+  Widget _cards(List<OnlineCollection> items, {bool artists = false}) =>
+      SizedBox(
+        height: artists ? 132 : 184,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          itemCount: items.length,
+          itemBuilder: (_, i) => _SearchCollectionCard(collection: items[i]),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1994,26 +2024,34 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
             ),
           ),
         if (!widget.songsOnly && s.artists.isNotEmpty) ...[
-          SliverToBoxAdapter(child: OnlineSectionTitle(l10n.artists)),
-          SliverToBoxAdapter(child: _cards(s.artists)),
+          SliverToBoxAdapter(
+            child: OnlineSectionTitle(
+              l10n.artists,
+              label: l10n.searchMatchingEyebrow,
+            ),
+          ),
+          SliverToBoxAdapter(child: _cards(s.artists, artists: true)),
         ],
         if (asSongs.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: OnlineSectionTitle(
               widget.songsOnly ? l10n.onlineMusic : l10n.songs,
+              label: l10n.searchMatchingEyebrow,
             ),
           ),
-          SliverList.builder(
-            itemCount: asSongs.length,
-            itemBuilder: (context, i) => SongTile(
-              key: ValueKey('online-${asSongs[i].path}'),
-              song: asSongs[i],
-              songs: const [],
-              searchQuery: widget.query,
-              l10n: l10n,
-              // Searches feed the taste profile, like local search does.
-              onPlay: () =>
-                  ref.read(recentSearchesProvider.notifier).add(widget.query),
+          searchCardSliver(
+            SliverList.builder(
+              itemCount: asSongs.length,
+              itemBuilder: (context, i) => SongTile(
+                key: ValueKey('online-${asSongs[i].path}'),
+                song: asSongs[i],
+                songs: const [],
+                searchQuery: widget.query,
+                l10n: l10n,
+                // Searches feed the taste profile, like local search does.
+                onPlay: () =>
+                    ref.read(recentSearchesProvider.notifier).add(widget.query),
+              ),
             ),
           ),
           if (s.continuation case final token?)
@@ -2045,14 +2083,125 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
             ),
         ],
         if (s.albums.isNotEmpty) ...[
-          SliverToBoxAdapter(child: OnlineSectionTitle(l10n.albums)),
+          SliverToBoxAdapter(
+            child: OnlineSectionTitle(
+              l10n.albums,
+              label: l10n.searchMatchingEyebrow,
+            ),
+          ),
           SliverToBoxAdapter(child: _cards(s.albums)),
         ],
         if (s.playlists.isNotEmpty) ...[
-          SliverToBoxAdapter(child: OnlineSectionTitle(l10n.playlists)),
+          SliverToBoxAdapter(
+            child: OnlineSectionTitle(
+              l10n.playlists,
+              label: l10n.searchMatchingEyebrow,
+            ),
+          ),
           SliverToBoxAdapter(child: _cards(s.playlists)),
         ],
       ],
+    );
+  }
+}
+
+/// [sliver] on Search's flat 12px card, inset from the screen edges.
+Widget searchCardSliver(Widget sliver) => SliverPadding(
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+  sliver: DecoratedSliver(
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.055),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    sliver: SliverPadding(padding: const EdgeInsets.all(6), sliver: sliver),
+  ),
+);
+
+/// An online artist (round, 80) or album / playlist (square, 124) in the
+/// look of Search's local artist bubbles and album cards.
+class _SearchCollectionCard extends StatelessWidget {
+  const _SearchCollectionCard({required this.collection});
+  final OnlineCollection collection;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final artist = collection.kind == CollectionKind.artist;
+    final size = artist ? 80.0 : 124.0;
+    final subtitle = artist ? null : collectionSubtitle(l10n, collection);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        AppHaptics.light();
+        openOnlineCollection(context, collection);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: SizedBox(
+          width: artist ? 84 : 124,
+          child: Column(
+            crossAxisAlignment: artist
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  OnlineArt(
+                    url: collection.thumbnail,
+                    size: size,
+                    round: artist,
+                    cornerRadius: size * 0.2,
+                    icon: artist ? LucideIcons.user : LucideIcons.disc3,
+                  ),
+                  if (collection.isRadio && !artist)
+                    Positioned(
+                      bottom: 6,
+                      right: 6,
+                      child: Semantics(
+                        label: l10n.onlineRadioStation,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            LucideIcons.radio,
+                            size: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                mixTitle(collection),
+                textAlign: artist ? TextAlign.center : TextAlign.start,
+                maxLines: artist ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.jostStyle(
+                  color: Colors.white,
+                  fontSize: artist ? 12 : 13,
+                  height: artist ? 1.2 : null,
+                  fontWeight: artist ? null : FontWeight.w600,
+                ),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.jostStyle(
+                    color: Colors.white.withValues(alpha: 0.5),
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

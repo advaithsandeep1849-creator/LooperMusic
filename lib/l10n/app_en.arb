@@ -54,9 +54,24 @@
   "allFilesAccess": "ALL FILES ACCESS (RECOMMENDED)",
   "allSongs": "All Songs",
   "allSongsEyebrow": "All",
-  "@allSongsEyebrow": {"description": "Small first line above \"Songs\" in the Songs tab title"},
+  "searchEyebrow": "Search",
+  "searchHeaderTitle": "Everything",
+  "goodMorning": "Good Morning",
+  "goodAfternoon": "Good Afternoon",
+  "goodEvening": "Good Evening",
+  "lateNight": "Late Night",
+  "searchTopEyebrow": "Top",
+  "searchResultTitle": "Result",
+  "searchMatchingEyebrow": "Matching",
+  "recentEyebrow": "Recent",
+  "searchesTitle": "Searches",
+  "@allSongsEyebrow": {
+    "description": "Small first line above \"Songs\" in the Songs tab title"
+  },
   "yourLibraryEyebrow": "Your",
-  "@yourLibraryEyebrow": {"description": "Small first line above \"Library\" in the Library tab title"},
+  "@yourLibraryEyebrow": {
+    "description": "Small first line above \"Library\" in the Library tab title"
+  },
   "appDetailsCreator": "Application details, creator, and design team info",
   "appearance": "Appearance",
   "appInfoPrivacy": "APP INFO & PRIVACY",
@@ -253,6 +268,18 @@
   "privacySafetyDesc": "100% private and offline-first. Your tracks, playback history, favorites, and configuration stay strictly inside a secure Isar database on your local device. We do not track, collect, or share your usage data or preferences.",
   "pureBlackOled": "Pure Black (OLED)",
   "pureBlackOledDesc": "Use absolute black backgrounds",
+  "appIcon": "App icons",
+  "settingsShowDescriptions": "Show descriptions",
+  "appIconChanged": "Home screen icon changed. It can take a few seconds to update.",
+  "appIconDefault": "Default",
+  "appIconLime": "Lime",
+  "appIconWhite": "White",
+  "appIconRed": "Red",
+  "appIconDark": "Dark",
+  "appIconHeadphones": "{color} headphones",
+  "appIconPlay": "{color} play",
+  "@appIconPlay": {"placeholders": {"color": {"type": "String"}}},
+  "@appIconHeadphones": {"placeholders": {"color": {"type": "String"}}},
   "queue": "Queue",
   "queueIsEmpty": "Queue is empty",
   "quickPicks": "Quick Picks",
@@ -355,6 +382,19 @@
   "playerStyleArc": "Arc",
   "playerStyleLinear": "Linear",
   "playerStyleCard": "Card",
+  "playerStyleDisc": "Disc",
+  "playerStyleAsymmetric": "Asymmetric",
+  "playerStyleFullbleed": "Full Bleed",
+  "playerStyleCapsule": "Capsule",
+  "playerStyleM3Wavy": "M3 Wavy",
+  "playerStyleM3Scallop": "M3 Scallop",
+  "playerStyleM3Clover": "M3 Clover",
+  "playerStyleM3Burst": "M3 Burst",
+  "playerStyleStudio": "Studio",
+  "playerStyleVista": "Vista",
+  "playerStyleImmersive": "Immersive",
+  "m3StyledIcons": "Styled control icons",
+  "m3StyledIconsDesc": "Use the designed previous, play/pause and next icons of the other player styles",
   "playerStyleTitle": "{name} Style",
   "@playerStyleTitle": {
     "placeholders": {
@@ -645,7 +685,9 @@
   "viewItem": "View {name}",
   "@viewItem": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "aboutSong": "About song",
@@ -848,7 +890,6 @@
   },
   "lyricsEditorEmptyLine": "(Empty line)",
   "lyricsEditorNotStamped": "Not stamped yet",
-  "pause": "Pause",
   "lyricsEditorAddLineFirst": "Add at least one lyric line first.",
   "lyricsEditorSavedWithSidecar": "Saved lyrics to database and beside the song file.",
   "lyricsEditorSavedDbOnly": "Saved lyrics to player database.",
@@ -1531,6 +1572,9 @@
   "updateInstallHere": "Install here.",
   "updateOpenInWeb": "Open in web",
   "updateNoThanks": "No thanks",
+  "accountUseForOnline": "Use my account for online",
+  "accountUseForOnlineDesc": "Personal home, likes and library from your account. Turn off to browse anonymously like before signing in; you stay signed in.",
+  "thanksForUsingLooper": "Made with love · Thanks for using Looper",
   "uiScale": "UI scale",
   "uiScaleDesc": "Make everything in the app smaller or larger",
   "lyricsSize": "Lyrics size",
@@ -1980,7 +2024,13 @@
   "relatedLabel": "Related",
   "noRelatedTracks": "No related tracks found",
   "setupStep": "Step {step} of 6",
-  "@setupStep": {"placeholders": {"step": {"type": "int"}}},
+  "@setupStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
   "setupBegin": "Begin Setup",
   "setupContinue": "Continue",
   "setupPermissionsTitle": "Required\nPermissions",
@@ -2006,5 +2056,125 @@
   "setupKofiDesc": "Support the project through Ko-fi.",
   "setupDoneTitle": "You’re all set!",
   "setupDoneDesc": "We've tailored your profile based on your favorites. Dive in to discover your new personalized library.",
-  "setupStartListening": "Start Listening"
+  "setupStartListening": "Start Listening",
+  "lyricsServicePaused": "Paused: not responding",
+  "lyricsSearchAnyway": "Search anyway",
+  "showLyricsTranslation": "Show translation",
+  "showLyricsTranslationDesc": "Display translated lyrics under the main line when available",
+  "showLyricsRomanization": "Show romanization",
+  "showLyricsRomanizationDesc": "Display romanized lyrics under the main line when available",
+  "checkQuality": "Check quality",
+  "qualityCheckLabel": "Check",
+  "qualityCheckRunning": "Checking...",
+  "qualityCheckClean": "No trace of lossy encoding found",
+  "qualityCheckLossyCodecCutoff": "Likely from a lossy source ({codec}, cut-off at {cutoff})",
+  "@qualityCheckLossyCodecCutoff": {
+    "placeholders": {
+      "codec": {
+        "type": "String"
+      },
+      "cutoff": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityCheckLossyCodec": "Likely from a lossy source ({codec})",
+  "@qualityCheckLossyCodec": {
+    "placeholders": {
+      "codec": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityCheckPadded24": "16-bit audio stored as 24-bit",
+  "qualityCheckSuspect": "Suspected upscaled or lossy source",
+  "qualityCheckLimitedCutoff": "Bandwidth limited (cut-off at {cutoff})",
+  "@qualityCheckLimitedCutoff": {
+    "placeholders": {
+      "cutoff": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityCheckLimited": "Bandwidth limited",
+  "qualityCheckCorrupt": "File integrity error",
+  "qualityCheckInconclusive": "Inconclusive",
+  "playerArtShapeSize": "Artwork Shape Size",
+  "lyricsStyle": "Lyrics Style",
+  "lyricsStyleDesc": "Layout of the Lyrics screen",
+  "lyricsStyleClassic": "Classic",
+  "lyricsStyleArc": "Arc",
+  "lyricsStyleSpatial": "Spatial Glass",
+  "lyricsStyleVinyl": "Vinyl",
+  "lyricsStyleEditorial": "Editorial",
+  "lyricsStyleKaraoke": "Karaoke",
+  "lyricsStylePoster": "Split Poster",
+  "lyricsStyleOled": "OLED",
+  "lyricsStyleM3": "M3 Expressive",
+  "lyricsStyleTimeline": "Timeline",
+  "lyricsStyleZen": "Zen Focus",
+  "lyricsStyleTitle": "{name} Style",
+  "@lyricsStyleTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricsStyleBigType": "Big Type",
+  "lyricsTextSection": "Lyrics text",
+  "lyricsTextFont": "Font",
+  "lyricsTextStyleDefault": "Style default",
+  "lyricsTextWeight": "Weight",
+  "lyricsTextAuto": "Auto",
+  "lyricsTextWeightLight": "Light",
+  "lyricsTextWeightMed": "Med",
+  "lyricsTextWeightBold": "Bold",
+  "lyricsTextWeightHeavy": "Heavy",
+  "lyricsTextItalic": "Italic",
+  "lyricsTextSize": "Size",
+  "lyricsTextLineSpacing": "Line spacing",
+  "lyricsTextAlignment": "Alignment",
+  "lyricsTextAlignLeft": "Left",
+  "lyricsTextAlignCenter": "Center",
+  "lyricsTextAlignRight": "Right",
+  "lyricsTextCase": "Case",
+  "lyricsTextReset": "Reset to style defaults",
+  "musicBarStyle": "Music Bar Style",
+  "musicBarStyleDesc": "Look of the mini player bar",
+  "musicBarStylePill": "Pill",
+  "musicBarStyleSections": "Sections",
+  "musicBarStyleArtGlow": "Art Glow",
+  "musicBarStyleBare": "Bare",
+  "navbarStyle": "Navbar Style",
+  "navbarStyleDesc": "Layout of the bottom navigation bar",
+  "navbarStylePremium": "Premium",
+  "navbarStyleClassic": "Classic",
+  "navbarStyleCapsule": "Floating Capsule",
+  "navbarStyleMinimal": "Minimal Line",
+  "sectionBlurIntensity": "Blur Intensity",
+  "blurIntensityTopBar": "Top Bar Blur",
+  "blurIntensityTopBarDesc": "Intensity of the blur under the Home status bar",
+  "blurIntensityHeaders": "Page Header Blur",
+  "blurIntensityHeadersDesc": "Intensity of the blur behind scrolled page headers",
+  "blurIntensityMusicBar": "Music Bar Blur",
+  "blurIntensityMusicBarDesc": "Intensity of the frosted blur on the mini music bar",
+  "blurIntensityNavbar": "Navbar Blur",
+  "blurIntensityNavbarDesc": "Intensity of the frosted blur on the navigation bar",
+  "blurIntensitySheets": "Sheets & Menus Blur",
+  "blurIntensitySheetsDesc": "Intensity of the blur behind bottom sheets and menus",
+  "blurIntensityPlayer": "Player Background Blur",
+  "blurIntensityPlayerDesc": "Intensity of the blurred album artwork on the player screen",
+  "blurIntensityLyrics": "Lyrics Background Blur",
+  "blurIntensityLyricsDesc": "Intensity of the blurred album artwork on the lyrics screen",
+  "artworkDetails": "Artwork",
+  "artworkCover": "Cover",
+  "artworkMotion": "Motion",
+  "artworkNotAvailable": "Not available",
+  "artworkEmbedded": "Embedded in file",
+  "artworkFolderImage": "Folder image",
+  "artworkMotionOff": "Off",
+  "sortTrackNumber": "Track number",
+  "likeCelebrationAnimation": "Like celebration animation",
+  "likeCelebrationAnimationDesc": "Animate the star to screen center with wavy ripples when liking a song"
 }

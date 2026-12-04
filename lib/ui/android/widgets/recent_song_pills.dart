@@ -25,22 +25,22 @@ class RecentSongPills extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final row1Songs = <Song>[];
-    final row2Songs = <Song>[];
+    final row1Songs = <(int, Song)>[];
+    final row2Songs = <(int, Song)>[];
     for (int i = 0; i < songs.length; i++) {
       if (i % 2 == 0) {
-        row1Songs.add(songs[i]);
+        row1Songs.add((i, songs[i]));
       } else {
-        row2Songs.add(songs[i]);
+        row2Songs.add((i, songs[i]));
       }
     }
 
     final hasTwoRows = songs.length > 1;
 
-    Widget row(List<Song> rowSongs) => Row(
+    Widget row(List<(int, Song)> rowSongs) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final song in rowSongs) _pill(ref, song, songs.indexOf(song)),
+        for (final (index, song) in rowSongs) _pill(ref, song, index),
       ],
     );
 

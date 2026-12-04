@@ -58,6 +58,8 @@ enum CollectionSortOption {
   duration,
   yearNewest,
   yearOldest,
+  // Appended: the choice is saved by index.
+  trackNumber,
 }
 
 class CollectionDetailView extends ConsumerWidget {
@@ -260,6 +262,15 @@ class CollectionDetailView extends ConsumerWidget {
         break;
       case CollectionSortOption.yearOldest:
         sortedSongs.sort((a, b) => (a.year ?? 0).compareTo(b.year ?? 0));
+        break;
+      case CollectionSortOption.trackNumber:
+        // The file's track tag; untagged songs last, by title.
+        sortedSongs.sort((a, b) {
+          final ta = a.trackNumber ?? 1 << 30;
+          final tb = b.trackNumber ?? 1 << 30;
+          if (ta != tb) return ta.compareTo(tb);
+          return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        });
         break;
     }
 
@@ -496,7 +507,7 @@ class _ExploreOnlineArtistCard extends ConsumerWidget {
       useExpanded: false,
       borderRadius: BorderRadius.circular(16),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      onTap: () => _exploreArtistOnline(context, artistName, thumbnail),
+      onTap: () => openArtistOnline(context, artistName),
       child: Row(
         children: [
           Container(
@@ -549,46 +560,6 @@ class _ExploreOnlineArtistCard extends ConsumerWidget {
             color: Colors.white.withValues(alpha: 0.5),
           ),
         ],
-      ),
-    );
-  }
-}
-
-Future<void> _exploreArtistOnline(
-  BuildContext context,
-  String artistName,
-  String? thumbnail,
-) async {
-  AppHaptics.light();
-  try {
-    final list = await OnlineApi.searchCollections(
-      artistName,
-      CollectionKind.artist,
-    );
-    if (!context.mounted) return;
-    final match =
-        list
-            .where((c) => c.title.toLowerCase() == artistName.toLowerCase())
-            .firstOrNull ??
-        list.firstOrNull;
-    if (match != null) {
-      openOnlineCollection(context, match);
-    } else {
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.onlineNoResults),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  } catch (_) {
-    if (!context.mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.onlineLoadFailed),
-        behavior: SnackBarBehavior.floating,
       ),
     );
   }

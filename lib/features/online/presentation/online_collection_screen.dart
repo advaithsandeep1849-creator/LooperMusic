@@ -6,6 +6,8 @@ import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
+import 'package:looper_player/core/utils/logger_helper.dart';
+import 'package:looper_player/features/online/data/online_api.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/features/library/presentation/widgets/songs/song_tile.dart';
 import 'package:looper_player/ui/widgets/common/queue_toggle.dart';
@@ -186,6 +188,9 @@ class _OnlineCollectionScreenState
                                 label: l10n.play,
                                 onTap: play,
                               ),
+                            ],
+                            // Artists: just Play and Follow, as in the design.
+                            if (!isArtist && songs.isNotEmpty) ...[
                               const SizedBox(width: 12),
                               HeroRoundButton(
                                 icon: LucideIcons.shuffle,
@@ -238,10 +243,8 @@ class _OnlineCollectionScreenState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Two lines ("Top" over "Songs"), like every shelf.
                             HomeSectionHeader(
-                              title: splitShelfTitle(l10n.topSongs).$2,
-                              label: splitShelfTitle(l10n.topSongs).$1,
+                              title: l10n.topSongs,
                               padding: const EdgeInsets.fromLTRB(
                                 21,
                                 15,
@@ -483,6 +486,96 @@ class _TopSongRow extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Looks the artist called [name] up online, then shows their page in place.
+/// With no match (or no connection) it closes and runs [onMissing].
+class OnlineArtistByName extends StatefulWidget {
+  const OnlineArtistByName({super.key, required this.name, this.onMissing});
+  final String name;
+  final VoidCallback? onMissing;
+
+  @override
+  State<OnlineArtistByName> createState() => _OnlineArtistByNameState();
+}
+
+class _OnlineArtistByNameState extends State<OnlineArtistByName> {
+  late final Future<OnlineCollection?> _match = _find();
+
+  Future<OnlineCollection?> _find() async {
+    try {
+      final list = await OnlineApi.searchCollections(
+        widget.name,
+        CollectionKind.artist,
+      );
+      final name = widget.name.toLowerCase();
+      return list.where((c) => c.title.toLowerCase() == name).firstOrNull ??
+          list.firstOrNull;
+    } catch (e) {
+      LoggerHelper.write('OnlineArtistByName failed', e);
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<OnlineCollection?>(
+      future: _match,
+      builder: (context, snap) {
+        final match = snap.data;
+        if (match != null) {
+          return OnlineCollectionScreen(
+            collection: match.copyWith(browseId: onlinePageIdOf(match)),
+          );
+        }
+        if (snap.connectionState == ConnectionState.done) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            final messenger = ScaffoldMessenger.maybeOf(context);
+            final l10n = AppLocalizations.of(context)!;
+            Navigator.of(context).pop();
+            final onMissing = widget.onMissing;
+            if (onMissing != null) {
+              onMissing();
+            } else {
+              messenger?.showSnackBar(
+                SnackBar(
+                  content: Text(l10n.onlineNoResults),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+          });
+        }
+        return Scaffold(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          body: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  child: SizedBox(
+                    height: 48,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: HeroRoundButton(
+                        icon: LucideIcons.arrowLeft,
+                        size: 40,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                  ),
+                ),
+                const Expanded(
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

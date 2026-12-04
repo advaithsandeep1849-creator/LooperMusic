@@ -135,8 +135,12 @@ extension _HomeReorder on _AndroidHomeTabState {
     // of the draft and keeps its saved slot on Done.
     final rows = _draftOrder.where(visible.contains).toList();
 
-    Widget song(Song s) =>
-        SongArtwork(song: s, size: 40, borderRadius: BorderRadius.circular(5));
+    Widget song(Song s) => SongArtwork(
+      song: s,
+      size: 40,
+      borderRadius: BorderRadius.circular(5),
+      showIndicator: false,
+    );
     Widget image({String? path, String? url, bool round = false}) => ClipRRect(
       borderRadius: BorderRadius.circular(round ? 20 : 8),
       child: OptimizedImage(

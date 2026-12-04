@@ -40,7 +40,7 @@ final class LibraryProvider extends $NotifierProvider<Library, LibraryState> {
   }
 }
 
-String _$libraryHash() => r'54feeaf88fcb54efaad4f630ddabbbba4b6801e5';
+String _$libraryHash() => r'984fe9f9b4c392567da5103c9c493a5371905478';
 
 abstract class _$Library extends $Notifier<LibraryState> {
   LibraryState build();

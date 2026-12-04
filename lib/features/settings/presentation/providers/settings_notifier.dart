@@ -8,6 +8,8 @@ import '../../../../core/services/storage/db_service.dart';
 import '../../../../core/services/storage/local_json_store.dart';
 
 import '../../../library/data/services/artwork_downloader_service.dart';
+import '../../../artwork/data/animated_artwork_service.dart'
+    show animatedArtworkSettingsProvider;
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/utils/ui_scale_steps.dart';
 import '../../../playback/presentation/widgets/lyrics/lyrics_scale.dart';
@@ -55,12 +57,50 @@ extension AppAccent on AppSettings {
 /// - When Dynamic Theming is ON: blur follows `!disableBlur`.
 /// - When Dynamic Theming is OFF: blur follows `alwaysBlurSheets`.
 extension SheetBlur on AppSettings {
+  static double _validBlur(double v, double fallback) =>
+      v.isNaN || v.isInfinite ? fallback : v;
+
   bool get sheetShouldBlur =>
       enableDynamicTheming ? !disableBlur : alwaysBlurSheets;
 
   /// Whether the music bar blurs what's behind it.
   bool get musicBarShouldBlur =>
       enableDynamicTheming ? !disableBlur : blurMusicBar;
+
+  double get statusBarBlurSigma => _validBlur(
+    statusBarBlurIntensity,
+    AppDefaults.statusBarBlurIntensity,
+  ).clamp(0.0, 20.0);
+
+  double get headerBlurSigma => _validBlur(
+    headerBlurIntensity,
+    AppDefaults.headerBlurIntensity,
+  ).clamp(0.0, 40.0);
+
+  double get musicBarBlurSigma => _validBlur(
+    musicBarBlurIntensity,
+    AppDefaults.musicBarBlurIntensity,
+  ).clamp(0.0, 32.0);
+
+  double get navbarBlurSigma => _validBlur(
+    navbarBlurIntensity,
+    AppDefaults.navbarBlurIntensity,
+  ).clamp(0.0, 32.0);
+
+  double get sheetBlurSigma => _validBlur(
+    sheetBlurIntensity,
+    AppDefaults.sheetBlurIntensity,
+  ).clamp(0.0, 32.0);
+
+  double get playerBlurSigma => _validBlur(
+    playerBlurIntensity,
+    AppDefaults.playerBlurIntensity,
+  ).clamp(0.0, 40.0);
+
+  double get lyricsBlurSigma => _validBlur(
+    lyricsBlurIntensity,
+    AppDefaults.lyricsBlurIntensity,
+  ).clamp(0.0, 40.0);
 }
 
 // One-entry memo: the same accent is asked for by every tile in a build.
@@ -94,7 +134,7 @@ class Settings extends _$Settings {
         final indexedSongs = await DbService.isar.songs.where().findAll();
         final recoveredFolders =
             indexedSongs
-                .where((song) => !song.path.startsWith('yt:'))
+                .where((song) => !song.isRemote)
                 .map((song) => File(song.path).parent.path)
                 .where((path) => Directory(path).existsSync())
                 .toSet()
@@ -277,6 +317,13 @@ class Settings extends _$Settings {
         ..libraryDarkness = AppDefaults.libraryDarkness
         ..musicDarkness = AppDefaults.musicDarkness
         ..lyricsDarkness = AppDefaults.lyricsDarkness
+        ..statusBarBlurIntensity = AppDefaults.statusBarBlurIntensity
+        ..headerBlurIntensity = AppDefaults.headerBlurIntensity
+        ..musicBarBlurIntensity = AppDefaults.musicBarBlurIntensity
+        ..navbarBlurIntensity = AppDefaults.navbarBlurIntensity
+        ..sheetBlurIntensity = AppDefaults.sheetBlurIntensity
+        ..playerBlurIntensity = AppDefaults.playerBlurIntensity
+        ..lyricsBlurIntensity = AppDefaults.lyricsBlurIntensity
         ..showQualityBadge = AppDefaults.showQualityBadge
         ..enablePlayerGradient = AppDefaults.enablePlayerGradient
         ..enableLyricsGradient = AppDefaults.enableLyricsGradient
@@ -294,6 +341,7 @@ class Settings extends _$Settings {
         ..persistQueue = AppDefaults.persistQueue
         ..keepScreenAwake = AppDefaults.keepScreenAwake
         ..forceHighRefreshRate = AppDefaults.forceHighRefreshRate
+        ..likeCelebrationAnimation = AppDefaults.likeCelebrationAnimation
         ..globalEqualizerGains = _createDefaultGains();
       await DbService.isar.writeTxn(() async {
         await DbService.isar.appSettings.put(defaultSettings);
@@ -404,6 +452,8 @@ class Settings extends _$Settings {
       ..pillMusicBarPref = s.pillMusicBarPref
       ..classicNavbar = s.classicNavbar
       ..frostedMusicBarPref = s.frostedMusicBarPref
+      ..musicBarStylePref = s.musicBarStylePref
+      ..navbarStylePref = s.navbarStylePref
       ..statusBarBlur = s.statusBarBlur
       ..playerDynamicBackground = s.playerDynamicBackground
       ..enableInternet = s.enableInternet
@@ -426,6 +476,7 @@ class Settings extends _$Settings {
       ..playerLyricLineTransition = s.playerLyricLineTransition
       ..playerStyle = s.playerStyle
       ..playerStyleAccent = s.playerStyleAccent
+      ..m3StyledIcons = s.m3StyledIcons
       ..cardBlackBackground = s.cardBlackBackground
       ..cardAccentBackground = s.cardAccentBackground
       ..cardAccentColors = s.cardAccentColors
@@ -470,6 +521,8 @@ class Settings extends _$Settings {
       ..activeLyricsIntensity = s.activeLyricsIntensity
       ..inactiveLyricsOpacity = s.inactiveLyricsOpacity
       ..lyricsNoLineGrouping = s.lyricsNoLineGrouping
+      ..showLyricsTranslation = s.showLyricsTranslation
+      ..showLyricsRomanization = s.showLyricsRomanization
       ..lyricsOwnBackground = s.lyricsOwnBackground
       ..enableLyricsGradient = s.enableLyricsGradient
       ..ambientColorBackground = s.ambientColorBackground
@@ -488,6 +541,13 @@ class Settings extends _$Settings {
       ..libraryDarkness = s.libraryDarkness
       ..musicDarkness = s.musicDarkness
       ..lyricsDarkness = s.lyricsDarkness
+      ..statusBarBlurIntensity = s.statusBarBlurIntensity
+      ..headerBlurIntensity = s.headerBlurIntensity
+      ..musicBarBlurIntensity = s.musicBarBlurIntensity
+      ..navbarBlurIntensity = s.navbarBlurIntensity
+      ..sheetBlurIntensity = s.sheetBlurIntensity
+      ..playerBlurIntensity = s.playerBlurIntensity
+      ..lyricsBlurIntensity = s.lyricsBlurIntensity
       ..selectedAvatarAsset = s.selectedAvatarAsset
       ..userName = s.userName
       ..userPhotoPath = s.userPhotoPath
@@ -501,6 +561,10 @@ class Settings extends _$Settings {
       ..letterSpacingPercent = s.letterSpacingPercent
       ..useNewFontLyrics = s.useNewFontLyrics
       ..customFontFamilyLyrics = s.customFontFamilyLyrics
+      ..lyricsWeightOverride = s.lyricsWeightOverride
+      ..lyricsItalic = s.lyricsItalic
+      ..lyricsLineSpacing = s.lyricsLineSpacing
+      ..lyricsTextCase = s.lyricsTextCase
       ..customFontWeightLyrics = s.customFontWeightLyrics
       ..customFontWeightLyricsDelta = s.customFontWeightLyricsDelta
       ..activeLyricsFontWeightDelta = s.activeLyricsFontWeightDelta
@@ -521,6 +585,7 @@ class Settings extends _$Settings {
       ..lyricsProvidersOff = List<String>.from(s.lyricsProvidersOff)
       ..lyricsProviderWordSyncMigrated = s.lyricsProviderWordSyncMigrated
       ..lyricsSyncStyle = s.lyricsSyncStyle
+      ..lyricsStyle = s.lyricsStyle
       ..lyricsOffsetMs = s.lyricsOffsetMs
       ..lyricsOffsetEarlierMigrated = s.lyricsOffsetEarlierMigrated
       ..lyricsOffsetPerSongMigrated = s.lyricsOffsetPerSongMigrated
@@ -533,7 +598,8 @@ class Settings extends _$Settings {
       ..desktopUiScale = s.desktopUiScale
       ..lyricsFontScale = s.lyricsFontScale
       ..keepScreenAwake = s.keepScreenAwake
-      ..forceHighRefreshRate = s.forceHighRefreshRate;
+      ..forceHighRefreshRate = s.forceHighRefreshRate
+      ..likeCelebrationAnimation = s.likeCelebrationAnimation;
   }
 
   Future<void> updateLibraryFolders(List<String> folders) =>
@@ -585,6 +651,9 @@ class Settings extends _$Settings {
   Future<void> updateLyricsSyncStyle(String value) =>
       _update((s) => s..lyricsSyncStyle = value);
 
+  Future<void> updateLyricsStyle(String value) =>
+      _update((s) => s..lyricsStyle = value);
+
   // Lyrics background is one of: blurred artwork, ambient colour, or
   // neither; turning one on turns the other off.
   Future<void> updateBlurredArtworkForLyrics(bool value) => _update(
@@ -614,8 +683,18 @@ class Settings extends _$Settings {
   Future<void> updatePlayerLyricLineTransition(String value) =>
       _update((s) => s..playerLyricLineTransition = value);
 
-  Future<void> updatePlayerStyle(String value) =>
-      _update((s) => s..playerStyle = value);
+  Future<void> updatePlayerStyle(String value) async {
+    // Vista and Immersive are one layout with the Immersive toggle off / on.
+    if (value == 'vista' || value == 'immersive') {
+      await ref
+          .read(animatedArtworkSettingsProvider.notifier)
+          .update((c) => c.copyWith(immersiveBackground: value == 'immersive'));
+    }
+    return _update((s) => s..playerStyle = value);
+  }
+
+  Future<void> updateM3StyledIcons(bool value) =>
+      _update((s) => s..m3StyledIcons = value);
 
   Future<void> updatePlayerStyleAccent(bool value) => _update(
     (s) => s
@@ -635,8 +714,16 @@ class Settings extends _$Settings {
       ..playerStyleAccent = value,
   );
 
-  Future<void> updatePlayerStyleBlur(bool value) =>
-      _update((s) => s..playerStyleBlur = value);
+  // Black and accent backgrounds win over the blur, so turning the blur on
+  // turns them off: otherwise the switch visibly did nothing.
+  Future<void> updatePlayerStyleBlur(bool value) => _update((s) {
+    s.playerStyleBlur = value;
+    if (value) {
+      s.cardBlackBackground = false;
+      s.cardAccentBackground = false;
+    }
+    return s;
+  });
 
   Future<void> updateShowAlbumNextToArtist(bool value) =>
       _update((s) => s..showAlbumNextToArtist = value);
@@ -816,6 +903,18 @@ class Settings extends _$Settings {
   Future<void> updateFrostedMusicBar(bool value) =>
       _update((s) => s..frostedMusicBarPref = value);
 
+  Future<void> updateMusicBarStyle(String value) => _update(
+    (s) => s
+      ..musicBarStylePref = value
+      ..pillMusicBarPref = value != 'bare',
+  );
+
+  Future<void> updateNavbarStyle(String value) => _update(
+    (s) => s
+      ..navbarStylePref = value
+      ..classicNavbar = value == 'classic',
+  );
+
   Future<void> updateKeepSongProgress(bool value) =>
       _update((s) => s..keepSongProgress = value);
 
@@ -913,6 +1012,12 @@ class Settings extends _$Settings {
   Future<void> updateLyricsLineGrouping(bool enabled) =>
       _update((s) => s..lyricsNoLineGrouping = !enabled);
 
+  Future<void> updateShowLyricsTranslation(bool enabled) =>
+      _update((s) => s..showLyricsTranslation = enabled);
+
+  Future<void> updateShowLyricsRomanization(bool enabled) =>
+      _update((s) => s..showLyricsRomanization = enabled);
+
   Future<void> updateLyricsFollowPlayerBackground(bool enabled) =>
       _update((s) => s..lyricsOwnBackground = !enabled);
 
@@ -967,6 +1072,27 @@ class Settings extends _$Settings {
   Future<void> updateLyricsDarkness(double value) =>
       _update((s) => s..lyricsDarkness = value);
 
+  Future<void> updateStatusBarBlurIntensity(double value) =>
+      _update((s) => s..statusBarBlurIntensity = value);
+
+  Future<void> updateHeaderBlurIntensity(double value) =>
+      _update((s) => s..headerBlurIntensity = value);
+
+  Future<void> updateMusicBarBlurIntensity(double value) =>
+      _update((s) => s..musicBarBlurIntensity = value);
+
+  Future<void> updateNavbarBlurIntensity(double value) =>
+      _update((s) => s..navbarBlurIntensity = value);
+
+  Future<void> updateSheetBlurIntensity(double value) =>
+      _update((s) => s..sheetBlurIntensity = value);
+
+  Future<void> updatePlayerBlurIntensity(double value) =>
+      _update((s) => s..playerBlurIntensity = value);
+
+  Future<void> updateLyricsBlurIntensity(double value) =>
+      _update((s) => s..lyricsBlurIntensity = value);
+
   Future<void> updateSelectedAvatar(String assetFileName) =>
       _update((s) => s..selectedAvatarAsset = assetFileName);
 
@@ -1007,10 +1133,33 @@ class Settings extends _$Settings {
     _updateActiveFont();
   }
 
-  Future<void> updateCustomFontFamilyLyrics(String value) async {
+  Future<void> updateCustomFontFamilyLyrics(String? value) async {
     await _update((s) => s..customFontFamilyLyrics = value);
     _updateActiveFont();
   }
+
+  Future<void> updateLyricsWeightOverride(int value) =>
+      _update((s) => s..lyricsWeightOverride = value);
+
+  Future<void> updateLyricsItalic(bool value) =>
+      _update((s) => s..lyricsItalic = value);
+
+  Future<void> updateLyricsLineSpacing(double value) =>
+      _update((s) => s..lyricsLineSpacing = value);
+
+  Future<void> updateLyricsTextCase(String value) =>
+      _update((s) => s..lyricsTextCase = value);
+
+  Future<void> resetLyricsTextToDefaults() => _update(
+    (s) => s
+      ..customFontFamilyLyrics = AppDefaults.customFontFamilyLyrics
+      ..lyricsWeightOverride = AppDefaults.lyricsWeightOverride
+      ..lyricsItalic = AppDefaults.lyricsItalic
+      ..lyricsFontScale = AppDefaults.lyricsFontScale
+      ..lyricsLineSpacing = AppDefaults.lyricsLineSpacing
+      ..lyricsAlignment = AppDefaults.lyricsAlignment
+      ..lyricsTextCase = AppDefaults.lyricsTextCase,
+  );
 
   Future<void> updateActiveLyricsFontWeightDelta(int value) async {
     await _update((s) => s..activeLyricsFontWeightDelta = value);
@@ -1049,4 +1198,7 @@ class Settings extends _$Settings {
     }
     await _update((s) => s..forceHighRefreshRate = value);
   }
+
+  Future<void> updateLikeCelebrationAnimation(bool value) =>
+      _update((s) => s..likeCelebrationAnimation = value);
 }

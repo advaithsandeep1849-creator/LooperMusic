@@ -276,12 +276,16 @@ class SetupBottomBar extends StatelessWidget {
     required this.label,
     required this.onNext,
     this.onBack,
+    this.skipLabel,
+    this.onSkip,
     this.leadingIcon = Icons.arrow_back_rounded,
   });
 
   final String label;
   final VoidCallback? onNext;
   final VoidCallback? onBack;
+  final String? skipLabel;
+  final VoidCallback? onSkip;
   final IconData leadingIcon;
 
   @override
@@ -299,6 +303,25 @@ class SetupBottomBar extends StatelessWidget {
                 color: Color(0x1AFFFFFF),
               ),
               child: Icon(leadingIcon, color: Colors.white, size: 22),
+            ),
+          ),
+          const SizedBox(width: 9),
+        ],
+        if (onSkip != null && skipLabel != null) ...[
+          SetupPressable(
+            onTap: onSkip!,
+            child: Container(
+              height: 63,
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(31.5),
+                color: const Color(0x1AFFFFFF),
+              ),
+              child: Text(
+                skipLabel!,
+                style: setupBody(size: 16, color: Colors.white, height: 1),
+              ),
             ),
           ),
           const SizedBox(width: 9),

@@ -1244,28 +1244,6 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
       await partialFile.rename(finalFile.path);
       partialFile = null;
 
-      // Tagged after the rename: the tagger detects the format by extension.
-      try {
-        await MetadataGod.writeMetadata(
-          file: finalFile.path,
-          metadata: Metadata(
-            title: result.title,
-            artist: result.artist,
-            albumArtist: result.artist,
-            album: result.album,
-            year: result.year,
-            picture: result.coverBytes == null || result.coverMimeType == null
-                ? null
-                : Picture(
-                    data: Uint8List.fromList(result.coverBytes!),
-                    mimeType: result.coverMimeType!,
-                  ),
-          ),
-        );
-      } catch (e) {
-        LoggerHelper.write('$_tag: tag write failed', e);
-      }
-
       // Into the library at once; the scanner's second pass then reads the
       // tags like any local file (album and artist entries, cover).
       final newSong = Song()
@@ -1592,7 +1570,7 @@ abstract final class DownloadFolders {
 
   /// Whether [path] is a file inside one of [dirs].
   static bool contains(String path, Iterable<String> dirs) =>
-      !path.startsWith('yt:') &&
+      !isRemotePath(path) &&
       dirs.any((d) => d.isNotEmpty && p.isWithin(d, path));
 
   @visibleForTesting

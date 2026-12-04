@@ -46,4 +46,4 @@ final class SearchResultsProvider
   }
 }
 
-String _$searchResultsHash() => r'ae704a2b8e04b188a4b5aff1b7f79455ba60d59e';
+String _$searchResultsHash() => r'd163193802883eed3baace60ce7ee43df916627a';

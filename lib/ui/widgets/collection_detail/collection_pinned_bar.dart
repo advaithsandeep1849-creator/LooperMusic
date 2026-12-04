@@ -99,7 +99,7 @@ class _PinnedBarState extends State<_PinnedBar> {
 
   void _onScroll() {
     _update();
-    _scheduleMeasure();
+    if (_titleBottom == null) _scheduleMeasure();
   }
 
   void _scheduleMeasure() {

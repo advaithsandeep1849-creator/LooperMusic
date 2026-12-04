@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -76,7 +77,10 @@ class LocalJsonStore {
     try {
       final dir = await _getDir();
       final file = File(p.join(dir.path, '$key.json'));
-      await file.writeAsString(jsonEncode(value));
+      final encoded = (value is Map || value is List)
+          ? await Isolate.run(() => jsonEncode(value))
+          : jsonEncode(value);
+      await file.writeAsString(encoded);
     } catch (e) {
       // Best-effort, like LyricsCache - losing a recent-search list or a
       // custom EQ preset isn't worth surfacing an error to the user for.

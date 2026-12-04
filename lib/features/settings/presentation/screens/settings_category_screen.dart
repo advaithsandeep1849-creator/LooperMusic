@@ -31,15 +31,25 @@ import 'account_view.dart';
 import 'package:looper_player/ui/widgets/common/setup_kit.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
+import 'package:looper_player/ui/android/player/expanded/expressive_player_widgets.dart';
 
 class SettingsCategoryScreen extends ConsumerWidget {
   final String categoryId;
   final String title;
 
+  /// Only the sections, scrolled by [scrollController] (the bottom sheet of
+  /// [showSettingsCategorySheet]).
+  final bool sheet;
+  final ScrollController? scrollController;
+  final String? playerStyleOverride;
+
   const SettingsCategoryScreen({
     super.key,
     required this.categoryId,
     required this.title,
+    this.sheet = false,
+    this.scrollController,
+    this.playerStyleOverride,
   });
 
   @override
@@ -64,6 +74,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
     if (categoryId == 'theme') {
       final dynamicTheming = settings.enableDynamicTheming;
       sections = [
+        if (Platform.isAndroid) (title: '', tiles: const [AppIconTile()]),
         (
           title: l10n.themeGroupColors,
           tiles: [
@@ -88,9 +99,11 @@ class SettingsCategoryScreen extends ConsumerWidget {
               const AlwaysBlurSheetsTile(),
             const StatusBarBlurTile(),
             if (!dynamicTheming) const BlurMusicBarTile(),
-            const PillMusicBarTile(),
-            const FrostedMusicBarTile(),
-            const ClassicNavbarTile(),
+            const MusicBarStyleTile(),
+            if (settings.musicBarStyle == 'pill' ||
+                settings.musicBarStyle == 'sections')
+              const FrostedMusicBarTile(),
+            const NavbarStyleTile(),
             // Dynamic theming paints its own background.
             if (!dynamicTheming) ...[
               demo(
@@ -107,6 +120,18 @@ class SettingsCategoryScreen extends ConsumerWidget {
               const SongsDarknessSlider(),
               const LibraryDarknessSlider(),
             ],
+          ],
+        ),
+        (
+          title: l10n.sectionBlurIntensity,
+          tiles: const [
+            StatusBarBlurIntensitySlider(),
+            HeaderBlurIntensitySlider(),
+            MusicBarBlurIntensitySlider(),
+            NavbarBlurIntensitySlider(),
+            SheetBlurIntensitySlider(),
+            PlayerBlurIntensitySlider(),
+            LyricsBlurIntensitySlider(),
           ],
         ),
         (
@@ -151,8 +176,19 @@ class SettingsCategoryScreen extends ConsumerWidget {
       ];
       collapsed = {l10n.themeGroupFonts, l10n.sectionHomeRows};
     } else if (categoryId == 'now_playing') {
-      final classic =
-          settings.playerStyle.isEmpty || settings.playerStyle == 'classic';
+      final playerStyle = playerStyleOverride ?? settings.playerStyle;
+      final classic = playerStyle.isEmpty || playerStyle == 'classic';
+      const newStyles = {
+        'disc',
+        'asymmetric',
+        'fullbleed',
+        'capsule',
+        'm3wavy',
+        'm3scallop',
+        'm3clover',
+        'm3burst',
+      };
+      final isNewStyle = newStyles.contains(playerStyle);
       // Arc / linear / card draw their own blurred background and show lyrics from
       // the player menu, so the classic background and line options don't
       // apply there. Dynamic background and the gradient are alternatives:
@@ -163,16 +199,82 @@ class SettingsCategoryScreen extends ConsumerWidget {
         (
           title: l10n.sectionPlayer,
           tiles: [
-            const FluidPlayerTile(),
-            const PlayerStyleTile(),
-            if (classic) ...[
-              if (!settings.enableDynamicTheming && (dynamicBg || !gradient))
+            // The style picker's sheet is already on the style screen, so omit
+            // the style card itself and show the focused style's options directly.
+            if (!sheet) ...[const FluidPlayerTile(), const PlayerStyleTile()],
+            if (sheet)
+              ...buildPlayerStyleOptionTiles(
+                context,
+                ref,
+                settings,
+                playerStyle,
+              ),
+            // Only Classic has the toggle; Vista / Immersive are styles.
+            if (classic) const ImmersiveBackgroundTile(),
+            if (classic || isNewStyle) ...[
+              if (classic &&
+                  !settings.enableDynamicTheming &&
+                  (dynamicBg || !gradient))
                 const PlayerDynamicBackgroundTile(),
               demo(SettingsDemoKind.lyricLine, const PlayerLyricLineTile()),
-              sub(settings.playerLyricLine, const [
-                PlayerLyricLineTransitionTile(),
-              ]),
+              if (classic)
+                sub(settings.playerLyricLine, const [
+                  PlayerLyricLineTransitionTile(),
+                ]),
             ],
+            if (isNewStyle) ...[
+              const ShowQualityBadgeTile(),
+              sub(settings.showQualityBadge, const [QualityBadgeStyleTile()]),
+            ],
+            if (const {
+              'capsule',
+              'm3wavy',
+              'm3scallop',
+              'm3clover',
+              'm3burst',
+            }.contains(playerStyle))
+              Consumer(
+                builder: (context, ref, _) {
+                  final scale = ref.watch(playerArtScaleProvider);
+                  final pct = (scale * 100).round();
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              l10n.playerArtShapeSize,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                            Text(
+                              '$pct%',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: scale,
+                          min: 0.70,
+                          max: 1.15,
+                          divisions: 18,
+                          onChanged: (v) => ref
+                              .read(playerArtScaleProvider.notifier)
+                              .setScale(v),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            const LikeCelebrationAnimationTile(),
             const KeepScreenAwakeTile(),
           ],
         ),
@@ -207,7 +309,14 @@ class SettingsCategoryScreen extends ConsumerWidget {
         ],
         (
           title: l10n.animatedArtworks,
-          tiles: animatedArtworkTiles(ref, classic: classic),
+          tiles: animatedArtworkTiles(
+            ref,
+            classic: classic,
+            studio:
+                playerStyle == 'studio' ||
+                playerStyle == 'vista' ||
+                playerStyle == 'immersive',
+          ),
         ),
       ];
     } else if (categoryId == 'lyrics') {
@@ -215,6 +324,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
         (
           title: l10n.sectionLook,
           tiles: [
+            if (!sheet) const LyricsStyleTile(),
             const DynamicColorActiveLyricsTile(),
             sub(!activeLyricsIsWhite(settings), const [
               ActiveLyricsIntensityTile(),
@@ -222,8 +332,10 @@ class SettingsCategoryScreen extends ConsumerWidget {
             // White line: no slider, but still show how it looks.
             if (activeLyricsIsWhite(settings)) const ActiveLyricsPreview(),
             const InactiveLyricsOpacityTile(),
-            const LyricsAlignmentTile(),
+            const LyricsTextPanelTile(),
             const LyricsLineGroupingTile(),
+            const LyricsTranslationTile(),
+            const LyricsRomanizationTile(),
           ],
         ),
         (
@@ -319,14 +431,13 @@ class SettingsCategoryScreen extends ConsumerWidget {
     } else if (categoryId == 'playback') {
       // "Miscellaneous".
       sections = [
+        if (Platform.isAndroid)
+          (title: '', tiles: const [HapticFeedbackTile()]),
         (
           title: l10n.sectionApp,
           tiles: [
             const LanguageTile(),
-            if (Platform.isAndroid) ...[
-              const HapticFeedbackTile(),
-              const StopServiceTile(),
-            ],
+            if (Platform.isAndroid) const StopServiceTile(),
           ],
         ),
         (
@@ -436,108 +547,160 @@ class SettingsCategoryScreen extends ConsumerWidget {
         if (section.tiles.isNotEmpty) section,
     ];
 
-    return Theme(
-      data: settingsTheme(Theme.of(context)),
-      child: Scaffold(
-        // See the comment on the main SettingsView's Scaffold above - same
-        // reasoning applies here.
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        body: _aboutBackground(
-          categoryId == 'about',
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
-                  child: SettingsHeader(
-                    title: title,
-                    onBack: () {
-                      AppHaptics.light();
-                      // Go through appNavigationProvider (not a raw Navigator
-                      // pop) so its logical history stays in sync with the
-                      // physical route stack -- see showSettingsCategory's
-                      // call site for why that matters for the back button.
-                      ref.read(appNavigationProvider.notifier).goBack();
-                    },
+    if (sheet) {
+      return SettingsDescriptions.always(
+        child: Theme(
+          data: settingsTheme(Theme.of(context)),
+          child: ListView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(22, 4, 22, 40),
+            physics: const LooperScrollPhysics(),
+            children: [
+              for (final section in sections)
+                if (_standalone(section.tiles))
+                  ..._standaloneCards(section.tiles)
+                else
+                  _Section(
+                    key: ValueKey(section.title),
+                    title: section.title,
+                    collapsible: collapsed.contains(section.title),
+                    children: [
+                      for (final (i, tile) in section.tiles.indexed) ...[
+                        if (i > 0 && tile is! _SubGroup)
+                          const Divider(
+                            height: 1,
+                            indent: 20,
+                            endIndent: 20,
+                            color: kSettingsDivider,
+                          ),
+                        tile,
+                      ],
+                    ],
                   ),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22.0,
-                      vertical: 4.0,
+            ],
+          ),
+        ),
+      );
+    }
+
+    return SettingsDescriptions(
+      child: Theme(
+        data: settingsTheme(Theme.of(context)),
+        child: Scaffold(
+          // See the comment on the main SettingsView's Scaffold above - same
+          // reasoning applies here.
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          body: _aboutBackground(
+            categoryId == 'about',
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
+                    child: SettingsHeader(
+                      title: title,
+                      trailing: categoryId == 'about'
+                          ? null
+                          : const SettingsInfoButton(),
+                      onBack: () {
+                        AppHaptics.light();
+                        // Go through appNavigationProvider (not a raw Navigator
+                        // pop) so its logical history stays in sync with the
+                        // physical route stack -- see showSettingsCategory's
+                        // call site for why that matters for the back button.
+                        ref.read(appNavigationProvider.notifier).goBack();
+                      },
                     ),
-                    physics: const LooperScrollPhysics(),
-                    children: categoryId == 'about'
-                        ? [
-                            const SizedBox(height: 20),
-                            const AboutHeroCard(),
-                            const SizedBox(height: 13),
-                            const IntrinsicHeight(
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    flex: 176,
-                                    child: AboutMaintainersCard(),
-                                  ),
-                                  SizedBox(width: 18),
-                                  Expanded(flex: 164, child: AboutStarsCard()),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            const AboutSocialsCard(),
-                            if (ApkInstaller.supported) ...[
-                              const SizedBox(height: 14),
-                              const CheckForUpdatesTile(card: true),
-                            ],
-                            const SizedBox(height: 14),
-                            AboutLicensesPrivacyCard(
-                              content: [
-                                ...children.sublist(2),
-                                const Divider(
-                                  height: 1,
-                                  indent: 20,
-                                  endIndent: 20,
-                                  color: kSettingsDivider,
-                                ),
-                                const OpenSourceLicensesTile(),
-                              ],
-                            ),
-                            const SizedBox(height: 120),
-                          ]
-                        : sections.isNotEmpty
-                        ? [
-                            for (final section in sections)
-                              _Section(
-                                // Keyed by title so fold state survives the
-                                // list changing above it.
-                                key: ValueKey(section.title),
-                                title: section.title,
-                                collapsible: collapsed.contains(section.title),
-                                children: [
-                                  for (final (i, tile)
-                                      in section.tiles.indexed) ...[
-                                    if (i > 0 && tile is! _SubGroup)
-                                      const Divider(
-                                        height: 1,
-                                        indent: 20,
-                                        endIndent: 20,
-                                        color: kSettingsDivider,
-                                      ),
-                                    tile,
-                                  ],
-                                ],
-                              ),
-                            const SizedBox(height: 120),
-                          ]
-                        : [
-                            _SettingsCard(children: children),
-                            const SizedBox(height: 120),
-                          ],
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22.0,
+                        vertical: 4.0,
+                      ),
+                      physics: const LooperScrollPhysics(),
+                      children: categoryId == 'about'
+                          ? [
+                              const SizedBox(height: 20),
+                              const AboutHeroCard(),
+                              const SizedBox(height: 13),
+                              const IntrinsicHeight(
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 176,
+                                      child: AboutMaintainersCard(),
+                                    ),
+                                    SizedBox(width: 18),
+                                    Expanded(
+                                      flex: 164,
+                                      child: AboutStarsCard(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const AboutStarstruckCard(),
+                              const SizedBox(height: 14),
+                              const AboutSocialsCard(),
+                              const SizedBox(height: 14),
+                              const AboutKofiCard(),
+                              if (ApkInstaller.supported) ...[
+                                const SizedBox(height: 14),
+                                const CheckForUpdatesTile(card: true),
+                              ],
+                              const SizedBox(height: 14),
+                              AboutLicensesPrivacyCard(
+                                content: [
+                                  ...children.sublist(2),
+                                  const Divider(
+                                    height: 1,
+                                    indent: 20,
+                                    endIndent: 20,
+                                    color: kSettingsDivider,
+                                  ),
+                                  const OpenSourceLicensesTile(),
+                                ],
+                              ),
+                              const SizedBox(height: 120),
+                            ]
+                          : sections.isNotEmpty
+                          ? [
+                              for (final section in sections)
+                                if (_standalone(section.tiles))
+                                  ..._standaloneCards(section.tiles)
+                                else
+                                  _Section(
+                                    // Keyed by title so fold state survives the
+                                    // list changing above it.
+                                    key: ValueKey(section.title),
+                                    title: section.title,
+                                    collapsible: collapsed.contains(
+                                      section.title,
+                                    ),
+                                    children: [
+                                      for (final (i, tile)
+                                          in section.tiles.indexed) ...[
+                                        if (i > 0 && tile is! _SubGroup)
+                                          const Divider(
+                                            height: 1,
+                                            indent: 20,
+                                            endIndent: 20,
+                                            color: kSettingsDivider,
+                                          ),
+                                        tile,
+                                      ],
+                                    ],
+                                  ),
+                              const SizedBox(height: 120),
+                            ]
+                          : [
+                              _SettingsCard(children: children),
+                              const SizedBox(height: 120),
+                            ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -629,6 +792,18 @@ class _SectionState extends State<_Section> {
   }
 }
 
+bool _standalone(List<Widget> tiles) =>
+    tiles.isNotEmpty && tiles.every((t) => t is SettingsStandaloneCard);
+
+/// Cards that stand alone: spaced like sections, 16 apart (Figma 669).
+List<Widget> _standaloneCards(List<Widget> tiles) => [
+  for (final (i, tile) in tiles.indexed)
+    Padding(
+      padding: EdgeInsets.only(top: i == 0 ? 20 : 16),
+      child: tile,
+    ),
+];
+
 /// Rounded neutral card holding a list of settings tiles.
 class _SettingsCard extends StatelessWidget {
   final List<Widget> children;
@@ -710,3 +885,65 @@ class _SubGroup extends StatelessWidget {
 /// About wears the setup flow's animated logo backdrop.
 Widget _aboutBackground(bool about, Widget child) =>
     about ? SetupBackground(child: child) : child;
+
+/// A settings category's options in a draggable bottom sheet, for screens
+/// that preview what they change (the Now Playing / Lyrics style pickers).
+Future<void> showSettingsCategorySheet(
+  BuildContext context, {
+  required String categoryId,
+  required String title,
+  String? playerStyleOverride,
+}) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  backgroundColor: Colors.transparent,
+  builder: (context) => DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.7,
+    minChildSize: 0.4,
+    maxChildSize: 0.95,
+    builder: (context, controller) => Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 14, 22, 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                style: AppFonts.settingsStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: SettingsCategoryScreen(
+              categoryId: categoryId,
+              title: title,
+              sheet: true,
+              scrollController: controller,
+              playerStyleOverride: playerStyleOverride,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);

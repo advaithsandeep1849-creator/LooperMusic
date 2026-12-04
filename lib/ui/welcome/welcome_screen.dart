@@ -181,16 +181,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     if (Platform.isAndroid && !_permissionGranted) {
       await _requestAudioPermission();
       if (!mounted) return;
-      if (!_permissionGranted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.storagePermissionRequired,
-            ),
-          ),
-        );
-        return;
-      }
     }
     if (Platform.isAndroid && !_notificationGranted) {
       await _requestNotificationPermission();
@@ -206,7 +196,16 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         return;
       }
     }
-    if (!_scanStarted) {
+    if ((!Platform.isAndroid || _permissionGranted) && !_scanStarted) {
+      _scanStarted = true;
+      unawaited(_scanLibrary());
+    }
+    await _enableOnline();
+    if (mounted) _go(_Page.community);
+  }
+
+  Future<void> _skipPermissions() async {
+    if ((!Platform.isAndroid || _permissionGranted) && !_scanStarted) {
       _scanStarted = true;
       unawaited(_scanLibrary());
     }
@@ -399,6 +398,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
       bottom: SetupBottomBar(
         label: l10n.setupContinue,
         onBack: () => _go(_Page.welcome),
+        skipLabel: l10n.tasteSkip,
+        onSkip: _skipPermissions,
         onNext: _continueFromPermissions,
       ),
     );

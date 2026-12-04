@@ -16,6 +16,10 @@ import android.content.Context
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.util.Log
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.os.PowerManager
@@ -25,6 +29,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 
 
 class MainActivity : FlutterActivity() {
+    private var volumeObserver: ContentObserver? = null
     private val CHANNEL = "com.looper.music/broadcast"
     private val WIDGET_CHANNEL = "com.looper.music/widget"
     private val WAKELOCK_CHANNEL = "com.looper.music/wakelock"
@@ -135,6 +140,39 @@ class MainActivity : FlutterActivity() {
                 audioRouteEventsEngine = flutterEngine
                 it.registerReceivers()
             }
+
+        // Studio player volume slider: the phone's media volume, kept in sync
+        // when the hardware keys change it.
+        val volumeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.looper.music/volume")
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        fun volumeFraction(): Double {
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            return if (max <= 0) 0.0 else am.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() / max
+        }
+        volumeChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "get" -> result.success(volumeFraction())
+                "steps" -> result.success(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
+                "set" -> {
+                    val f = ((call.arguments as? Number)?.toDouble() ?: 0.0).coerceIn(0.0, 1.0)
+                    val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                    try {
+                        am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(f * max).toInt(), 0)
+                    } catch (e: SecurityException) {
+                        // Do Not Disturb can refuse volume changes.
+                        Log.w("Volume", "setStreamVolume refused", e)
+                    }
+                    result.success(volumeFraction())
+                }
+                else -> result.notImplemented()
+            }
+        }
+        volumeObserver?.let { contentResolver.unregisterContentObserver(it) }
+        volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                volumeChannel.invokeMethod("changed", volumeFraction())
+            }
+        }.also { contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, it) }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUDIO_FOCUS_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -480,6 +518,36 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) {
                     result.success(false)
                 }
+            } else if (call.method == "networkInfo") {
+                // For the logs: what the active network is (VPN included) and
+                // whether Android has confirmed it reaches the internet.
+                try {
+                    val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+                        as android.net.ConnectivityManager
+                    val net = cm.activeNetwork
+                    val caps = net?.let { cm.getNetworkCapabilities(it) }
+                    if (caps == null) {
+                        result.success("none")
+                    } else {
+                        val kinds = listOf(
+                            "wifi" to android.net.NetworkCapabilities.TRANSPORT_WIFI,
+                            "cellular" to android.net.NetworkCapabilities.TRANSPORT_CELLULAR,
+                            "vpn" to android.net.NetworkCapabilities.TRANSPORT_VPN,
+                            "ethernet" to android.net.NetworkCapabilities.TRANSPORT_ETHERNET,
+                        ).filter { caps.hasTransport(it.second) }.joinToString("+") { it.first }
+                        val validated = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                        val dns = cm.getLinkProperties(net)?.let { lp ->
+                            if (Build.VERSION.SDK_INT >= 28 && lp.isPrivateDnsActive)
+                                "private(${lp.privateDnsServerName ?: "auto"})" else "plain"
+                        } ?: "?"
+                        result.success(
+                            "${kinds.ifEmpty { "other" }} validated=$validated " +
+                                "metered=${cm.isActiveNetworkMetered} dns=$dns",
+                        )
+                    }
+                } catch (e: Exception) {
+                    result.success("unknown (${e.javaClass.simpleName})")
+                }
             } else if (call.method == "deviceCountry") {
                 // SIM country, then network country: the real region even when
                 // the phone language is e.g. English (US). Needs no permission.
@@ -505,6 +573,13 @@ class MainActivity : FlutterActivity() {
             com.looper.music.flac.FlacRuntimeBridge(looperApp)
                 .attach(flutterEngine.dartExecutor.binaryMessenger)
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SecretBox.CHANNEL)
+            .setMethodCallHandler(SecretBox::onMethodCall)
+
+        val launcherIcons = LauncherIcons(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LauncherIcons.CHANNEL)
+            .setMethodCallHandler(launcherIcons::onMethodCall)
 
         val updateChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL)
         inAppUpdater?.onDestroy() // configureFlutterEngine can run again for the same activity
@@ -791,6 +866,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        volumeObserver?.let { contentResolver.unregisterContentObserver(it) }
+        volumeObserver = null
         releaseWakeLock()
         inAppUpdater?.onDestroy()
         activeEngine = null

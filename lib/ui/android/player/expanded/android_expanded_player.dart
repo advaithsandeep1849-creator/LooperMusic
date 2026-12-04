@@ -1,9 +1,12 @@
+import 'package:looper_player/ui/android/player/expanded/now_playing_gestures_tutorial_sheet.dart';
 import 'package:looper_player/ui/android/player/expanded/now_playing_song_sheet.dart';
+import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/core/utils/ui_scale_steps.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_route.dart';
 import 'package:looper_player/core/providers/collection_navigation.dart';
 import 'package:looper_player/ui/widgets/common/song_artist_picker.dart';
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:looper_player/core/utils/song_metadata.dart';
@@ -36,6 +39,7 @@ import 'segmented_utility_row.dart';
 import 'quality_details_sheet.dart';
 
 import 'package:looper_player/features/settings/domain/quality_badge_style.dart';
+import 'package:looper_player/features/playback/data/quality_check_service.dart';
 import 'package:looper_player/ui/widgets/player/quality_badge.dart';
 
 import '../../shell/music_bar/fluid_player_motion.dart';
@@ -106,6 +110,8 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
   // never replays the other's "pop" animation (each button owns its own key).
   final ValueNotifier<int> _prevTapPulse = ValueNotifier<int>(0);
   final ValueNotifier<int> _nextTapPulse = ValueNotifier<int>(0);
+  Timer? _tutorialTimer;
+  bool _tutorialChecked = false;
 
   @override
   void initState() {
@@ -157,11 +163,33 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
   @override
   void dispose() {
     ScreenAwake.set(this, false);
+    _tutorialTimer?.cancel();
     _routeAnimation?.removeListener(_onRouteAnimationTick);
     _dismissController.dispose();
     _prevTapPulse.dispose();
     _nextTapPulse.dispose();
     super.dispose();
+  }
+
+  void _maybeScheduleGesturesTutorial(bool active) {
+    if (!active) {
+      _tutorialTimer?.cancel();
+      _tutorialTimer = null;
+      return;
+    }
+    if (_tutorialChecked || _tutorialTimer != null) return;
+    if (hasSeenNowPlayingGesturesTutorialSync()) {
+      _tutorialChecked = true;
+      return;
+    }
+    _tutorialTimer = Timer(const Duration(seconds: 1), () async {
+      _tutorialTimer = null;
+      _tutorialChecked = true;
+      if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+      if (await hasSeenNowPlayingGesturesTutorial()) return;
+      if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+      showNowPlayingGesturesTutorial(context);
+    });
   }
 
   // Runs [action] once the current frame has been drawn. Used for track
@@ -205,6 +233,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
         ref: ref,
         song: currentSong,
         styled: true,
+        showPlayerStyleOption: true,
       );
     }
   }
@@ -219,6 +248,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     final isExpandedOpen =
         widget.previewStyle == null && TickerMode.valuesOf(context).enabled;
     ScreenAwake.set(this, isExpandedOpen && isPlaying && song != null);
+    _maybeScheduleGesturesTutorial(isExpandedOpen && song != null);
 
     if (song == null) {
       return Scaffold(
@@ -258,10 +288,9 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
         : settings.musicDarkness;
     final motionSettings = ref.watch(animatedArtworkSettingsProvider);
     // Immersive: portrait shows the art full width at the top (motion art
-    // when the song has it); the background stays as without it.
-    final immersive =
-        motionSettings.immersiveBackground &&
-        motionSettings.mode != AnimatedArtworkMode.never;
+    // when the song has it); the background stays as without it. Its own
+    // setting: on with animated artwork off too (then the still cover).
+    final immersive = motionSettings.immersiveBackground;
     final showArtBackground = useBlur && song.artPath != null;
 
     // Landscape uses the styled Figma layout for every player style
@@ -391,18 +420,15 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                         AppHaptics.light();
                         showQualityDetailsSheet(context, song);
                       },
-                      // The badge's top margin sits out here so the hero's
-                      // rect is exactly the visible pill.
                       child: Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Hero(
-                          tag: qualityBadgeHeroTag,
-                          // Grows into the details dialog's card and back.
-                          child: QualityBadge(
-                            info: qualityInfo,
-                            style: QualityBadgeStyle.fromSettings(settings),
-                            margin: EdgeInsets.zero,
+                        child: QualityBadge(
+                          info: qualityInfo,
+                          style: QualityBadgeStyle.fromSettings(settings),
+                          suspectFake: QualityCheckService.isSuspect(
+                            QualityCheckService.cachedSync(song.path),
                           ),
+                          margin: EdgeInsets.zero,
                         ),
                       ),
                     ),
@@ -684,13 +710,18 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                                     .bump();
                               }
 
-                              await ref
-                                  .read(appNavigationProvider.notifier)
-                                  .showArtistNamed(
-                                    artistName,
-                                    subtitle: l10n.artists,
-                                    fallbackArt: song.artPath,
-                                  );
+                              final navigation = ref.read(
+                                appNavigationProvider.notifier,
+                              );
+                              openArtistOnline(
+                                context,
+                                artistName,
+                                offline: () => navigation.showArtistNamed(
+                                  artistName,
+                                  subtitle: l10n.artists,
+                                  fallbackArt: song.artPath,
+                                ),
+                              );
                               if (!context.mounted) return;
                             }
                             if (!enableSlide) {

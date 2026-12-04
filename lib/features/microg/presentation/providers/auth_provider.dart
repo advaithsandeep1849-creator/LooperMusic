@@ -46,8 +46,9 @@ class AuthNotifier extends Notifier<AuthState> {
       await ref
           .read(tasteProvider.notifier)
           .mergeAccountTaste(artists: artists);
-      TasteProfileStore.invalidate();
     }
+    // History, likes and albums feed the profile too, artists or not.
+    TasteProfileStore.invalidate();
   }
 
   /// Engine A: pick a GmsCore account and get a one-time web sign-in link
@@ -56,10 +57,15 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<({String url, String account})?> microgLink(MicrogInfo info) async {
     final type = info.accountType!;
     try {
-      final account = await MicrogPlatform.chooseAccount(type);
+      final account = await MicrogPlatform.chooseAccount(
+        type,
+      ).timeout(const Duration(seconds: 60));
       if (account == null) return null;
       return (
-        url: await MicrogPlatform.webloginUrl(account, type),
+        url: await MicrogPlatform.webloginUrl(
+          account,
+          type,
+        ).timeout(const Duration(seconds: 30)),
         account: account,
       );
     } catch (e) {
@@ -71,12 +77,17 @@ class AuthNotifier extends Notifier<AuthState> {
   /// Engine B: cookies from the login WebView or a pasted header.
   Future<void> saveWebSession(AuthSession session) => _verify(session);
 
+  /// The account was switched back on for online requests: pull its data.
+  Future<void> resync() => _syncAccountData(force: true);
+
   /// Saves [session] only when YouTube answers as that account.
   Future<void> _verify(AuthSession session) async {
     final auth = AccountAuth.instance;
     auth.trial(session);
     try {
-      final account = await OnlineApi.account();
+      final account = await OnlineApi.account().timeout(
+        const Duration(seconds: 20),
+      );
       final name = account.name;
       if (name == null) {
         await auth.abort('YouTube did not accept this sign-in');

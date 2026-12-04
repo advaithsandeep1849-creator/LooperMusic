@@ -12,6 +12,7 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/theme/app_assets.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/utils/motion.dart';
+import 'package:looper_player/core/services/storage/local_json_store.dart';
 
 class ColorCircle extends StatelessWidget {
   final Color color;
@@ -263,14 +264,16 @@ class _SettingsSliderTileState extends State<SettingsSliderTile> {
                             fontSize: 15,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.subtitle,
-                          style: AppFonts.settingsStyle(
-                            color: Colors.white54,
-                            fontSize: 12,
+                        if (SettingsDescriptions.shownOf(context)) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.subtitle,
+                            style: AppFonts.settingsStyle(
+                              color: Colors.white54,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -360,6 +363,88 @@ class SettingsSearchItem {
 const kSettingsCard = Color(0xFF101010);
 const kSettingsDivider = Color(0x0FFFFFFF);
 
+/// Whether settings rows show their descriptions: the header's "i" button.
+/// One value for every settings screen, kept between launches.
+final ValueNotifier<bool> settingsDescriptionsShown = ValueNotifier(false)
+  ..addListener(() {
+    LocalJsonStore.write(_kDescriptionsKey, settingsDescriptionsShown.value);
+  });
+const _kDescriptionsKey = 'settings_descriptions_shown';
+bool _descriptionsLoaded = false;
+
+/// Put over a settings screen: rows below it hide their descriptions until
+/// the "i" button turns them on. Rows outside one (search results, sheets)
+/// always show them.
+class SettingsDescriptions extends InheritedNotifier<ValueNotifier<bool>> {
+  SettingsDescriptions({super.key, required super.child})
+    : super(notifier: settingsDescriptionsShown) {
+    if (!_descriptionsLoaded) {
+      _descriptionsLoaded = true;
+      LocalJsonStore.read(_kDescriptionsKey).then((v) {
+        if (v is bool) settingsDescriptionsShown.value = v;
+      });
+    }
+  }
+
+  /// Always shows them (search results, which match on descriptions).
+  SettingsDescriptions.always({super.key, required super.child})
+    : super(notifier: _always);
+  static final _always = ValueNotifier(true);
+
+  static bool shownOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<SettingsDescriptions>()
+          ?.notifier
+          ?.value ??
+      true;
+}
+
+/// [description] while descriptions are shown, else null (a one-line row).
+Widget? settingsDesc(BuildContext context, Widget? description) =>
+    SettingsDescriptions.shownOf(context) ? description : null;
+
+/// The "i" button: shows or hides every option's description.
+class SettingsInfoButton extends StatelessWidget {
+  const SettingsInfoButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final on = SettingsDescriptions.shownOf(context);
+    final l10n = context.l10n;
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: l10n.settingsShowDescriptions,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () {
+          AppHaptics.selection();
+          settingsDescriptionsShown.value = !settingsDescriptionsShown.value;
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 41,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: on ? Colors.white : kSettingsCard,
+          ),
+          child: Icon(
+            LucideIcons.info,
+            size: 20,
+            color: on ? Colors.black : Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tile that is its own card (Figma 669: Haptic feedback, App icons). A
+/// settings section made only of these shows them as separate cards, with
+/// no section title or shared group card around them.
+abstract interface class SettingsStandaloneCard {}
+
 /// Icons exported from the Figma devvlooper settings/account screens.
 abstract final class SettingsIcons {
   static const _d = 'assets/icons/settings';
@@ -386,11 +471,15 @@ class SettingsHeader extends StatelessWidget {
     required this.title,
     required this.onBack,
     this.centerTitle = false,
+    this.trailing,
   });
 
   final String title;
   final VoidCallback onBack;
   final bool centerTitle;
+
+  /// Top right, e.g. [SettingsInfoButton].
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -424,8 +513,13 @@ class SettingsHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (trailing != null) ...[
+          const SizedBox(width: 14),
+          trailing!,
+        ]
         // Balances the back button so a centred title sits truly centred.
-        if (centerTitle) const SizedBox(width: 55),
+        else if (centerTitle)
+          const SizedBox(width: 55),
       ],
     );
   }
@@ -513,16 +607,18 @@ class SettingsNavRow extends StatelessWidget {
                       fontSize: 16,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppFonts.settingsStyle(
-                      color: Colors.white.withValues(alpha: 0.4),
-                      fontSize: 13,
+                  if (SettingsDescriptions.shownOf(context)) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.settingsStyle(
+                        color: Colors.white.withValues(alpha: 0.4),
+                        fontSize: 13,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

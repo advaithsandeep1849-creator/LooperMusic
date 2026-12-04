@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
+import 'package:looper_player/features/library/domain/song_full_plays.dart';
+import 'package:looper_player/features/library/presentation/providers/library/library_notifier.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
@@ -84,7 +86,8 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     };
     q = switch (_source) {
       SongSource.all => q,
-      SongSource.onDevice => q.and().not().pathStartsWith('yt:'),
+      SongSource.onDevice =>
+        q.and().not().pathStartsWith('yt:').and().not().pathStartsWith('src:'),
       SongSource.youtube => q.and().pathStartsWith('yt:'),
     };
     if (search != null && search.trim().isNotEmpty) {
@@ -99,13 +102,79 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     return q;
   }
 
+  bool get _usesLibrarySort =>
+      kind == PagedQueryKind.favorites || kind == PagedQueryKind.downloads;
+
   QueryBuilder<Song, Song, QAfterSortBy> _sortedQuery({String? search}) {
     final filtered = _filterQuery(search: search);
-    return switch (kind) {
-      PagedQueryKind.favorites => filtered.sortByTitle(),
-      PagedQueryKind.history => filtered.sortByLastPlayedDesc(),
-      PagedQueryKind.downloads => filtered.sortByDateAddedDesc(),
+    if (!_usesLibrarySort) {
+      return filtered.sortByLastPlayedDesc();
+    }
+    final lib = ref.read(libraryProvider);
+    final isAsc = lib.isAscending;
+    return switch (lib.sortStrategy) {
+      SongSortStrategy.title =>
+        isAsc ? filtered.sortByTitle() : filtered.sortByTitleDesc(),
+      SongSortStrategy.artist =>
+        isAsc
+            ? filtered.sortByArtist().thenByTitle()
+            : filtered.sortByArtistDesc().thenByTitle(),
+      SongSortStrategy.album =>
+        isAsc
+            ? filtered.sortByAlbum().thenByTrackNumber()
+            : filtered.sortByAlbumDesc().thenByTrackNumber(),
+      SongSortStrategy.duration =>
+        isAsc ? filtered.sortByDuration() : filtered.sortByDurationDesc(),
+      SongSortStrategy.year =>
+        isAsc ? filtered.sortByYear() : filtered.sortByYearDesc(),
+      SongSortStrategy.playCount =>
+        isAsc ? filtered.sortByPlayCount() : filtered.sortByPlayCountDesc(),
+      SongSortStrategy.lastPlayed =>
+        isAsc ? filtered.sortByLastPlayed() : filtered.sortByLastPlayedDesc(),
+      SongSortStrategy.fullPlays => filtered.sortByPlayCountDesc(),
+      SongSortStrategy.dateAdded =>
+        isAsc ? filtered.sortByDateAdded() : filtered.sortByDateAddedDesc(),
     };
+  }
+
+  void _sortSongsInMemory(List<Song> list) {
+    if (!_usesLibrarySort) return;
+    final lib = ref.read(libraryProvider);
+    final isAsc = lib.isAscending;
+    int cmpStr(String? a, String? b) =>
+        (a ?? '').toLowerCase().compareTo((b ?? '').toLowerCase());
+    int cmpInt(int a, int b) => a.compareTo(b);
+    int cmpDate(DateTime? a, DateTime? b) {
+      if (a == null && b == null) return 0;
+      if (a == null) return -1;
+      if (b == null) return 1;
+      return a.compareTo(b);
+    }
+
+    list.sort((a, b) {
+      if (lib.sortStrategy == SongSortStrategy.fullPlays) {
+        final cmp = compareByFullPlays(a, b);
+        return isAsc ? -cmp : cmp;
+      }
+      final raw = switch (lib.sortStrategy) {
+        SongSortStrategy.title => cmpStr(a.title, b.title),
+        SongSortStrategy.artist =>
+          cmpStr(a.artist, b.artist) != 0
+              ? cmpStr(a.artist, b.artist)
+              : cmpStr(a.title, b.title),
+        SongSortStrategy.album =>
+          cmpStr(a.album, b.album) != 0
+              ? cmpStr(a.album, b.album)
+              : cmpInt(a.trackNumber ?? 0, b.trackNumber ?? 0),
+        SongSortStrategy.duration => cmpInt(a.duration ?? 0, b.duration ?? 0),
+        SongSortStrategy.year => cmpInt(a.year ?? 0, b.year ?? 0),
+        SongSortStrategy.playCount => cmpInt(a.playCount, b.playCount),
+        SongSortStrategy.lastPlayed => cmpDate(a.lastPlayed, b.lastPlayed),
+        SongSortStrategy.dateAdded => a.dateAdded.compareTo(b.dateAdded),
+        SongSortStrategy.fullPlays => 0,
+      };
+      return isAsc ? raw : -raw;
+    });
   }
 
   /// Signed-in account favorites / history not already in the local list,
@@ -145,13 +214,20 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     }
     final localTotal = await _filterQuery().count();
     final extra = await _onlineExtras();
+    if (extra.isNotEmpty) {
+      _sortSongsInMemory(extra);
+    }
     final total = localTotal + extra.length;
     final totalMs = [
       ...await _filterQuery().durationProperty().findAll(),
       for (final s in extra) s.duration,
     ].fold<int>(0, (sum, d) => sum + (d ?? 0));
+    final needsFullSort =
+        _usesLibrarySort &&
+        ref.read(libraryProvider).sortStrategy == SongSortStrategy.fullPlays;
     if (!_paged) {
       final items = await _sortedQuery().limit(limit).findAll();
+      if (needsFullSort) _sortSongsInMemory(items);
       return PagedSongs(
         items: items,
         total: total,
@@ -161,9 +237,18 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     }
     _page = _page.clamp(0, math.max(0, (total - 1) ~/ pageSize));
     final start = _page * pageSize;
-    final local = start < localTotal
-        ? await _sortedQuery().offset(start).limit(pageSize).findAll()
-        : <Song>[];
+    List<Song> local;
+    if (needsFullSort) {
+      final allLocal = await _sortedQuery().findAll();
+      _sortSongsInMemory(allLocal);
+      local = start < allLocal.length
+          ? allLocal.skip(start).take(pageSize).toList()
+          : <Song>[];
+    } else {
+      local = start < localTotal
+          ? await _sortedQuery().offset(start).limit(pageSize).findAll()
+          : <Song>[];
+    }
     final items = [
       ...local,
       ...extra
@@ -200,8 +285,12 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
       });
     });
 
-    // Reload when the account connects / disconnects (cloud extras).
+    // Reload when the account connects / disconnects (cloud extras) or when
+    // the song sort strategy / direction changes for Favorites / Downloads.
     ref.watch(isOnlineConnectedProvider);
+    if (_usesLibrarySort) {
+      ref.watch(libraryProvider.select((s) => (s.sortStrategy, s.isAscending)));
+    }
     return _load();
   }
 
@@ -256,7 +345,15 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
   /// Every song of the current filter, for the play queue.
   Future<List<Song>> fetchAll({String? search}) async {
     final local = await _sortedQuery(search: search).findAll();
-    return [...local, ...await _onlineExtras()];
+    if (_usesLibrarySort &&
+        ref.read(libraryProvider).sortStrategy == SongSortStrategy.fullPlays) {
+      _sortSongsInMemory(local);
+    }
+    final extra = await _onlineExtras();
+    if (extra.isNotEmpty) {
+      _sortSongsInMemory(extra);
+    }
+    return [...local, ...extra];
   }
 }
 

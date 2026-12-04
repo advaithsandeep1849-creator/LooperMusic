@@ -1,3 +1,4 @@
+import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:looper_player/features/microg/domain/auth_session.dart';
 import 'package:looper_player/features/microg/data/auth_store.dart';
@@ -31,7 +32,9 @@ class AccountAuth {
   Future<Map<String, String>> headers() async {
     await restore();
     final s = _session;
-    if (s == null) return const {};
+    if (s == null || !OnlineSettingsNotifier.current.useAccount) {
+      return const {};
+    }
     return {
       'Cookie': s.cookie,
       'Authorization': SapisidHasher.generateHeader(s.sapisid!),

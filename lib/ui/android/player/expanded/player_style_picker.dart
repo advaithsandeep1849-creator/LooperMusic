@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'dart:async';
 
+import 'package:looper_player/features/settings/presentation/screens/settings_category_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/providers/player_expand_provider.dart';
@@ -10,7 +13,21 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/l10n/app_localizations.dart';
 
 import 'android_expanded_player.dart';
+import 'expressive_player_widgets.dart';
 import 'styled_player_layout.dart';
+
+/// Opens the full-screen Player Style picker.
+void openPlayerStylePicker(BuildContext context) {
+  Navigator.of(context, rootNavigator: true).push(
+    PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 320),
+      reverseTransitionDuration: const Duration(milliseconds: 240),
+      pageBuilder: (_, _, _) => const PlayerStylePickerScreen(),
+      transitionsBuilder: (_, a, _, child) =>
+          FadeTransition(opacity: a, child: child),
+    ),
+  );
+}
 
 /// Holding the artwork for ~3 s opens the style picker. A shorter hold
 /// still runs [onLongPress] (on release, so the two never both fire).
@@ -35,15 +52,7 @@ class _HoldForPlayerStylesState extends State<HoldForPlayerStyles> {
       _timer = null;
       if (!mounted) return;
       AppHaptics.success();
-      Navigator.of(context, rootNavigator: true).push(
-        PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 320),
-          reverseTransitionDuration: const Duration(milliseconds: 240),
-          pageBuilder: (_, _, _) => const PlayerStylePickerScreen(),
-          transitionsBuilder: (_, a, _, child) =>
-              FadeTransition(opacity: a, child: child),
-        ),
-      );
+      openPlayerStylePicker(context);
     });
   }
 
@@ -90,39 +99,67 @@ class PlayerStylePickerScreen extends ConsumerStatefulWidget {
 
 class _PlayerStylePickerScreenState
     extends ConsumerState<PlayerStylePickerScreen> {
-  static const _styles = PlayerLayoutStyle.values;
+  // Studio is hidden from the picker; anyone already on it keeps it.
+  static final _styles = PlayerLayoutStyle.values
+      .where((s) => s != PlayerLayoutStyle.studio)
+      .toList();
   // Figma: 270-wide cards with 30 gaps on a 402 frame.
   static const double _cardFraction = 270 / 402;
   static const double _gapFraction = 30 / 402;
 
-  late final PageController _pages;
+  PageController? _pages;
+  bool? _wasLandscape;
   late int _index;
   late final int _initialStyleIndex;
 
   @override
   void initState() {
     super.initState();
-    _initialStyleIndex = PlayerLayoutStyle.fromSetting(
-      ref.read(settingsProvider).playerStyle,
-    ).index;
-    _index = _initialStyleIndex;
-    _pages = PageController(
-      initialPage: _index,
-      viewportFraction: _cardFraction + _gapFraction,
+    _initialStyleIndex = math.max(
+      0,
+      _styles.indexOf(
+        PlayerLayoutStyle.fromSetting(ref.read(settingsProvider).playerStyle),
+      ),
     );
+    _index = _initialStyleIndex;
+  }
+
+  PageController _controllerFor(bool isLandscape) {
+    if (_pages == null || _wasLandscape != isLandscape) {
+      final old = _pages;
+      if (old != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      }
+      _wasLandscape = isLandscape;
+      _pages = PageController(
+        initialPage: _index,
+        viewportFraction: isLandscape ? 0.62 : (_cardFraction + _gapFraction),
+      );
+    }
+    return _pages!;
   }
 
   @override
   void dispose() {
-    _pages.dispose();
+    _pages?.dispose();
     super.dispose();
   }
 
   String _name(AppLocalizations l10n, PlayerLayoutStyle s) => switch (s) {
     PlayerLayoutStyle.classic => l10n.playerStyleClassic,
     PlayerLayoutStyle.arc => l10n.playerStyleArc,
-    PlayerLayoutStyle.linear => l10n.playerStyleLinear,
     PlayerLayoutStyle.card => l10n.playerStyleCard,
+    PlayerLayoutStyle.disc => l10n.playerStyleDisc,
+    PlayerLayoutStyle.asymmetric => l10n.playerStyleAsymmetric,
+    PlayerLayoutStyle.fullbleed => l10n.playerStyleFullbleed,
+    PlayerLayoutStyle.capsule => l10n.playerStyleCapsule,
+    PlayerLayoutStyle.m3wavy => l10n.playerStyleM3Wavy,
+    PlayerLayoutStyle.m3scallop => l10n.playerStyleM3Scallop,
+    PlayerLayoutStyle.m3clover => l10n.playerStyleM3Clover,
+    PlayerLayoutStyle.m3burst => l10n.playerStyleM3Burst,
+    PlayerLayoutStyle.studio => l10n.playerStyleStudio,
+    PlayerLayoutStyle.vista => l10n.playerStyleVista,
+    PlayerLayoutStyle.immersive => l10n.playerStyleImmersive,
   };
 
   void _save() {
@@ -139,10 +176,10 @@ class _PlayerStylePickerScreenState
     final duration = reduced
         ? Duration.zero
         : const Duration(milliseconds: 240);
-    // Previews are always the portrait layout, at the phone's own shape.
-    final Size frame = mq.size.width < mq.size.height
-        ? mq.size
-        : const Size(402, 874);
+    final bool isLandscape = mq.size.width > mq.size.height;
+    final PageController pages = _controllerFor(isLandscape);
+    // Previews match the phone's current orientation & aspect ratio in real time.
+    final Size frame = mq.size;
 
     return Scaffold(
       backgroundColor: const Color(0xFF080808),
@@ -150,7 +187,7 @@ class _PlayerStylePickerScreenState
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              padding: EdgeInsets.fromLTRB(16, isLandscape ? 10 : 16, 16, 0),
               child: Row(
                 children: [
                   _CircleButton(
@@ -169,18 +206,25 @@ class _PlayerStylePickerScreenState
                       ),
                     ),
                   ),
+                  // Every nowPlaying option, in a sheet over the preview.
                   _CircleButton(
-                    icon: Icons.check_rounded,
-                    label: l10n.save,
-                    onTap: _save,
+                    icon: Icons.more_vert_rounded,
+                    label: l10n.settings,
+                    onTap: () => showSettingsCategorySheet(
+                      context,
+                      categoryId: 'now_playing',
+                      title: l10n.nowPlaying,
+                      playerStyleOverride: _styles[_index].name,
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 32),
+            SizedBox(height: isLandscape ? 12 : 32),
             Expanded(
               child: PageView.builder(
-                controller: _pages,
+                key: ValueKey(isLandscape),
+                controller: pages,
                 itemCount: _styles.length,
                 onPageChanged: (i) {
                   AppHaptics.selection();
@@ -191,7 +235,9 @@ class _PlayerStylePickerScreenState
                   final isAlreadySet = i == _initialStyleIndex;
                   return Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: mq.size.width * _gapFraction / 2,
+                      horizontal:
+                          mq.size.width *
+                          (isLandscape ? 0.025 : _gapFraction / 2),
                     ),
                     child: Center(
                       child: AspectRatio(
@@ -201,7 +247,7 @@ class _PlayerStylePickerScreenState
                           onTap: () {
                             if (_index != i) {
                               AppHaptics.selection();
-                              _pages.animateToPage(
+                              pages.animateToPage(
                                 i,
                                 duration: const Duration(milliseconds: 280),
                                 curve: Curves.easeOutCubic,
@@ -229,9 +275,12 @@ class _PlayerStylePickerScreenState
                                     width: 2.0,
                                   ),
                                 ),
-                                child: _StylePreview(
-                                  style: _styles[i],
-                                  frame: frame,
+                                child: TickerMode(
+                                  enabled: isSelected,
+                                  child: _StylePreview(
+                                    style: _styles[i],
+                                    frame: frame,
+                                  ),
                                 ),
                               ),
                             ),
@@ -243,7 +292,7 @@ class _PlayerStylePickerScreenState
                 },
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: isLandscape ? 10 : 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -263,7 +312,24 @@ class _PlayerStylePickerScreenState
                   ),
               ],
             ),
-            const SizedBox(height: 40),
+            SizedBox(height: isLandscape ? 8 : 16),
+            FilledButton.icon(
+              onPressed: _save,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                minimumSize: const Size(140, 44),
+              ),
+              icon: const Icon(Icons.check_rounded, size: 20),
+              label: Text(
+                l10n.save,
+                style: AppFonts.jostStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            SizedBox(height: isLandscape ? 8 : 20),
           ],
         ),
       ),
@@ -320,6 +386,7 @@ class _StylePreview extends StatelessWidget {
             data: mq.copyWith(size: frame),
             child: ProviderScope(
               overrides: [
+                previewPlayerStyleProvider.overrideWithValue(style.name),
                 playerArtworkRectProvider.overrideWith(PlayerArtworkRect.new),
                 playerExpandProgressProvider.overrideWith((ref) {
                   final n = ValueNotifier<double>(1.0);

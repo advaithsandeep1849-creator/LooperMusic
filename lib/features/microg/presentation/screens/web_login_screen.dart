@@ -33,7 +33,9 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
   WebViewController? _web;
   final _paste = TextEditingController();
   String? _pasteError;
+  String? _webError;
   bool _done = false;
+  bool _checking = false;
 
   @override
   void initState() {
@@ -42,25 +44,62 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
   }
 
   Future<void> _startWeb() async {
-    // Start from a clean cookie store so Google asks which account to use.
-    await MicrogPlatform.clearWebCookies();
+    if (mounted && _webError != null) {
+      setState(() => _webError = null);
+    }
+    // Start from a clean cookie store so Google asks which account to use,
+    // without letting an older WebView stall the screen indefinitely.
+    try {
+      await MicrogPlatform.clearWebCookies().timeout(
+        const Duration(seconds: 2),
+      );
+    } catch (_) {}
     final web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(onPageFinished: _check));
+      ..setUserAgent(
+        'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 '
+        '(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      )
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: _check,
+          onPageFinished: _check,
+          onUrlChange: (change) {
+            final url = change.url;
+            if (url != null) _check(url);
+          },
+          onWebResourceError: (error) {
+            if (error.isForMainFrame == true && mounted && !_done) {
+              setState(() => _webError = error.description);
+            }
+          },
+        ),
+      );
     await web.loadRequest(Uri.parse(widget.startUrl ?? _loginUrl));
     if (mounted) setState(() => _web = web);
   }
 
   Future<void> _check(String url) async {
-    if (_done || Uri.tryParse(url)?.host != _targetHost) return;
-    final header = await MicrogPlatform.webCookies('https://$_targetHost');
-    final session = AuthSession.fromCookieHeader(
-      header ?? '',
-      microgAccount: widget.microgAccount,
-    );
-    if (session == null || _done || !mounted) return;
-    _done = true;
-    Navigator.of(context).pop(session);
+    if (_done || _checking) return;
+    final host = Uri.tryParse(url)?.host;
+    if (host != _targetHost &&
+        host != 'www.youtube.com' &&
+        host != 'm.youtube.com') {
+      return;
+    }
+    _checking = true;
+    try {
+      final header = await MicrogPlatform.webCookies('https://$_targetHost');
+      final session = AuthSession.fromCookieHeader(
+        header ?? '',
+        microgAccount: widget.microgAccount,
+      );
+      if (session == null || _done || !mounted) return;
+      _done = true;
+      Navigator.of(context).pop(session);
+    } finally {
+      _checking = false;
+    }
   }
 
   void _savePaste() {
@@ -98,7 +137,28 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
         foregroundColor: Colors.white,
       ),
       body: Platform.isAndroid
-          ? web == null
+          ? _webError != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _webError!,
+                            textAlign: TextAlign.center,
+                            style: AppFonts.jostStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _startWeb,
+                            child: Text(l10n.retry),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : web == null
                 ? const Center(child: CircularProgressIndicator())
                 : WebViewWidget(controller: web)
           : ListView(

@@ -110,12 +110,13 @@ class _SearchResultsBody extends ConsumerWidget {
     return [
       SliverToBoxAdapter(
         child: _SectionHeader(
+          label: l10n.searchMatchingEyebrow,
           title: title,
           actionLabel: items.length > _previewRows ? l10n.viewAll : null,
           onAction: () => onShowKind(kind),
         ),
       ),
-      _cardSliver(
+      searchCardSliver(
         SliverList.list(
           children: [for (final item in items.take(_previewRows)) row(item)],
         ),
@@ -128,7 +129,12 @@ class _SearchResultsBody extends ConsumerWidget {
     final moreSongs = songs.skip(1).take(_previewSongs).toList();
     return [
       if (songs.isNotEmpty) ...[
-        SliverToBoxAdapter(child: _SectionHeader(title: l10n.topResult)),
+        SliverToBoxAdapter(
+          child: _SectionHeader(
+            label: l10n.searchTopEyebrow,
+            title: l10n.searchResultTitle,
+          ),
+        ),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -143,12 +149,13 @@ class _SearchResultsBody extends ConsumerWidget {
       if (moreSongs.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: _SectionHeader(
+            label: l10n.searchMatchingEyebrow,
             title: l10n.songs,
             actionLabel: songs.length > _previewSongs + 1 ? l10n.viewAll : null,
             onAction: () => onShowKind(_SearchKind.songs),
           ),
         ),
-        _cardSliver(
+        searchCardSliver(
           SliverList.list(
             children: [for (final song in moreSongs) _song(l10n, song)],
           ),
@@ -157,6 +164,7 @@ class _SearchResultsBody extends ConsumerWidget {
       if (results.artists.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: _SectionHeader(
+            label: l10n.searchMatchingEyebrow,
             title: l10n.artists,
             actionLabel: results.artists.length > 4 ? l10n.viewAll : null,
             onAction: () => onShowKind(_SearchKind.artists),
@@ -186,6 +194,7 @@ class _SearchResultsBody extends ConsumerWidget {
       if (results.albums.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: _SectionHeader(
+            label: l10n.searchMatchingEyebrow,
             title: l10n.albums,
             actionLabel: results.albums.length > 3 ? l10n.viewAll : null,
             onAction: () => onShowKind(_SearchKind.albums),
@@ -239,7 +248,7 @@ class _SearchResultsBody extends ConsumerWidget {
           onAction: onSelectAll,
         ),
       ),
-    _cardSliver(
+    searchCardSliver(
       SliverList.builder(
         itemCount: results.songs.length,
         itemBuilder: (context, index) => _song(l10n, results.songs[index]),
@@ -255,7 +264,7 @@ class _SearchResultsBody extends ConsumerWidget {
       _SearchKind.songs => _allSongs(l10n),
       _SearchKind.artists => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.artists.length,
             itemBuilder: (context, index) =>
@@ -265,7 +274,7 @@ class _SearchResultsBody extends ConsumerWidget {
       ],
       _SearchKind.albums => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.albums.length,
             itemBuilder: (context, index) =>
@@ -275,7 +284,7 @@ class _SearchResultsBody extends ConsumerWidget {
       ],
       _SearchKind.playlists => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.playlists.length,
             itemBuilder: (context, index) =>
@@ -285,7 +294,7 @@ class _SearchResultsBody extends ConsumerWidget {
       ],
       _SearchKind.genres => [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        _cardSliver(
+        searchCardSliver(
           SliverList.builder(
             itemCount: results.genres.length,
             itemBuilder: (context, index) =>

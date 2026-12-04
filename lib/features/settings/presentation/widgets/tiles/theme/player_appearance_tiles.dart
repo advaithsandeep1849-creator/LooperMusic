@@ -12,7 +12,10 @@ class ProgressBarStyleTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.slidersHorizontal),
       title: Text(l10n.progressBarStyle, style: _tileTitleStyle()),
-      subtitle: Text(l10n.progressBarStyleDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.progressBarStyleDesc, style: _tileSubtitleStyle()),
+      ),
       trailing: const Icon(
         LucideIcons.chevronRight,
         color: Colors.white38,
@@ -70,7 +73,10 @@ class PlainTimestampsTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.clock),
       title: Text(l10n.plainTimestamps, style: _tileTitleStyle()),
-      subtitle: Text(l10n.useStaticTextTimestamps, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.useStaticTextTimestamps, style: _tileSubtitleStyle()),
+      ),
       value: settings.disableAnimatedDuration,
       onChanged: (value) {
         ref
@@ -91,7 +97,10 @@ class ShowQualityBadgeTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.info),
       title: Text(l10n.showQualityBadge, style: _tileTitleStyle()),
-      subtitle: Text(l10n.showQualityBadgeDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.showQualityBadgeDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.showQualityBadge,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateShowQualityBadge(value);
@@ -110,10 +119,39 @@ class KeepScreenAwakeTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.sun),
       title: Text(l10n.keepScreenAwake, style: _tileTitleStyle()),
-      subtitle: Text(l10n.keepScreenAwakeDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.keepScreenAwakeDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.keepScreenAwake ?? true,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateKeepScreenAwake(value);
+      },
+    );
+  }
+}
+
+class LikeCelebrationAnimationTile extends ConsumerWidget {
+  const LikeCelebrationAnimationTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(
+      settingsProvider.select((s) => s.likeCelebrationAnimation ?? true),
+    );
+    final l10n = AppLocalizations.of(context)!;
+    return SwitchListTile(
+      secondary: const Icon(LucideIcons.sparkles),
+      title: Text(l10n.likeCelebrationAnimation, style: _tileTitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.likeCelebrationAnimationDesc, style: _tileSubtitleStyle()),
+      ),
+      value: enabled,
+      onChanged: (value) {
+        ref
+            .read(settingsProvider.notifier)
+            .updateLikeCelebrationAnimation(value);
       },
     );
   }
@@ -129,7 +167,10 @@ class HighRefreshRateTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.gauge),
       title: Text(l10n.highRefreshRate, style: _tileTitleStyle()),
-      subtitle: Text(l10n.highRefreshRateDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.highRefreshRateDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.forceHighRefreshRate ?? true,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateForceHighRefreshRate(value);
@@ -149,7 +190,10 @@ class GroupArtistByAlbumTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.libraryBig),
       title: Text(l10n.groupByAlbum, style: _tileTitleStyle()),
-      subtitle: Text(l10n.groupByAlbumDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.groupByAlbumDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.artistGroupByAlbum,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateArtistGroupByAlbum(value);
@@ -169,9 +213,9 @@ class ShowAlbumNextToArtistTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.disc3),
       title: Text(l10n.showAlbumNextToArtist, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.showAlbumNextToArtistDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.showAlbumNextToArtistDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.showAlbumNextToArtist,
       onChanged: (value) {
@@ -193,9 +237,9 @@ class ShowAlbumInQuickPicksTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.sparkles),
       title: Text(l10n.showAlbumInQuickPicks, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.showAlbumInQuickPicksDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.showAlbumInQuickPicksDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.showAlbumInQuickPicks,
       onChanged: (value) {
@@ -215,7 +259,10 @@ class QualityBadgeStyleTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(LucideIcons.badgeCheck),
       title: Text(l10n.qualityBadgeStyle, style: _tileTitleStyle()),
-      subtitle: Text(l10n.qualityBadgeStyleDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.qualityBadgeStyleDesc, style: _tileSubtitleStyle()),
+      ),
       trailing: const Icon(
         LucideIcons.chevronRight,
         color: Colors.white38,
@@ -241,9 +288,9 @@ class SegmentedUtilityButtonsTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.columns4),
       title: Text(l10n.segmentedUtilityButtons, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.segmentedUtilityButtonsDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.segmentedUtilityButtonsDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.segmentedUtilityButtons,
       onChanged: (value) {
@@ -266,7 +313,10 @@ class PlayerLyricLineTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.micVocal),
       title: Text(l10n.playerLyricLine, style: _tileTitleStyle()),
-      subtitle: Text(l10n.playerLyricLineDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.playerLyricLineDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.playerLyricLine,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updatePlayerLyricLine(value);
@@ -287,10 +337,19 @@ class PlayerStyleTile extends ConsumerWidget {
         ? 'classic'
         : settings.playerStyle;
     final options = [
-      ('classic', l10n.playerStyleClassic),
+      ('vista', l10n.playerStyleVista),
+      ('immersive', l10n.playerStyleImmersive),
       ('arc', l10n.playerStyleArc),
-      ('linear', l10n.playerStyleLinear),
       ('card', l10n.playerStyleCard),
+      ('disc', l10n.playerStyleDisc),
+      ('asymmetric', l10n.playerStyleAsymmetric),
+      ('fullbleed', l10n.playerStyleFullbleed),
+      ('capsule', l10n.playerStyleCapsule),
+      ('m3wavy', l10n.playerStyleM3Wavy),
+      ('m3scallop', l10n.playerStyleM3Scallop),
+      ('m3clover', l10n.playerStyleM3Clover),
+      ('m3burst', l10n.playerStyleM3Burst),
+      ('classic', l10n.playerStyleClassic),
     ];
     final styleTile = _PlayerStylesCard(
       current: current,
@@ -305,79 +364,111 @@ class PlayerStyleTile extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         styleTile,
-        SwitchListTile(
-          secondary: const Icon(LucideIcons.moon),
-          title: Text(l10n.cardBlackBackground, style: _tileTitleStyle()),
-          subtitle: Text(
-            l10n.cardBlackBackgroundDesc,
-            style: _tileSubtitleStyle(),
-          ),
-          value: settings.cardBlackBackground,
-          onChanged: (value) {
-            AppHaptics.selection();
-            ref
-                .read(settingsProvider.notifier)
-                .updateCardBlackBackground(value);
-          },
-        ),
-        if (!settings.cardBlackBackground) ...[
-          SwitchListTile(
-            secondary: const Icon(LucideIcons.paintBucket),
-            title: Text(l10n.cardAccentBackground, style: _tileTitleStyle()),
-            subtitle: Text(
-              l10n.cardAccentBackgroundDesc,
-              style: _tileSubtitleStyle(),
-            ),
-            value: settings.cardAccentBackground,
-            onChanged: (value) {
-              AppHaptics.selection();
-              ref
-                  .read(settingsProvider.notifier)
-                  .updateCardAccentBackground(value);
-            },
-          ),
-          if (settings.cardAccentBackground) ...[
-            const EnablePlayerGradientTile(),
-            if (settings.enablePlayerGradient)
-              const AnimatePlayerGradientTile(),
-          ] else ...[
-            SwitchListTile(
-              secondary: const Icon(LucideIcons.sparkles),
-              title: Text(
-                l10n.playerStyleBlurBackground,
-                style: _tileTitleStyle(),
-              ),
-              subtitle: Text(
-                l10n.playerStyleBlurBackgroundDesc,
-                style: _tileSubtitleStyle(),
-              ),
-              value: settings.playerStyleBlur,
-              onChanged: (value) {
-                AppHaptics.selection();
-                ref
-                    .read(settingsProvider.notifier)
-                    .updatePlayerStyleBlur(value);
-              },
-            ),
-          ],
-        ],
-        // Separate toggle: accent color for lyrics line + progress bar.
-        SwitchListTile(
-          secondary: const Icon(LucideIcons.palette),
-          title: Text(l10n.cardAccentColors, style: _tileTitleStyle()),
-          subtitle: Text(
-            l10n.cardAccentColorsDesc,
-            style: _tileSubtitleStyle(),
-          ),
-          value: settings.cardAccentColors || settings.playerStyleAccent,
-          onChanged: (value) {
-            AppHaptics.selection();
-            ref.read(settingsProvider.notifier).updateCardAccentColors(value);
-          },
-        ),
+        ...buildPlayerStyleOptionTiles(context, ref, settings, current),
       ],
     );
   }
+}
+
+/// Style-specific background, accent, and control-icon toggles for non-classic
+/// player styles. Shared by [PlayerStyleTile] and the style picker's sheet.
+List<Widget> buildPlayerStyleOptionTiles(
+  BuildContext context,
+  WidgetRef ref,
+  AppSettings settings,
+  String playerStyle,
+) {
+  final current = playerStyle.isEmpty ? 'classic' : playerStyle;
+  if (current == 'classic') return const [];
+  final l10n = AppLocalizations.of(context)!;
+  // Studio: only its own background blur (the design's dark blur).
+  // Studio / Vista: the same backgrounds, but always white controls.
+  final studioLike =
+      current == 'studio' ||
+      current == 'vista' ||
+      current == 'immersive' ||
+      current == 'linear';
+  return [
+    SwitchListTile(
+      secondary: const Icon(LucideIcons.moon),
+      title: Text(l10n.cardBlackBackground, style: _tileTitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.cardBlackBackgroundDesc, style: _tileSubtitleStyle()),
+      ),
+      value: settings.cardBlackBackground,
+      onChanged: (value) {
+        AppHaptics.selection();
+        ref.read(settingsProvider.notifier).updateCardBlackBackground(value);
+      },
+    ),
+    if (!settings.cardBlackBackground) ...[
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.paintBucket),
+        title: Text(l10n.cardAccentBackground, style: _tileTitleStyle()),
+        subtitle: settingsDesc(
+          context,
+          Text(l10n.cardAccentBackgroundDesc, style: _tileSubtitleStyle()),
+        ),
+        value: settings.cardAccentBackground,
+        onChanged: (value) {
+          AppHaptics.selection();
+          ref.read(settingsProvider.notifier).updateCardAccentBackground(value);
+        },
+      ),
+      if (settings.cardAccentBackground) ...[
+        const EnablePlayerGradientTile(),
+        if (settings.enablePlayerGradient) const AnimatePlayerGradientTile(),
+      ] else ...[
+        SwitchListTile(
+          secondary: const Icon(LucideIcons.sparkles),
+          title: Text(l10n.playerStyleBlurBackground, style: _tileTitleStyle()),
+          subtitle: settingsDesc(
+            context,
+            Text(
+              l10n.playerStyleBlurBackgroundDesc,
+              style: _tileSubtitleStyle(),
+            ),
+          ),
+          value: settings.playerStyleBlur,
+          onChanged: (value) {
+            AppHaptics.selection();
+            ref.read(settingsProvider.notifier).updatePlayerStyleBlur(value);
+          },
+        ),
+      ],
+    ],
+    // Separate toggle: accent color for lyrics line + progress bar.
+    if (!studioLike)
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.palette),
+        title: Text(l10n.cardAccentColors, style: _tileTitleStyle()),
+        subtitle: settingsDesc(
+          context,
+          Text(l10n.cardAccentColorsDesc, style: _tileSubtitleStyle()),
+        ),
+        value: settings.cardAccentColors || settings.playerStyleAccent,
+        onChanged: (value) {
+          AppHaptics.selection();
+          ref.read(settingsProvider.notifier).updateCardAccentColors(value);
+        },
+      ),
+    // Only while an M3 style (m3wavy / m3scallop / m3clover / m3burst) is in use.
+    if (current.startsWith('m3'))
+      SwitchListTile(
+        secondary: const Icon(LucideIcons.circlePlay),
+        title: Text(l10n.m3StyledIcons, style: _tileTitleStyle()),
+        subtitle: settingsDesc(
+          context,
+          Text(l10n.m3StyledIconsDesc, style: _tileSubtitleStyle()),
+        ),
+        value: settings.m3StyledIcons,
+        onChanged: (value) {
+          AppHaptics.selection();
+          ref.read(settingsProvider.notifier).updateM3StyledIcons(value);
+        },
+      ),
+  ];
 }
 
 /// How that line changes to the next: cube, rolling, flip or blur.
@@ -437,9 +528,9 @@ class EnablePlayerGradientTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.sparkles),
       title: Text(l10n.enablePlayerGradient, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.enablePlayerGradientDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.enablePlayerGradientDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.enablePlayerGradient,
       onChanged: (value) {
@@ -459,9 +550,9 @@ class AnimatePlayerGradientTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.audioWaveform),
       title: Text(l10n.animatePlayerGradient, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.animatePlayerGradientDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.animatePlayerGradientDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.animatePlayerGradient,
       onChanged: (value) {
@@ -481,9 +572,9 @@ class KeepBackgroundGradientTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.layers),
       title: Text(l10n.keepBackgroundGradient, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.keepBackgroundGradientDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.keepBackgroundGradientDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.keepBackgroundGradient,
       onChanged: (value) {
@@ -503,9 +594,9 @@ class AnimateBackgroundGradientTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.waves),
       title: Text(l10n.animateBackgroundGradient, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.animateBackgroundGradientDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.animateBackgroundGradientDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.animateBackgroundGradient,
       onChanged: (value) {
@@ -602,20 +693,46 @@ class _PlayerStylesCard extends StatelessWidget {
           const SizedBox(height: 18),
           Container(height: 1, color: const Color(0x05FFFFFF)),
           const SizedBox(height: 20),
-          Row(
-            children: [
-              for (var i = 0; i < options.length; i++) ...[
-                if (i > 0) const SizedBox(width: 15.6),
-                Expanded(
-                  child: _StyleThumb(
-                    index: i,
-                    label: options[i].$2,
-                    selected: options[i].$1 == current,
-                    onTap: () => onSelect(options[i].$1),
+          SizedBox(
+            height: 132,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: options.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) {
+                final selected = options[i].$1 == current;
+                return SizedBox(
+                  width: 68,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _StyleThumb(
+                        index: i,
+                        label: options[i].$2,
+                        selected: selected,
+                        onTap: () => onSelect(options[i].$1),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        options[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.jostStyle(
+                          color: selected
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.48),
+                          fontSize: 11,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ],
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -764,10 +881,7 @@ class _StyleThumbPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round,
         );
         sided();
-      case 2: // Linear: round cover.
-        canvas.drawCircle(const Offset(33.5, 35), 29.25, p);
-        centred();
-      default: // Card: cover fading out downward.
+      case 2: // Linear: fading top cover + bottom bar.
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             const Rect.fromLTWH(5.25, 6, 57, 54),
@@ -781,6 +895,64 @@ class _StyleThumbPainter extends CustomPainter {
             ).createShader(const Rect.fromLTWH(5.25, 6, 57, 54)),
         );
         sided();
+      case 3: // Card: floating square card + mid seek.
+        r(6.5, 9, 54, 48, 3);
+        r(6.5, 60, 54, 3, 1.5);
+        sided();
+      case 4: // Disc: circular cover + lower arc.
+        canvas.drawCircle(const Offset(33.5, 31), 24, p);
+        canvas.drawArc(
+          const Rect.fromLTWH(5.5, 3, 56, 56),
+          0.4,
+          2.34,
+          false,
+          Paint()
+            ..color = _fill
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.2
+            ..strokeCap = StrokeCap.round,
+        );
+        sided();
+      case 5: // Asymmetric: left-bleed art + sculpted corner.
+        canvas.drawRRect(
+          RRect.fromRectAndCorners(
+            const Rect.fromLTWH(0, 0, 50, 56),
+            bottomRight: const Radius.circular(14),
+          ),
+          p,
+        );
+        r(6.5, 60, 54, 3, 1.5);
+        sided();
+      case 6: // FullBleed: edge-to-edge fading cover.
+        canvas.drawRect(
+          const Rect.fromLTWH(0, 0, 67.25, 62),
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x22D9D9D9), Color(0x00737373)],
+            ).createShader(const Rect.fromLTWH(0, 0, 67.25, 62)),
+        );
+        sided();
+      case 7: // Capsule: stadium-rounded cover + thick pill bar.
+        r(7.5, 8, 52, 48, 18);
+        r(6.5, 59, 54, 4.5, 2.25);
+        sided();
+      case 8 || 9 || 10 || 11: // M3 Expressive: organic art + bottom deck.
+        if (index == 8) {
+          r(8.5, 8, 50, 48, 12);
+        } else {
+          canvas.drawCircle(const Offset(33.6, 32), 24, p);
+        }
+        r(8, 63, 36, 6, 2);
+        r(8, 72, 24, 4, 2);
+        r(8, 81, 51, 4, 2);
+        r(25, 91, 17, 10, 4);
+        canvas.drawCircle(const Offset(14, 96), 4.5, p);
+        canvas.drawCircle(const Offset(53, 96), 4.5, p);
+      default:
+        r(5.53, 6, 57.12, 62);
+        centred();
     }
   }
 

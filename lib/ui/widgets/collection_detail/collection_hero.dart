@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
 import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
@@ -119,34 +120,40 @@ class CollectionHero extends ConsumerWidget {
             right: 20,
             bottom: 16,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: isArtist
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(left: 4),
+                  padding: EdgeInsets.only(left: isArtist ? 0 : 4),
                   child: Text(
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppFonts.jostStyle(
-                      fontSize: 36,
-                      height: 1.1,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      shadows: const [
-                        Shadow(color: Colors.black38, blurRadius: 12),
-                      ],
-                    ),
+                    textAlign: isArtist ? TextAlign.center : TextAlign.start,
+                    style: isArtist
+                        ? artistLogoStyle(title)
+                        : AppFonts.jostStyle(
+                            fontSize: 36,
+                            height: 1.1,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            shadows: const [
+                              Shadow(color: Colors.black38, blurRadius: 12),
+                            ],
+                          ),
                   ),
                 ),
                 const SizedBox(height: 8),
                 if (meta.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(left: 4),
+                    padding: EdgeInsets.only(left: isArtist ? 0 : 4),
                     child: Text(
                       meta,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      textAlign: isArtist ? TextAlign.center : TextAlign.start,
                       style: AppFonts.jostStyle(
                         fontSize: 14,
                         color: isArtist
@@ -167,6 +174,63 @@ class CollectionHero extends ConsumerWidget {
       ),
     );
   }
+}
+
+// Display faces an artist name can wear as its "logo". shortcut: real logo
+// fonts are unknown, so each artist gets a stable pick from this list (plus
+// a few hand-matched names); add names to _artistLogoFonts to pin more.
+const _logoFonts = [
+  'Instrument Serif',
+  'Bebas Neue',
+  'Abril Fatface',
+  'Righteous',
+  'Bungee',
+  'Pacifico',
+  'Anton',
+  'Lobster',
+  'Permanent Marker',
+  'Cinzel',
+  'Archivo Black',
+  'DM Serif Display',
+  'Yeseva One',
+  'Bodoni Moda',
+  'Unbounded',
+  'Shrikhand',
+  'Black Ops One',
+  'Alfa Slab One',
+  'Gloock',
+  'Caveat Brush',
+];
+
+const _artistLogoFonts = {
+  'miley cyrus': 'Instrument Serif',
+  'the weeknd': 'Cinzel',
+  'taylor swift': 'Bodoni Moda',
+  'drake': 'Anton',
+  'the beatles': 'Bungee',
+  'billie eilish': 'Permanent Marker',
+  'metallica': 'Black Ops One',
+  'ariana grande': 'Abril Fatface',
+};
+
+/// The artist's big hero name: a logo-like face picked per artist, the
+/// same one every time.
+TextStyle artistLogoStyle(String artist) {
+  final key = artist.trim().toLowerCase();
+  final font =
+      _artistLogoFonts[key] ??
+      _logoFonts[key.codeUnits.fold<int>(
+            0,
+            (h, c) => (h * 31 + c) & 0x7fffffff,
+          ) %
+          _logoFonts.length];
+  return GoogleFonts.getFont(
+    font,
+    fontSize: 56,
+    height: 1.05,
+    color: Colors.white,
+    shadows: const [Shadow(color: Colors.black38, blurRadius: 12)],
+  );
 }
 
 /// Floats over a [CollectionHero]: only the back button (and [action]) at
@@ -328,13 +392,19 @@ class HeaderBackdrop extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (progress <= 0) return child;
     final blur = ref.watch(settingsProvider.select((s) => s.sheetShouldBlur));
+    final blurSigma = ref.watch(
+      settingsProvider.select((s) => s.headerBlurSigma),
+    );
     final p = progress;
     // Faded through color and blur strength, not an Opacity: a
     // BackdropFilter under an Opacity costs an extra offscreen pass.
     final Widget fill = blur
         ? ClipRect(
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24 * p, sigmaY: 24 * p),
+              filter: ImageFilter.blur(
+                sigmaX: blurSigma * p,
+                sigmaY: blurSigma * p,
+              ),
               child: ColoredBox(
                 color: Theme.of(
                   context,

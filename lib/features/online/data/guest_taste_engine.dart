@@ -273,7 +273,7 @@ class GuestTasteEngine {
     // Level 1: fewer than 3 usable seeds
     // Level 2: seeds exist but total full plays < 20 (newly scanned library)
     // Level 3: total full plays >= 20
-    final localCount = songs.where((s) => !s.path.startsWith('yt:')).length;
+    final localCount = songs.where((s) => !s.isRemote).length;
     final onlineCount = onlineSeeds.length;
     final usableSeedsCount = filteredSeeds
         .where((s) => s.score > 0 || s.videoId != null)

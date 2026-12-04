@@ -52,12 +52,17 @@ class _Highlighted extends StatelessWidget {
 /// ("View All ->", "Clear", ...). [quiet] is a count line ("12 songs").
 class _SectionHeader extends StatelessWidget {
   final String title;
+
+  /// Grey line over [title] in the Home sections' two-line style
+  /// ("Matching / Songs").
+  final String? label;
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool quiet;
 
   const _SectionHeader({
     required this.title,
+    this.label,
     this.actionLabel,
     this.onAction,
     this.quiet = false,
@@ -75,9 +80,11 @@ class _SectionHeader extends StatelessWidget {
             onTap: onAction,
           );
     if (!quiet) {
-      return Padding(
-        padding: padding,
-        child: AnalyzeSectionHeader(title: title, trailing: action),
+      return HomeSectionHeader(
+        label: label,
+        title: title,
+        trailing: action,
+        padding: const EdgeInsets.fromLTRB(20, 28, 16, 14),
       );
     }
     return Padding(
@@ -104,18 +111,6 @@ class _SectionHeader extends StatelessWidget {
     );
   }
 }
-
-/// [sliver] on Analyze's flat 12px card, inset from the screen edges.
-Widget _cardSliver(Widget sliver) => SliverPadding(
-  padding: const EdgeInsets.symmetric(horizontal: 16),
-  sliver: DecoratedSliver(
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.055),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    sliver: SliverPadding(padding: const EdgeInsets.all(6), sliver: sliver),
-  ),
-);
 
 /// A square or round thumbnail: the artwork at [path], or [icon] on a tinted
 /// tile when there is none.
@@ -546,25 +541,28 @@ class _OnlineCardsSliverState extends ConsumerState<_OnlineCardsSliver> {
 
     return SliverMainAxisGroup(
       slivers: [
-        SliverList.builder(
-          itemCount: cards.length,
-          itemBuilder: (context, i) {
-            final c = cards[i];
-            return _ResultRow(
-              thumb: _Thumb(
-                url: c.thumbnail,
-                icon: isArtist ? LucideIcons.user : LucideIcons.disc3,
-                round: isArtist,
-              ),
-              title: c.title,
-              subtitle: c.subtitle ?? fallbackSubtitle,
-              query: widget.query,
-              onTap: () {
-                widget.onRemember();
-                openOnlineCollection(context, c);
-              },
-            );
-          },
+        const SliverToBoxAdapter(child: SizedBox(height: 10)),
+        searchCardSliver(
+          SliverList.builder(
+            itemCount: cards.length,
+            itemBuilder: (context, i) {
+              final c = cards[i];
+              return _ResultRow(
+                thumb: _Thumb(
+                  url: c.thumbnail,
+                  icon: isArtist ? LucideIcons.user : LucideIcons.disc3,
+                  round: isArtist,
+                ),
+                title: c.title,
+                subtitle: c.subtitle ?? fallbackSubtitle,
+                query: widget.query,
+                onTap: () {
+                  widget.onRemember();
+                  openOnlineCollection(context, c);
+                },
+              );
+            },
+          ),
         ),
         if (token != null)
           // A lazy list, so the footer builds (and loads) only when it

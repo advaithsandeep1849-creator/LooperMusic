@@ -4,14 +4,19 @@ part of 'playback_notifier.dart';
 extension _OnlineHooks on Playback {
   /// Resolve what mpv should open for [song]: its own path for local files.
   Future<PlayableSource> _sourceFor(Song song) async {
-    if (!song.isOnline) {
+    if (!song.isRemote) {
       _onlineStreamed = false;
       return PlayableSource(song.path);
     }
-    final src = await OnlinePlayback.sourceFor(
-      song,
-      allowNetwork: _internetAllowed,
-    );
+    final src = song.isSourced
+        ? await SourceResolver.instance.forSource(
+            song,
+            allowNetwork: _internetAllowed,
+          )
+        : await SourceResolver.instance.forYouTube(
+            song,
+            allowNetwork: _internetAllowed,
+          );
     _onlineStreamed = src.streamed;
     if (_onlineRecoveryPath != song.path) {
       _onlineRecoveryPath = song.path;
@@ -53,7 +58,7 @@ extension _OnlineHooks on Playback {
   /// expired URL or a refused identity mid-file). Re-resolve and continue
   /// from the same position, at most twice per song.
   bool _tryRecoverOnline(Song? song) {
-    if (song == null || !song.isOnline || !_onlineStreamed) return false;
+    if (song == null || !song.isRemote || !_onlineStreamed) return false;
     final pos = _pendingSeek ?? playbackState.position;
     final dur = song.duration != null
         ? Duration(milliseconds: song.duration!)
@@ -66,7 +71,12 @@ extension _OnlineHooks on Playback {
     LoggerHelper.write(
       'Online stream ended early at $pos (mpv: ${player.state.playback.position}, state: ${playbackState.position}, pending: $_pendingSeek) of $dur, recovering ${song.path}',
     );
-    StreamResolver.instance.invalidate(song.videoId!);
+    final activeCfg = SourceResolver.instance.activeConfigIdFor(song.path);
+    if (song.isSourced || (activeCfg != null && activeCfg != 'youtube')) {
+      SourceResolver.instance.markFailed(song.path, activeCfg);
+    } else if (song.videoId != null) {
+      StreamResolver.instance.invalidate(song.videoId!);
+    }
     unawaited(play(song, initialPosition: pos));
     return true;
   }

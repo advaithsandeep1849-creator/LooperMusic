@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
+import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart'
+    show SettingsStandaloneCard, kSettingsCard, settingsDesc;
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/android/player/equalizer/android_equalizer_screen.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
@@ -149,7 +153,10 @@ class FluidPlayerTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.move),
       title: Text(l10n.fluidPlayer, style: _tileTitleStyle()),
-      subtitle: Text(l10n.fluidPlayerDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.fluidPlayerDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.enableSlideGesture,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateEnableSlideGesture(value);
@@ -158,7 +165,9 @@ class FluidPlayerTile extends ConsumerWidget {
   }
 }
 
-class HapticFeedbackTile extends ConsumerWidget {
+/// Haptics on/off and strength in one card (Figma "Frame 908").
+class HapticFeedbackTile extends ConsumerWidget
+    implements SettingsStandaloneCard {
   const HapticFeedbackTile({super.key});
 
   @override
@@ -166,48 +175,112 @@ class HapticFeedbackTile extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
     final on = !settings.disableHaptics;
-    const Color accent = Colors.white;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SwitchListTile(
-          secondary: Icon(
-            on ? LucideIcons.vibrate : LucideIcons.vibrateOff,
-            color: Colors.white70,
+
+    Future<void> toggle() async {
+      await ref.read(settingsProvider.notifier).updateHapticsEnabled(!on);
+      // Plays only when switching on, as a sample of what's back.
+      AppHaptics.medium();
+    }
+
+    return Material(
+      color: kSettingsCard,
+      borderRadius: BorderRadius.circular(15),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            toggled: on,
+            label: l10n.hapticFeedback,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(15),
+              onTap: toggle,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 22, 18),
+                child: Row(
+                  children: [
+                    Icon(
+                      on ? LucideIcons.vibrate : LucideIcons.vibrateOff,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        l10n.hapticFeedback,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.settingsStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    _CardSwitch(on: on),
+                  ],
+                ),
+              ),
+            ),
           ),
-          title: Text(l10n.hapticFeedback, style: _tileTitleStyle()),
-          subtitle: Text(l10n.hapticFeedbackDesc, style: _tileSubtitleStyle()),
-          value: on,
-          onChanged: (value) async {
-            await ref
-                .read(settingsProvider.notifier)
-                .updateHapticsEnabled(value);
-            // Plays only when switching on, as a sample of what's back.
-            AppHaptics.medium();
-          },
-        ),
-        // Strength, only while haptics are on: a thin 3-step slider.
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: on
-              ? _HapticStrengthSlider(
-                  value: settings.hapticStrength.clamp(0, 2),
-                  accent: accent,
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
+          // Strength, only while haptics are on.
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: on
+                ? _HapticStrengthBar(value: settings.hapticStrength.clamp(0, 2))
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _HapticStrengthSlider extends ConsumerWidget {
-  const _HapticStrengthSlider({required this.value, required this.accent});
+/// 46x28 pill switch: white 50% track and a white knob when on.
+class _CardSwitch extends StatelessWidget {
+  const _CardSwitch({required this.on});
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    const duration = Duration(milliseconds: 200);
+    return AnimatedContainer(
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      width: 46,
+      height: 28,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: on ? 0.5 : 0.1),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: AnimatedAlign(
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+        child: AnimatedContainer(
+          duration: duration,
+          width: 18,
+          height: 18,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: on ? 1 : 0.5),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A thick bar filled to the strength (tap or drag to set it), with
+/// Low / Medium / High under it.
+class _HapticStrengthBar extends ConsumerWidget {
+  const _HapticStrengthBar({required this.value});
 
   final int value;
-  final Color accent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -217,62 +290,97 @@ class _HapticStrengthSlider extends ConsumerWidget {
       l10n.hapticStrengthMedium,
       l10n.hapticStrengthHigh,
     ];
-    // Indented to line up with the switch tile's title.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(72, 0, 24, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.hapticStrength,
-            style: _tileSubtitleStyle().copyWith(color: Colors.white70),
-          ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2,
-              activeTrackColor: accent,
-              inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
-              thumbColor: accent,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-              overlayColor: accent.withValues(alpha: 0.15),
-              tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 2),
-              activeTickMarkColor: Colors.white.withValues(alpha: 0.7),
-              inactiveTickMarkColor: Colors.white.withValues(alpha: 0.3),
-              showValueIndicator: ShowValueIndicator.never,
-            ),
-            child: Slider(
-              min: 0,
-              max: 2,
-              divisions: 2,
-              value: value.toDouble(),
-              onChanged: (v) async {
-                final int next = v.round();
-                if (next == value) return;
-                await ref
+
+    Future<void> set(double dx, double width) async {
+      final int next = (dx / width * 2).round().clamp(0, 2);
+      if (next == value) return;
+      await ref.read(settingsProvider.notifier).updateHapticStrength(next);
+      // A sample at the new strength.
+      AppHaptics.medium();
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          color: Colors.white.withValues(alpha: 0.02),
+        ),
+        Semantics(
+          slider: true,
+          label: l10n.hapticStrength,
+          value: labels[value],
+          increasedValue: value < 2 ? labels[value + 1] : null,
+          decreasedValue: value > 0 ? labels[value - 1] : null,
+          onIncrease: value < 2
+              ? () => ref
                     .read(settingsProvider.notifier)
-                    .updateHapticStrength(next);
-                // A sample at the new strength.
-                AppHaptics.medium();
+                    .updateHapticStrength(value + 1)
+              : null,
+          onDecrease: value > 0
+              ? () => ref
+                    .read(settingsProvider.notifier)
+                    .updateHapticStrength(value - 1)
+              : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 19, 18),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final double w = box.maxWidth;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (d) => set(d.localPosition.dx, w),
+                  onHorizontalDragUpdate: (d) => set(d.localPosition.dx, w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 23),
+                      Stack(
+                        children: [
+                          Container(
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(2.5),
+                            ),
+                          ),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            height: 5,
+                            // Low still shows a dot.
+                            width: math.max(5, w * value / 2),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(2.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (final label in labels)
+                            Text(
+                              label,
+                              style: AppFonts.settingsStyle(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                fontSize: 15,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
               },
             ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (int i = 0; i < 3; i++)
-                Text(
-                  labels[i],
-                  style: _tileSubtitleStyle().copyWith(
-                    fontSize: 11,
-                    color: i == value ? accent : Colors.white54,
-                    fontWeight: i == value ? FontWeight.w600 : null,
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -287,9 +395,9 @@ class StopServiceTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.power),
       title: Text(l10n.stopServiceOnAppDismissal, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.stopServiceOnAppDismissalDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.stopServiceOnAppDismissalDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.stopOnTaskRemoved,
       onChanged: (value) {
@@ -309,7 +417,10 @@ class InternetModeTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.globe),
       title: Text(l10n.internetMode, style: _tileTitleStyle()),
-      subtitle: Text(l10n.enableNetworkLyricsArt, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.enableNetworkLyricsArt, style: _tileSubtitleStyle()),
+      ),
       value: settings.enableInternet,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateEnableInternet(value);
@@ -328,9 +439,9 @@ class DownloadMissingArtworkTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.image),
       title: Text(l10n.downloadMissingArtwork, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.downloadMissingArtworkDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.downloadMissingArtworkDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.downloadArtwork,
       onChanged: (value) {

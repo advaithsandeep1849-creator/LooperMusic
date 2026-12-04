@@ -17,7 +17,10 @@ class FadePlayPauseStopTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.music),
       title: Text(l10n.fadePlayPauseStop, style: _tileTitleStyle()),
-      subtitle: Text(l10n.fadePlayPauseStopDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.fadePlayPauseStopDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.fadePlayPauseStop,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateFadePlayPauseStop(value);
@@ -62,7 +65,10 @@ class CrossfadeTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.gitCompare),
       title: Text(l10n.audioCrossfade, style: _tileTitleStyle()),
-      subtitle: Text(l10n.audioCrossfadeDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.audioCrossfadeDesc, style: _tileSubtitleStyle()),
+      ),
       value: crossmix.crossfadeEnabled,
       onChanged: (value) {
         ref.read(crossmixSettingsProvider.notifier).setCrossfadeEnabled(value);
@@ -105,7 +111,10 @@ class SmartTransitionsTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.sparkles),
       title: Text(l10n.smartTransitions, style: _tileTitleStyle()),
-      subtitle: Text(l10n.smartTransitionsDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.smartTransitionsDesc, style: _tileSubtitleStyle()),
+      ),
       value: crossmix.smartTransitions,
       onChanged: (value) {
         ref.read(crossmixSettingsProvider.notifier).setSmartTransitions(value);
@@ -125,7 +134,10 @@ class BeatMixingTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.disc),
       title: Text(l10n.beatMixing, style: _tileTitleStyle()),
-      subtitle: Text(l10n.beatMixingDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.beatMixingDesc, style: _tileSubtitleStyle()),
+      ),
       value: crossmix.beatMixing,
       onChanged: (value) {
         ref.read(crossmixSettingsProvider.notifier).setBeatMixing(value);
@@ -144,7 +156,10 @@ class ManageAudioFocusTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.phoneCall),
       title: Text(l10n.manageAudioFocusTitle, style: _tileTitleStyle()),
-      subtitle: Text(l10n.manageAudioFocusDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.manageAudioFocusDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.audioFocus,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateAudioFocus(value);
@@ -163,7 +178,10 @@ class ResumeAfterCallTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.phoneCall),
       title: Text(l10n.resumeAfterCallTitle, style: _tileTitleStyle()),
-      subtitle: Text(l10n.resumeAfterCallDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.resumeAfterCallDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.resumeAfterCall,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateResumeAfterCall(value);
@@ -186,7 +204,10 @@ class ResumeOnStartTile extends ConsumerWidget {
       child: SwitchListTile(
         secondary: const Icon(LucideIcons.power),
         title: Text(l10n.resumeOnStartTitle, style: _tileTitleStyle()),
-        subtitle: Text(l10n.resumeOnStartDesc, style: _tileSubtitleStyle()),
+        subtitle: settingsDesc(
+          context,
+          Text(l10n.resumeOnStartDesc, style: _tileSubtitleStyle()),
+        ),
         value: settings.resumeOnStart,
         onChanged: enabled
             ? (value) {
@@ -208,7 +229,10 @@ class PersistQueueTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.save),
       title: Text(l10n.persistQueueTitle, style: _tileTitleStyle()),
-      subtitle: Text(l10n.persistQueueDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.persistQueueDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.persistQueue,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updatePersistQueue(value);
@@ -229,7 +253,10 @@ class SearchPlaysOnlySongTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.search),
       title: Text(l10n.searchPlaysOnlySongTitle, style: _tileTitleStyle()),
-      subtitle: Text(l10n.searchPlaysOnlySongDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.searchPlaysOnlySongDesc, style: _tileSubtitleStyle()),
+      ),
       value: value,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateSearchPlaysOnlySong(value);
@@ -248,7 +275,10 @@ class KeepSongProgressTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.history),
       title: Text(l10n.keepSongProgressTitle, style: _tileTitleStyle()),
-      subtitle: Text(l10n.keepSongProgressDesc, style: _tileSubtitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.keepSongProgressDesc, style: _tileSubtitleStyle()),
+      ),
       value: settings.keepSongProgress,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateKeepSongProgress(value);
@@ -270,11 +300,14 @@ class ShuffleTile extends ConsumerWidget {
         SwitchListTile(
           secondary: const Icon(LucideIcons.shuffle),
           title: Text(l10n.shuffleTitle, style: _tileTitleStyle()),
-          subtitle: Text(
-            settings.shuffle
-                ? l10n.shuffleEnabledDesc
-                : l10n.shuffleDisabledDesc,
-            style: _tileSubtitleStyle(),
+          subtitle: settingsDesc(
+            context,
+            Text(
+              settings.shuffle
+                  ? l10n.shuffleEnabledDesc
+                  : l10n.shuffleDisabledDesc,
+              style: _tileSubtitleStyle(),
+            ),
           ),
           value: settings.shuffle,
           onChanged: (value) {
@@ -307,9 +340,9 @@ class ResumeOnBluetoothConnectTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(LucideIcons.bluetooth),
       title: Text(l10n.resumeOnBluetoothConnectTitle, style: _tileTitleStyle()),
-      subtitle: Text(
-        l10n.resumeOnBluetoothConnectDesc,
-        style: _tileSubtitleStyle(),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.resumeOnBluetoothConnectDesc, style: _tileSubtitleStyle()),
       ),
       value: settings.resumeOnBluetoothConnect,
       onChanged: (value) {

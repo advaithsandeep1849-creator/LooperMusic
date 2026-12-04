@@ -207,15 +207,26 @@ class LyricsService {
     required int durationSeconds,
     String provider = 'LRCLIB',
     String? videoId,
+    String? isrc,
   }) async {
     LoggerHelper.write(
       'LyricsService: Fetching lyrics using provider: $provider for $artistName - $trackName',
     );
 
+    if (provider.toUpperCase() == 'LRC.RED') {
+      final lrc = await LrcRedClient.fetch(
+        title: trackName,
+        artist: artistName,
+        album: albumName,
+        durationSeconds: durationSeconds,
+        isrc: isrc,
+      );
+      return lrc == null ? null : LyricsResponse(syncedLyrics: lrc);
+    }
+
     // The API clients share one shape and hand back LRC (with Looper's
     // word-timing lines when the source has word timing).
     final client = switch (provider.toUpperCase()) {
-      'LRC.RED' => LrcRedClient.fetch,
       'LYRICSPLUS' => LyricsPlusClient.fetch,
       'AMLL' => AmllClient.fetch,
       'NETEASE' => NetEaseClient.fetch,

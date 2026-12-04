@@ -70,12 +70,24 @@ class Lyrics extends _$Lyrics {
   @override
   LyricsState build() => LyricsState();
 
-  void fetchForSong(Song song, {bool force = false}) {
-    _fetchLyrics(song, force: force);
+  void fetchForSong(
+    Song song, {
+    bool force = false,
+    bool includeInstrumental = false,
+  }) {
+    _fetchLyrics(
+      song,
+      force: force,
+      includeInstrumental: includeInstrumental,
+    );
   }
 
-  Future<void> _fetchLyrics(Song song, {bool force = false}) async {
-    if (song.isOnline && song.id == Isar.autoIncrement) {
+  Future<void> _fetchLyrics(
+    Song song, {
+    bool force = false,
+    bool includeInstrumental = false,
+  }) async {
+    if (song.isRemote && song.id == Isar.autoIncrement) {
       await OnlinePlayback.persist([song]);
     }
     if (!force && _isCurrent(song) && state.rawLrc != null) return;
@@ -89,7 +101,10 @@ class Lyrics extends _$Lyrics {
       source: null,
     );
 
-    final lrc = await LyricsFetcher.fetchLyrics(song);
+    final lrc = await LyricsFetcher.fetchLyrics(
+      song,
+      includeInstrumental: includeInstrumental,
+    );
 
     if (_isCurrent(song)) {
       _applyLrcToState(song, lrc);

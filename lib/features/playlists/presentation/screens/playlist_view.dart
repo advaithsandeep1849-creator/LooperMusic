@@ -126,7 +126,7 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
     final hasActiveSong = ref.watch(
       playbackProvider.select((s) => s.currentSong != null),
     );
-    final accent = ref.watch(settingsProvider).accent;
+    final accent = ref.watch(settingsProvider.select((s) => s.accent));
 
     final showOnline = onlinePlaylists.isNotEmpty;
     final totalCount =
@@ -176,7 +176,6 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: _PlaylistActions(
-                      accent: accent,
                       onCreate: () => _showCreateDialog(context, ref),
                     ),
                   ),
@@ -189,7 +188,6 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                   child: _PlaylistActions(
-                    accent: accent,
                     onCreate: () => _showCreateDialog(context, ref),
                   ),
                 ),
@@ -463,10 +461,9 @@ class _OnlinePlaylistCard extends StatelessWidget {
 
 /// New playlist and Import, side by side at the top of Playlists.
 class _PlaylistActions extends StatelessWidget {
-  final Color accent;
   final VoidCallback onCreate;
 
-  const _PlaylistActions({required this.accent, required this.onCreate});
+  const _PlaylistActions({required this.onCreate});
 
   @override
   Widget build(BuildContext context) {
@@ -475,11 +472,13 @@ class _PlaylistActions extends StatelessWidget {
       required IconData icon,
       required String label,
       required VoidCallback onTap,
-      required bool primary,
     }) => Expanded(
       child: Material(
-        color: primary ? accent : Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white.withValues(alpha: 0.06),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
@@ -487,14 +486,14 @@ class _PlaylistActions extends StatelessWidget {
             onTap();
           },
           child: SizedBox(
-            height: 52,
+            height: 44,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   icon,
-                  size: 18,
-                  color: primary ? _onAccent(accent) : Colors.white,
+                  size: 16,
+                  color: Colors.white.withValues(alpha: 0.9),
                 ),
                 const SizedBox(width: 8),
                 Flexible(
@@ -503,9 +502,9 @@ class _PlaylistActions extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.jostStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: primary ? _onAccent(accent) : Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.92),
                     ),
                   ),
                 ),
@@ -522,19 +521,14 @@ class _PlaylistActions extends StatelessWidget {
           icon: LucideIcons.plus,
           label: l10n.newPlaylist,
           onTap: onCreate,
-          primary: true,
         ),
         const SizedBox(width: 10),
         button(
           icon: LucideIcons.fileInput,
           label: l10n.importLabel,
           onTap: () => ImportExportService.importM3uPlaylists(context),
-          primary: false,
         ),
       ],
     );
   }
-
-  static Color _onAccent(Color accent) =>
-      accent.computeLuminance() > 0.5 ? Colors.black : Colors.white;
 }

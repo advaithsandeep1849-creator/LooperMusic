@@ -13,6 +13,7 @@ import 'package:looper_player/features/artwork/data/animated_artwork_service.dar
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
+import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/ui/android/shell/smooth_blur.dart';
 import 'package:looper_player/ui/widgets/player/player_background_switcher.dart';
 
@@ -47,11 +48,19 @@ class BlurredBackgroundArt extends ConsumerWidget {
   final double artZoom;
   final Alignment artAlignment;
 
+  /// Part of the art to blur, in 0..1 fractions of the image, stretched over
+  /// the box (null = the whole art, cover-fitted).
+  final Rect? artCrop;
+
   /// Shows the theme gradient until the image is ready (else nothing).
   final bool placeholder;
 
   /// Fades to each new image instead of cutting (the now playing screen).
   final bool crossfade;
+
+  /// Figma image adjustments baked into the art before the blur. Only
+  /// screen-sized bakes ([resolution] set) apply them.
+  final ArtAdjust? adjust;
   const BlurredBackgroundArt({
     required this.song,
     this.zoom = 1.0,
@@ -62,14 +71,19 @@ class BlurredBackgroundArt extends ConsumerWidget {
     this.resolution,
     this.artZoom = 1.0,
     this.artAlignment = Alignment.center,
+    this.artCrop,
     this.placeholder = true,
     this.crossfade = false,
+    this.adjust,
     super.key,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final path = song.artPath;
+    final effectiveSigma = sigma == _kSigma
+        ? ref.watch(settingsProvider.select((s) => s.playerBlurSigma))
+        : sigma;
     final Widget staticArt = (path != null && path.isNotEmpty)
         ? RepaintBoundary(
             child: LayoutBuilder(
@@ -83,12 +97,14 @@ class BlurredBackgroundArt extends ConsumerWidget {
                   path: path,
                   size: constraints.biggest,
                   style: (
-                    sigma,
+                    effectiveSigma,
                     saturation,
                     tileMode,
                     resolution,
                     artZoom,
                     artAlignment,
+                    artCrop,
+                    adjust,
                   ),
                   placeholder: placeholder,
                   crossfade: crossfade,
@@ -128,6 +144,8 @@ typedef _BlurStyle = (
   double? resolution,
   double artZoom,
   Alignment artAlignment,
+  Rect? artCrop,
+  ArtAdjust? adjust,
 );
 
 class _BlurredArtImage extends StatefulWidget {
@@ -295,8 +313,16 @@ final LinkedHashMap<String, Future<ui.Image?>> _cache = LinkedHashMap();
 
 /// Small LRU so the main screen, music bar and player share one render.
 Future<ui.Image?> _blurredArt(String path, Size size, _BlurStyle style) {
-  final (sigma, saturation, tileMode, resolution, artZoom, artAlignment) =
-      style;
+  final (
+    sigma,
+    saturation,
+    tileMode,
+    resolution,
+    artZoom,
+    artAlignment,
+    artCrop,
+    adjust,
+  ) = style;
   final double k = resolution ?? _kLongSide / math.max(size.width, size.height);
   final int w = math.max(1, (size.width * k).round());
   final int h = math.max(1, (size.height * k).round());
@@ -320,6 +346,8 @@ Future<ui.Image?> _blurredArt(String path, Size size, _BlurStyle style) {
     tileMode,
     artZoom,
     artAlignment,
+    artCrop,
+    adjust,
     keepAspect: resolution != null,
   );
   render.then((image) {
@@ -343,9 +371,46 @@ Future<Uint8List> _smoothBlurOffThread(
   double sigma,
   int outWidth,
   int outHeight,
-) => Isolate.run(
-  () => smoothBlur(rgba, width, height, sigma, outWidth, outHeight),
-);
+  ArtAdjust? adjust,
+) => Isolate.run(() {
+  if (adjust != null) adjustPixels(rgba, adjust);
+  return smoothBlur(rgba, width, height, sigma, outWidth, outHeight);
+});
+
+/// Figma's image adjustments, each -1..1 (0 = unchanged).
+typedef ArtAdjust = ({
+  double exposure,
+  double contrast,
+  double saturation,
+  double highlights,
+  double shadows,
+});
+
+/// Applies [a] to opaque RGBA pixels in place, before the blur, the order
+/// Figma uses (fill adjustments, then layer blur).
+// shortcut: Figma doesn't publish its curves; these are Lightroom-style
+// approximations, so tune the strengths here if the result looks off.
+@visibleForTesting
+void adjustPixels(Uint8List p, ArtAdjust a) {
+  final double ex = math.pow(2, a.exposure).toDouble();
+  final double con = 1 + 0.5 * a.contrast;
+  final double sat = 1 + a.saturation;
+  for (var i = 0; i + 2 < p.length; i += 4) {
+    var r = p[i] / 255 * ex, g = p[i + 1] / 255 * ex, b = p[i + 2] / 255 * ex;
+    final double l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    // Highlights act above mid grey, shadows below it.
+    final double hw = ((l - 0.5) * 2).clamp(0.0, 1.0);
+    final double sw = (1 - l * 2).clamp(0.0, 1.0);
+    final double tone = 1 + 0.5 * (a.highlights * hw + a.shadows * sw);
+    r = (r * tone - 0.5) * con + 0.5;
+    g = (g * tone - 0.5) * con + 0.5;
+    b = (b * tone - 0.5) * con + 0.5;
+    final double l2 = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    p[i] = ((l2 + (r - l2) * sat) * 255).round().clamp(0, 255);
+    p[i + 1] = ((l2 + (g - l2) * sat) * 255).round().clamp(0, 255);
+    p[i + 2] = ((l2 + (b - l2) * sat) * 255).round().clamp(0, 255);
+  }
+}
 
 // Saturation matrix: 0 = grey, 1 = unchanged.
 List<double> _saturationMatrix(double v) {
@@ -373,7 +438,9 @@ Future<ui.Image?> _render(
   double saturation,
   TileMode tileMode,
   double artZoom,
-  Alignment artAlignment, {
+  Alignment artAlignment,
+  Rect? artCrop,
+  ArtAdjust? adjust, {
   required bool keepAspect,
 }) async {
   try {
@@ -420,13 +487,28 @@ Future<ui.Image?> _render(
         ..scale(artZoom)
         ..translate(-o.dx, -o.dy);
     }
-    paintImage(
-      canvas: canvas,
-      rect: rect,
-      image: src,
-      fit: BoxFit.cover,
-      filterQuality: FilterQuality.low,
-    );
+    if (artCrop != null) {
+      final double iw = src.width.toDouble(), ih = src.height.toDouble();
+      canvas.drawImageRect(
+        src,
+        Rect.fromLTRB(
+          artCrop.left * iw,
+          artCrop.top * ih,
+          artCrop.right * iw,
+          artCrop.bottom * ih,
+        ),
+        rect,
+        Paint()..filterQuality = FilterQuality.low,
+      );
+    } else {
+      paintImage(
+        canvas: canvas,
+        rect: rect,
+        image: src,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.low,
+      );
+    }
     canvas.restore();
     final picture = recorder.endRecording();
     final ui.Image drawn = keepAspect
@@ -445,6 +527,7 @@ Future<ui.Image?> _render(
       sigma * smallW / w,
       w,
       h,
+      adjust,
     );
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(

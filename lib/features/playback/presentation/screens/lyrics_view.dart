@@ -15,6 +15,7 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/services/screen_awake.dart';
+import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
 
 import '../widgets/lyrics/advanced_lyric_renderer.dart';
 import '../widgets/lyrics/lyrics_scale.dart';
@@ -40,7 +41,8 @@ enum LyricsSyncMode {
 }
 
 class LyricsView extends ConsumerStatefulWidget {
-  const LyricsView({super.key});
+  final LyricsScreenStyle? previewStyle;
+  const LyricsView({super.key, this.previewStyle});
 
   @override
   ConsumerState<LyricsView> createState() => _LyricsViewState();
@@ -129,6 +131,7 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
                         onFontScaleChanged: onFontScaleChanged,
                         horizontalPadding: horizontalPadding,
                         bottomPadding: bottomPadding,
+                        previewStyle: widget.previewStyle,
                       ),
               ),
             ),

@@ -33,7 +33,8 @@ class AppLinks {
 
   // About > Socials. Empty until the channels exist; empty links do nothing.
   static const String socialDiscord = 'https://discord.gg/9nFHhg94wn';
-  static const String socialGithub = 'https://github.com/devvlooper/LooperMusic';
+  static const String socialGithub =
+      'https://github.com/devvlooper/LooperMusic';
   static const String socialTelegram = 'https://t.me/looperPlayer';
 
   // Support & Donation

@@ -339,8 +339,8 @@ class AnalyzeSnapshot {
     final streak = _computeStreak(events, now: now);
 
     final localSongsTotal =
-        totalLocalSongs ?? songs.where((s) => !s.isOnline).length;
-    final uniqueLocalPlayed = playedSongs.where((s) => !s.isOnline).length;
+        totalLocalSongs ?? songs.where((s) => !s.isRemote).length;
+    final uniqueLocalPlayed = playedSongs.where((s) => !s.isRemote).length;
 
     return AnalyzeSnapshot(
       totalPlays: totalPlays,

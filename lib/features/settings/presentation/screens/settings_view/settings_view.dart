@@ -163,97 +163,109 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
       ],
     ];
 
-    return PopScope(
-      canPop: true,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) {
-          if (ref.read(appNavigationProvider).activeItem == NavItem.settings) {
-            ref.read(appNavigationProvider.notifier).goBack();
+    return SettingsDescriptions(
+      child: PopScope(
+        canPop: true,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) {
+            if (ref.read(appNavigationProvider).activeItem ==
+                NavItem.settings) {
+              ref.read(appNavigationProvider.notifier).goBack();
+            }
           }
-        }
-      },
-      // Not Colors.transparent on either widget below - this subtree is
-      // reached via a non-opaque PageRoute (_createPremiumRoute) meant to
-      // let the black root screen underneath show through, but that
-      // compositing isn't reliable on every device/renderer combo (seen as
-      // a white/native-window-background flash on some devices). Painting
-      // an explicit opaque background here removes the dependency on that
-      // compositing entirely.
-      child: Theme(
-        data: settingsTheme(Theme.of(context)),
-        child: Material(
-          color: colorScheme.surface,
-          child: Scaffold(
-            backgroundColor: colorScheme.surface,
-            body: SafeArea(
-              // In landscape the list is capped to a readable width and
-              // centered instead of stretching every tile edge-to-edge.
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: Responsive.isLandscape(MediaQuery.sizeOf(context))
-                        ? 640
-                        : double.infinity,
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
-                        child: SettingsHeader(
-                          title: l10n.settings,
-                          centerTitle: true,
-                          onBack: _back,
+        },
+        // Not Colors.transparent on either widget below - this subtree is
+        // reached via a non-opaque PageRoute (_createPremiumRoute) meant to
+        // let the black root screen underneath show through, but that
+        // compositing isn't reliable on every device/renderer combo (seen as
+        // a white/native-window-background flash on some devices). Painting
+        // an explicit opaque background here removes the dependency on that
+        // compositing entirely.
+        child: Theme(
+          data: settingsTheme(Theme.of(context)),
+          child: Material(
+            color: colorScheme.surface,
+            child: Scaffold(
+              backgroundColor: colorScheme.surface,
+              body: SafeArea(
+                // In landscape the list is capped to a readable width and
+                // centered instead of stretching every tile edge-to-edge.
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth:
+                          Responsive.isLandscape(MediaQuery.sizeOf(context))
+                          ? 640
+                          : double.infinity,
+                    ),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
+                          child: SettingsHeader(
+                            title: l10n.settings,
+                            centerTitle: true,
+                            onBack: _back,
+                            trailing: const SettingsInfoButton(),
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 22),
-                        child: _SearchField(
-                          controller: _searchController,
-                          focusNode: _searchFocus,
-                          hint: l10n.settingsSearchShort,
-                          onChanged: () => setState(() {}),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 22),
+                          child: _SearchField(
+                            controller: _searchController,
+                            focusNode: _searchFocus,
+                            hint: l10n.settingsSearchShort,
+                            onChanged: () => setState(() {}),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 15),
-                      Expanded(
-                        child: _isSearching
-                            ? _buildSearchResults(context, ref, settings, l10n)
-                            : ListView(
-                                padding: const EdgeInsets.fromLTRB(
-                                  22,
-                                  0,
-                                  22,
-                                  140,
-                                ),
-                                physics: const LooperScrollPhysics(),
-                                children: [
-                                  for (final group in groups)
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: 11,
-                                      ),
-                                      child: SettingsGroupCard(
-                                        children: [
-                                          for (final e in group)
-                                            SettingsNavRow(
-                                              icon: e.icon,
-                                              title: e.title,
-                                              subtitle: e.subtitle,
-                                              onTap: () => _openCategory(
-                                                context,
-                                                e.id,
-                                                e.title,
-                                                colorScheme,
-                                                useBlur,
+                        const SizedBox(height: 15),
+                        Expanded(
+                          child: _isSearching
+                              ? SettingsDescriptions.always(
+                                  child: _buildSearchResults(
+                                    context,
+                                    ref,
+                                    settings,
+                                    l10n,
+                                  ),
+                                )
+                              : ListView(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    22,
+                                    0,
+                                    22,
+                                    140,
+                                  ),
+                                  physics: const LooperScrollPhysics(),
+                                  children: [
+                                    for (final group in groups)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 11,
+                                        ),
+                                        child: SettingsGroupCard(
+                                          children: [
+                                            for (final e in group)
+                                              SettingsNavRow(
+                                                icon: e.icon,
+                                                title: e.title,
+                                                subtitle: e.subtitle,
+                                                onTap: () => _openCategory(
+                                                  context,
+                                                  e.id,
+                                                  e.title,
+                                                  colorScheme,
+                                                  useBlur,
+                                                ),
                                               ),
-                                            ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                ],
-                              ),
-                      ),
-                    ],
+                                  ],
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -363,6 +363,9 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
           .filter()
           .not()
           .pathStartsWith('yt:')
+          .and()
+          .not()
+          .pathStartsWith('src:')
           .genreProperty()
           .findAll();
       // One tag often holds several genres: "Pop; Dance" or "Rock/Indie".
@@ -427,6 +430,9 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
             .filter()
             .not()
             .pathStartsWith('yt:')
+            .and()
+            .not()
+            .pathStartsWith('src:')
             .artistProperty()
             .findAll(),
         8,

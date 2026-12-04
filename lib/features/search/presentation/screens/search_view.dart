@@ -1,6 +1,7 @@
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
+import 'package:looper_player/features/sources/presentation/source_search_sliver.dart';
 import 'package:looper_player/features/library/data/services/artist_catalog.dart';
 import 'package:looper_player/core/providers/collection_navigation.dart';
 import 'dart:io';
@@ -136,8 +137,8 @@ Stream<SearchResults> searchResults(Ref ref) {
             ? List<Song>.from(songs)
             : songs.where((s) => !s.path.startsWith('yt:')).toList();
         sortedSongs.sort((a, b) {
-          final isOnlineA = a.path.startsWith('yt:');
-          final isOnlineB = b.path.startsWith('yt:');
+          final isOnlineA = a.isRemote;
+          final isOnlineB = b.isRemote;
           if (isOnlineA != isOnlineB) {
             return isOnlineA ? 1 : -1; // Local songs first, then online songs
           }
@@ -257,6 +258,7 @@ class SearchView extends ConsumerWidget {
     if (results.isEmpty && ref.watch(onlineActiveProvider)) {
       return CustomScrollView(
         slivers: [
+          SourceSearchSliver(query: ref.read(searchQueryProvider)),
           OnlineSearchSliver(
             query: ref.read(searchQueryProvider),
             hideIds: {for (final s in results.songs) s.path},
@@ -383,6 +385,7 @@ class SearchView extends ConsumerWidget {
               );
             }, childCount: songListToRender.length),
           ),
+        SourceSearchSliver(query: ref.read(searchQueryProvider)),
         OnlineSearchSliver(
           query: ref.read(searchQueryProvider),
           hideIds: {for (final s in results.songs) s.path},

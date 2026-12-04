@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/ui/widgets/common/selected_avatar.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/ui/android/shell/bar_styles.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/motion/pause_when_offscreen.dart';
 import 'package:looper_player/core/utils/motion.dart';
@@ -649,7 +650,7 @@ const ValueListenable<double> _noStretch = AlwaysStoppedAnimation(0);
 
 /// Home's logo and profile buttons, pinned at the top over a blur
 /// that fades out downwards (and the soft shade that keeps them readable).
-class HomeTopBar extends StatelessWidget {
+class HomeTopBar extends ConsumerWidget {
   const HomeTopBar({
     super.key,
     required this.onProfile,
@@ -659,11 +660,11 @@ class HomeTopBar extends StatelessWidget {
 
   final VoidCallback onProfile;
 
-  /// How far the page is scrolled: over the first [_tuckDistance] px the
+  /// How far the page is scrolled: over the first [tuckDistance] px the
   /// buttons move up [_tuckShift] px and the blur fades in (none at the top), drawn towards the
   /// status bar, so the page blurs more the closer it gets to the top edge.
   final ValueListenable<double>? scrolled;
-  static const _tuckDistance = 120.0;
+  static const tuckDistance = 120.0;
   static const _tuckShift = 20.0;
 
   /// False (blur off for sheets and headers): a deeper black fade instead,
@@ -671,16 +672,18 @@ class HomeTopBar extends StatelessWidget {
   final bool blur;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final top = MediaQuery.paddingOf(context).top;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final baseSigma = ref.watch(
+      settingsProvider.select((s) => s.statusBarBlurSigma),
+    );
     final row = _HeaderRow(onProfile: onProfile);
     return ValueListenableBuilder<double>(
       valueListenable: scrolled ?? _noStretch,
       child: row,
       builder: (context, offset, row) {
         final t = Curves.easeOut.transform(
-          (offset / _tuckDistance).clamp(0.0, 1.0),
+          (offset / tuckDistance).clamp(0.0, 1.0),
         );
         final rowTop = top + 16 - _tuckShift * t;
         // Scrolled: the blur ends just under the buttons, strongest at the
@@ -695,23 +698,17 @@ class HomeTopBar extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // Thin bands, each blurring a little more than the one
-                    // below: the page blurs more the closer it gets to the
-                    // status bar, with no visible steps.
-                    // None at the very top, over the hero: it fades in as
-                    // the page scrolls under the bar.
+                    // Single BackdropFilter pass with quantized sigma so scrolling
+                    // doesn't resize the blur kernel on every pixel; the
+                    // gradient scrim below handles the smooth visual fade.
                     if (blur && t > 0)
-                      BackdropGroup(
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < _bands; i++)
-                              _blurBand(
-                                i,
-                                _bandEdge(i + 1, height, dpr) -
-                                    _bandEdge(i, height, dpr),
-                                t,
-                              ),
-                          ],
+                      ClipRect(
+                        child: BackdropFilter(
+                          filter: ui.ImageFilter.blur(
+                            sigmaX: baseSigma * ((t * 4).ceil() / 4),
+                            sigmaY: baseSigma * ((t * 4).ceil() / 4),
+                          ),
+                          child: const SizedBox.expand(),
                         ),
                       ),
                     DecoratedBox(
@@ -772,37 +769,9 @@ class HomeTopBar extends StatelessWidget {
     );
   }
 
-  // A backdrop blur can't be faded with a ShaderMask on the device
-  // renderer (it blurs the mask's own empty layer), so the fade is made of
-  // bands. Many thin ones keep each step in strength too small to see; as
-  // a group they share one read of the page behind.
-  static const _bands = 16;
-  // The Frosted Music Bar's frost (PremiumMusicBarState.frostBarColor and
-  // frostBlurSigma): an even, light blur instead of a heavy graded one.
+  // The Frosted Music Bar's frost (PremiumMusicBarState.frostBarColor):
+  // an even, light tint over the single BackdropFilter pass.
   static const _frostTint = Color(0x0DFFFFFF);
-  static const _frostSigma = 3.0;
-
-  /// Where band [i] starts, on a whole device pixel: soft clip edges at
-  /// fractional positions would show as faint lines between bands.
-  static double _bandEdge(int i, double height, double dpr) =>
-      (height * dpr * i / _bands).roundToDouble() / dpr;
-
-  static Widget _blurBand(int i, double bandHeight, double t) {
-    // Even frost over the top 70%, then easing to none at the bottom edge so
-    // the blur has no hard line; all of it scales in with the scroll.
-    final f = (((_bands - i) / _bands) / 0.3).clamp(0.0, 1.0);
-    final sigma = _frostSigma * t * f;
-    return SizedBox(
-      height: bandHeight,
-      width: double.infinity,
-      child: ClipRect(
-        child: BackdropFilter.grouped(
-          filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    );
-  }
 }
 
 class _HeaderRow extends ConsumerWidget {
@@ -839,7 +808,12 @@ class _HeaderRow extends ConsumerWidget {
           ),
         const Spacer(),
         // The classic navbar has no Search tab: Search opens from here.
-        if (ref.watch(settingsProvider.select((s) => s.classicNavbar))) ...[
+        if (ref.watch(
+          settingsProvider.select(
+            (s) =>
+                NavbarStyle.fromSetting(s.navbarStyle) == NavbarStyle.classic,
+          ),
+        )) ...[
           HomeRoundButton(
             size: 42,
             color: _fill,
