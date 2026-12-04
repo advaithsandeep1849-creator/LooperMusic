@@ -19,8 +19,8 @@ class AiPlaylistGenerator {
   final AiSettingsStore _store;
   final AiLibraryAnalyzer _analyzer;
 
-  static const int _maxCandidatesToLlm = 60;
-  static const int _maxOnTheFlyAnalyze = 15;
+  static const int _maxCandidatesToLlm = 40;
+  static const int _maxOnTheFlyAnalyze = 8;
 
   static const _selectionSystemPrompt = '''
 You are an expert music curator for an offline music player.
@@ -80,6 +80,10 @@ NO markdown fences or commentary. Never invent indices outside candidate_pool.
       client: client,
       maxSongsToAnalyze: _maxOnTheFlyAnalyze,
     );
+    if (analyzedNow > 0) {
+      // Brief pause so back-to-back tagging + curation doesn't trip TPM limits.
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+    }
 
     final tags = await _store.loadSongTags();
     final candidates = _selectCandidates(
@@ -107,23 +111,25 @@ ${_encodeCandidates(pool, tags)}
 
     var activePool = candidates;
     late String raw;
-    try {
-      raw = await client.generateText(
-        systemPrompt: _selectionSystemPrompt,
-        userPrompt: buildUserPrompt(activePool),
-        temperature: isReload ? 0.65 : 0.25,
-        maxTokens: 2048,
-      );
-    } on AiClientException catch (e) {
-      if (e.statusCode == 413 && activePool.length > 30) {
-        activePool = activePool.take(30).toList();
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
         raw = await client.generateText(
           systemPrompt: _selectionSystemPrompt,
           userPrompt: buildUserPrompt(activePool),
           temperature: isReload ? 0.65 : 0.25,
           maxTokens: 2048,
         );
-      } else {
+        break;
+      } on AiClientException catch (e) {
+        if (e.statusCode == 413 && activePool.length > 20) {
+          activePool = activePool.take((activePool.length / 2).ceil()).toList();
+          continue;
+        }
+        if (e.statusCode == 429 && attempt < 3) {
+          final waitSec = _parseRetrySeconds(e.message);
+          await Future<void>.delayed(Duration(seconds: waitSec.clamp(3, 65)));
+          continue;
+        }
         rethrow;
       }
     }
@@ -408,4 +414,24 @@ bool _wantsLowEnergy(String prompt) {
       p.contains('slow') ||
       p.contains('study') ||
       p.contains('soft');
+}
+
+int _parseRetrySeconds(String message) {
+  final minSec = RegExp(
+    r'try again in\s+(\d+)m(\d+(?:\.\d+)?)s',
+    caseSensitive: false,
+  ).firstMatch(message);
+  if (minSec != null) {
+    final mins = int.tryParse(minSec.group(1)!) ?? 0;
+    final secs = double.tryParse(minSec.group(2)!)?.ceil() ?? 0;
+    return mins * 60 + secs + 1;
+  }
+  final secOnly = RegExp(
+    r'try again in\s+(\d+(?:\.\d+)?)s',
+    caseSensitive: false,
+  ).firstMatch(message);
+  if (secOnly != null) {
+    return (double.tryParse(secOnly.group(1)!)?.ceil() ?? 15) + 1;
+  }
+  return 18;
 }

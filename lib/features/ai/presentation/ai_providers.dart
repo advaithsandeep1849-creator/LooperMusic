@@ -110,6 +110,7 @@ class AiLibraryAnalysisNotifier extends Notifier<AiAnalysisProgressState> {
             : 'Analyzed $newlyTagged new offline songs.',
       );
     } catch (e) {
+      ref.invalidate(aiTaggedCountProvider);
       state = AiAnalysisProgressState(
         isRunning: false,
         completed: state.completed,

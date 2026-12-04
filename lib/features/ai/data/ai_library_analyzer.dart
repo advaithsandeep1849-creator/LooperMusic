@@ -62,6 +62,11 @@ Rules:
 
     for (var offset = 0; offset < pending.length; offset += batchSize) {
       if (isCancelled?.call() == true) break;
+      if (offset > 0) {
+        // Pace consecutive batches to avoid bursting free-tier TPM limits.
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+        if (isCancelled?.call() == true) break;
+      }
 
       final end = (offset + batchSize).clamp(0, pending.length);
       final batch = pending.sublist(offset, end);
@@ -137,18 +142,32 @@ Rules:
             isCancelled?.call() == true) {
           rethrow;
         }
-        final match = RegExp(
-          r'try again in\s+(\d+(?:\.\d+)?)s',
-          caseSensitive: false,
-        ).firstMatch(e.message);
-        final waitSec = match != null
-            ? (double.tryParse(match.group(1)!)?.ceil() ?? 15) + 1
-            : 15;
-        await Future<void>.delayed(Duration(seconds: waitSec.clamp(2, 65)));
+        final waitSec = _parseRetryAfterSeconds(e.message);
+        await Future<void>.delayed(Duration(seconds: waitSec.clamp(2, 75)));
       }
     }
     throw const AiClientException('Rate limit retry exhausted.');
   }
+}
+
+int _parseRetryAfterSeconds(String message) {
+  final minSec = RegExp(
+    r'try again in\s+(\d+)m(\d+(?:\.\d+)?)s',
+    caseSensitive: false,
+  ).firstMatch(message);
+  if (minSec != null) {
+    final mins = int.tryParse(minSec.group(1)!) ?? 0;
+    final secs = double.tryParse(minSec.group(2)!)?.ceil() ?? 0;
+    return mins * 60 + secs + 1;
+  }
+  final secOnly = RegExp(
+    r'try again in\s+(\d+(?:\.\d+)?)s',
+    caseSensitive: false,
+  ).firstMatch(message);
+  if (secOnly != null) {
+    return (double.tryParse(secOnly.group(1)!)?.ceil() ?? 15) + 1;
+  }
+  return 18;
 }
 
 String _clean(String? value) {
