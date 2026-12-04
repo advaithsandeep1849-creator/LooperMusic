@@ -272,15 +272,17 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
     final safeTop = media.padding.top;
     final safeBottom = bottomInset > 0 ? 0.0 : media.padding.bottom;
 
-    // Reserve outer sheet vertical padding (14 + 16 = 30) plus SafeArea
-    // so ConstrainedBox + AppBottomSheetContainer never exceed screen height.
-    final maxSheetH = (media.size.height - safeTop - bottomInset - 16)
+    // Reserve outer sheet vertical padding (14 + 16 = 30) plus SafeArea and a
+    // small rounding buffer so ConstrainedBox + AppBottomSheetContainer never
+    // overflow by 1-2px on any device density.
+    final maxSheetH = (media.size.height - safeTop - bottomInset - 24)
         .clamp(220.0, media.size.height * 0.88);
     final availableContentH =
-        (maxSheetH - 30.0 - safeBottom).clamp(180.0, maxSheetH);
+        (maxSheetH - 42.0 - safeBottom).clamp(180.0, maxSheetH);
 
     return AppBottomSheetContainer(
       useBlurBG: true,
+      overrideUseBlur: true,
       showDragHandle: false,
       padding: EdgeInsets.fromLTRB(20, 14, 20, 16 + bottomInset),
       child: ConstrainedBox(

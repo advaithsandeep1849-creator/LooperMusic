@@ -22,6 +22,8 @@ import 'package:looper_player/features/analyze/presentation/widgets/staggered_re
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:looper_player/ui/widgets/common/empty_state_card.dart';
+import 'package:looper_player/ui/widgets/common/optimized_image.dart';
+import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
@@ -157,7 +159,7 @@ class _AnalyzeBody extends ConsumerWidget {
         : null;
 
     final lead = <Widget>[
-      _RewindCapsuleBanner(accent: accent),
+      _RewindCapsuleBanner(accent: accent, snapshot: snapshot),
       if (topSong != null)
         AnalyzeHeroCard(
           stat: topSong,
@@ -221,30 +223,41 @@ class _AnalyzeBody extends ConsumerWidget {
 }
 
 class _RewindCapsuleBanner extends StatelessWidget {
-  const _RewindCapsuleBanner({required this.accent});
+  const _RewindCapsuleBanner({required this.accent, required this.snapshot});
 
   final Color accent;
+  final AnalyzeSnapshot snapshot;
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final topSong =
+        snapshot.topSongs.isNotEmpty ? snapshot.topSongs.first : null;
+    final topArtist =
+        snapshot.topArtists.isNotEmpty ? snapshot.topArtists.first : null;
+    final artistUrl = topArtist?.imageUrl;
+    final isArtistNetwork =
+        artistUrl != null &&
+        (artistUrl.startsWith('http://') || artistUrl.startsWith('https://'));
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            accent.withValues(alpha: 0.22),
-            const Color(0xFF171422).withValues(alpha: 0.92),
+            accent.withValues(alpha: 0.28),
+            const Color(0xFF1D1630).withValues(alpha: 0.94),
+            const Color(0xFF101018).withValues(alpha: 0.96),
           ],
         ),
         borderRadius: BorderRadius.circular(36),
-        border: Border.all(color: accent.withValues(alpha: 0.35), width: 1.1),
+        border: Border.all(color: accent.withValues(alpha: 0.42), width: 1.15),
         boxShadow: [
           BoxShadow(
-            color: accent.withValues(alpha: 0.12),
-            blurRadius: 20,
+            color: accent.withValues(alpha: 0.16),
+            blurRadius: 22,
             offset: const Offset(0, 8),
           ),
         ],
@@ -254,69 +267,139 @@ class _RewindCapsuleBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: accent.withValues(alpha: 0.18),
-                  border: Border.all(color: accent.withValues(alpha: 0.4)),
-                ),
-                child: Icon(LucideIcons.disc3, color: accent, size: 20),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              // Cover art + overlapping artist avatar capsule stack
+              SizedBox(
+                width: 56,
+                height: 54,
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Text(
-                      'Rewind Capsule',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: accent.withValues(alpha: 0.18),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.55),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: ClipOval(
+                        child: topSong != null
+                            ? SongArtwork(
+                                song: topSong.song,
+                                size: 50,
+                                borderRadius: BorderRadius.circular(999),
+                                cacheWidth: 160,
+                                cacheHeight: 160,
+                              )
+                            : Icon(LucideIcons.disc3, color: accent, size: 22),
                       ),
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Monthly & yearly listening story',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white60, fontSize: 12),
-                    ),
+                    if (topArtist != null)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF161322),
+                            border: Border.all(
+                              color: const Color(0xFF161322),
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: (topArtist.imageUrl != null ||
+                                    topArtist.imagePath != null)
+                                ? OptimizedImage(
+                                    imageUrl: isArtistNetwork ? artistUrl : null,
+                                    imagePath: artistUrl != null && !isArtistNetwork
+                                        ? artistUrl
+                                        : topArtist.imagePath,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Icon(
+                                    LucideIcons.mic2,
+                                    color: accent,
+                                    size: 12,
+                                  ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: Colors.white12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(LucideIcons.sparkles, color: accent, size: 12),
-                    const SizedBox(width: 4),
-                    const Text(
-                      'RECAP',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Rewind Capsule',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: accent.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(LucideIcons.sparkles, color: accent, size: 11),
+                              const SizedBox(width: 4),
+                              Text(
+                                'CAPSULE',
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      topArtist != null
+                          ? '${snapshot.totalPlays} plays • #1 ${topArtist.name}'
+                          : 'Monthly & yearly listening story',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 13),
           Row(
             children: [
               Expanded(

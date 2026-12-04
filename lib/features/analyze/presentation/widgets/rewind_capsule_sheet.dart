@@ -12,6 +12,8 @@ import 'package:looper_player/features/analyze/domain/rewind_capsule_models.dart
 import 'package:looper_player/features/analyze/presentation/providers/analyze_notifier.dart';
 import 'package:looper_player/features/library/presentation/providers/library/library_notifier.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
+import 'package:looper_player/ui/widgets/common/optimized_image.dart';
+import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
@@ -196,6 +198,7 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
 
     return AppBottomSheetContainer(
       useBlurBG: true,
+      overrideUseBlur: true,
       showDragHandle: false,
       height: height,
       padding: EdgeInsets.zero,
@@ -593,18 +596,44 @@ class _TopArtistSlide extends StatelessWidget {
             accent: accent,
             icon: LucideIcons.crown,
           ),
-          const SizedBox(height: 14),
-          Text(
-            top?.artist ?? 'Your Library',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
-              height: 1.1,
-            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (top?.artPath != null) ...[
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: accent.withValues(alpha: 0.6),
+                      width: 2,
+                    ),
+                  ),
+                  child: ClipOval(
+                    child: OptimizedImage(
+                      imagePath: top!.artPath,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+              ],
+              Expanded(
+                child: Text(
+                  top?.artist ?? 'Your Library',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ],
           ),
           if (top != null) ...[
             const SizedBox(height: 10),
@@ -715,17 +744,12 @@ class _TopSongsSlide extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: i == 0 ? accent : Colors.white12,
-                    child: Text(
-                      '${i + 1}',
-                      style: TextStyle(
-                        color: i == 0 ? Colors.black : Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                      ),
-                    ),
+                  SongArtwork(
+                    song: top5[i].song,
+                    size: 36,
+                    borderRadius: BorderRadius.circular(999),
+                    cacheWidth: 128,
+                    cacheHeight: 128,
                   ),
                   const SizedBox(width: 10),
                   Expanded(

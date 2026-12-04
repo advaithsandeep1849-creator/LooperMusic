@@ -80,6 +80,13 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   }
 
   Future<void> _testConnection() async {
+    if (_modelController.text.trim().isEmpty) {
+      setState(() {
+        _statusIsError = true;
+        _statusMessage = 'Enter or fetch a model name first.';
+      });
+      return;
+    }
     await _save();
     setState(() {
       _testing = true;
@@ -158,7 +165,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     final allSongs = ref.watch(libraryProvider.select((s) => s.songs));
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: const Color(0xFF0B0B10),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -170,19 +177,23 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              accent.withValues(alpha: 0.14),
-              Colors.black.withValues(alpha: 0.92),
+              accent.withValues(alpha: 0.16),
+              const Color(0xFF0E0E14),
             ],
           ),
         ),
         child: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(16),
               children: [
                 PremiumSection(
+                  useExpanded: false,
+                  useBlur: true,
+                  forceBlur: true,
                   padding: const EdgeInsets.all(16),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -196,6 +207,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<AiProviderType>(
+                  key: ValueKey(_provider),
                   initialValue: _provider,
                   dropdownColor: const Color(0xFF1D1D1D),
                   style: const TextStyle(color: Colors.white),
@@ -303,7 +315,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                                 ),
                               )
                             : const Icon(LucideIcons.plug, size: 16),
-                        label: const Text('Test Connection'),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Test Connection', maxLines: 1),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -315,9 +330,13 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                           foregroundColor: Colors.black,
                         ),
                         icon: const Icon(LucideIcons.check, size: 16),
-                        label: const Text(
-                          'Save',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Save',
+                            maxLines: 1,
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
                     ),
@@ -344,8 +363,11 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 const Divider(height: 24, color: Colors.transparent),
 
                 PremiumSection(
+                  useExpanded: false,
+                  useBlur: true,
+                  forceBlur: true,
                   padding: const EdgeInsets.all(16),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
