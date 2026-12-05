@@ -891,97 +891,261 @@ class _TopSongsSlide extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CapsuleEyebrow(
-            label: 'ON REPEAT',
-            accent: accent,
-            icon: LucideIcons.flame,
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Your Top Tracks',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
+          _CapsuleReveal(
+            child: _CapsuleEyebrow(
+              label: 'YOUR TOP TRACKS',
+              accent: accent,
+              icon: LucideIcons.flame,
             ),
           ),
-          const SizedBox(height: 16),
-          for (var i = 0; i < top5.length; i++)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                color: i == 0
-                    ? accent.withValues(alpha: 0.12)
-                    : Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: i == 0
-                      ? accent.withValues(alpha: 0.32)
-                      : Colors.white.withValues(alpha: 0.06),
-                ),
+          const SizedBox(height: 10),
+          const _CapsuleReveal(
+            delayMs: 50,
+            child: Text(
+              'Songs That Defined It',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 25,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
               ),
-              child: Row(
-                children: [
-                  SongArtwork(
-                    song: top5[i].song,
-                    size: 36,
-                    borderRadius: BorderRadius.circular(999),
-                    cacheWidth: 128,
-                    cacheHeight: 128,
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (top5.isNotEmpty) ...[
+            // Spotify Wrapped-style #1 Hero Track Spotlight
+            _CapsuleReveal(
+              delayMs: 100,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      accent.withValues(alpha: 0.28),
+                      _kCapsuleRose.withValues(alpha: 0.18),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          top5[i].displayTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        Text(
-                          top5[i].displayArtist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
+                  borderRadius: BorderRadius.circular(AppRadius.xxxl),
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.55),
+                    width: 1.2,
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                ),
+                child: Row(
+                  children: [
+                    SongArtwork(
+                      song: top5.first.song,
+                      size: 48,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      cacheWidth: 160,
+                      cacheHeight: 160,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '${top5[i].playCount}×',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '#1 ON REPEAT',
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            top5.first.displayTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                          Text(
+                            '${top5.first.displayArtist} • ${top5.first.playCount} plays',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    _MiniEqualizer(color: accent),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          for (var i = 1; i < top5.length; i++)
+            _CapsuleReveal(
+              delayMs: 120 + i * 45,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.07),
                   ),
-                ],
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      '#${i + 1}',
+                      style: TextStyle(
+                        color: [
+                          _kCapsuleTeal,
+                          _kCapsuleRose,
+                          _kCapsuleAmber,
+                          _kCapsuleViolet,
+                        ][(i - 1) % 4],
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SongArtwork(
+                      song: top5[i].song,
+                      size: 32,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      cacheWidth: 112,
+                      cacheHeight: 112,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            top5[i].displayTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            top5[i].displayArtist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white54,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        '${top5[i].playCount}×',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
       ),
+    );
+  }
+}
+
+class _MiniEqualizer extends StatefulWidget {
+  const _MiniEqualizer({required this.color});
+
+  final Color color;
+
+  @override
+  State<_MiniEqualizer> createState() => _MiniEqualizerState();
+}
+
+class _MiniEqualizerState extends State<_MiniEqualizer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    if (reduce && _controller.isAnimating) {
+      _controller.stop();
+    } else if (!reduce && !_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final v = reduce ? 0.6 : _controller.value;
+        final bars = [
+          0.4 + 0.6 * math.sin(v * math.pi),
+          0.3 + 0.7 * math.cos(v * math.pi * 0.8),
+          0.5 + 0.5 * math.sin((1 - v) * math.pi),
+          0.35 + 0.65 * math.cos((1 - v) * math.pi * 0.6),
+        ];
+        return SizedBox(
+          width: 22,
+          height: 20,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final h in bars)
+                Container(
+                  width: 3.5,
+                  height: (6 + 14 * h.abs()).clamp(5.0, 20.0),
+                  decoration: BoxDecoration(
+                    color: widget.color,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -1067,15 +1231,82 @@ class _VibeAndPersonaSlide extends StatelessWidget {
               ],
             ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(999),
+          Row(
+            children: [
+              Expanded(
+                child: _QuickStatPill(
+                  label: 'STREAK',
+                  value: '${data.longestStreakDays}d',
+                  color: _kCapsuleAmber,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickStatPill(
+                  label: 'PEAK ERA',
+                  value: data.peakDayPart,
+                  color: _kCapsuleTeal,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickStatPill(
+                  label: 'ARTISTS',
+                  value: '${data.uniqueArtists}',
+                  color: _kCapsuleRose,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickStatPill extends StatelessWidget {
+  const _QuickStatPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
             ),
-            child: Text(
-              '${data.longestStreakDays}d streak • Peak: ${data.peakDayPart}',
-              style: const TextStyle(color: Colors.white60, fontSize: 12),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],
@@ -1270,50 +1501,99 @@ class _SummaryCardSlide extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    if (data.topArtists.isNotEmpty) ...[
+                    // Spotify Wrapped-style 2-column Top Artists & Top Songs card
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'TOP ARTISTS',
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              for (var i = 0;
+                                  i < data.topArtists.take(5).length;
+                                  i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 5),
+                                  child: Text(
+                                    '${i + 1}. ${data.topArtists[i].artist}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'TOP SONGS',
+                                style: TextStyle(
+                                  color: _kCapsuleTeal,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              for (var i = 0;
+                                  i < data.topSongs.take(5).length;
+                                  i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 5),
+                                  child: Text(
+                                    '${i + 1}. ${data.topSongs[i].displayTitle}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    if (data.aiPersonalityTitle != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
-                          vertical: 4,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
+                          color: _kCapsuleRose.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Text(
-                          'TOP ARTIST: ${data.topArtists.first.artist}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    for (var i = 0; i < data.topSongs.take(5).length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(
-                          '${i + 1}. ${data.topSongs[i].displayTitle} — ${data.topSongs[i].displayArtist}',
+                          'VIBE: ${data.aiPersonalityTitle!}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 12.5,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
                           ),
-                        ),
-                      ),
-                    const Spacer(),
-                    if (data.aiPersonalityTitle != null)
-                      Text(
-                        data.aiPersonalityTitle!,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                          fontStyle: FontStyle.italic,
                         ),
                       ),
                   ],
