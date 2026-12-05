@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 
@@ -234,14 +236,46 @@ class _AnalyzeBody extends ConsumerWidget {
   }
 }
 
-class _RewindCapsuleBanner extends StatelessWidget {
+class _RewindCapsuleBanner extends StatefulWidget {
   const _RewindCapsuleBanner({required this.accent, required this.snapshot});
 
   final Color accent;
   final AnalyzeSnapshot snapshot;
 
   @override
+  State<_RewindCapsuleBanner> createState() => _RewindCapsuleBannerState();
+}
+
+class _RewindCapsuleBannerState extends State<_RewindCapsuleBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 16),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final accent = widget.accent;
+    final snapshot = widget.snapshot;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion && _controller.isAnimating) {
+      _controller.stop();
+    } else if (!reduceMotion && !_controller.isAnimating) {
+      _controller.repeat();
+    }
+
     final now = DateTime.now();
     final topSong =
         snapshot.topSongs.isNotEmpty ? snapshot.topSongs.first : null;
@@ -252,225 +286,342 @@ class _RewindCapsuleBanner extends StatelessWidget {
         artistUrl != null &&
         (artistUrl.startsWith('http://') || artistUrl.startsWith('https://'));
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: 0.28),
-            const Color(0xFF1D1630).withValues(alpha: 0.94),
-            const Color(0xFF101018).withValues(alpha: 0.96),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.x6l),
-        border: Border.all(color: accent.withValues(alpha: 0.42), width: 1.15),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: 0.16),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
+    const rose = Color(0xFFFF5E9C);
+    const violet = Color(0xFF7C5CFF);
+    const teal = Color(0xFF2CE6C8);
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = reduceMotion ? 0.0 : _controller.value;
+        final angle = t * 2 * math.pi;
+        final pulse = 0.5 + 0.5 * math.sin(angle * 2);
+
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.x6l),
+            gradient: SweepGradient(
+              center: Alignment.center,
+              transform: GradientRotation(angle),
+              colors: [
+                accent.withValues(alpha: 0.72),
+                rose.withValues(alpha: 0.55),
+                violet.withValues(alpha: 0.65),
+                teal.withValues(alpha: 0.50),
+                accent.withValues(alpha: 0.72),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withValues(alpha: 0.16 + pulse * 0.10),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: violet.withValues(alpha: 0.12),
+                blurRadius: 26,
+                offset: const Offset(-4, 6),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              // Cover art + overlapping artist avatar capsule stack
-              SizedBox(
-                width: 56,
-                height: 54,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: accent.withValues(alpha: 0.18),
-                        border: Border.all(
-                          color: accent.withValues(alpha: 0.55),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: ClipOval(
-                        child: topSong != null
-                            ? SongArtwork(
-                                song: topSong.song,
-                                size: 50,
-                                borderRadius: BorderRadius.circular(999),
-                                cacheWidth: 160,
-                                cacheHeight: 160,
-                              )
-                            : Icon(LucideIcons.disc3, color: accent, size: 22),
+          padding: const EdgeInsets.all(1.5),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.x6l - 1.5),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.lerp(accent, violet, 0.35)!
+                              .withValues(alpha: 0.32),
+                          const Color(0xFF1A142D).withValues(alpha: 0.95),
+                          const Color(0xFF101322).withValues(alpha: 0.97),
+                        ],
                       ),
                     ),
-                    if (topArtist != null)
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF161322),
-                            border: Border.all(
-                              color: const Color(0xFF161322),
-                              width: 2,
-                            ),
-                          ),
-                          child: ClipOval(
-                            child: (topArtist.imageUrl != null ||
-                                    topArtist.imagePath != null)
-                                ? OptimizedImage(
-                                    imageUrl: isArtistNetwork ? artistUrl : null,
-                                    imagePath: artistUrl != null && !isArtistNetwork
-                                        ? artistUrl
-                                        : topArtist.imagePath,
-                                    fit: BoxFit.cover,
-                                  )
-                                : Icon(
-                                    LucideIcons.mic2,
-                                    color: accent,
-                                    size: 12,
+                  ),
+                ),
+                // Soft drifting color orbs inside the capsule
+                Positioned(
+                  right: -24 + 14 * math.cos(angle),
+                  top: -26 + 10 * math.sin(angle),
+                  child: Container(
+                    width: 110,
+                    height: 110,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          rose.withValues(alpha: 0.28),
+                          rose.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: -18 + 12 * math.sin(angle),
+                  bottom: -28 + 8 * math.cos(angle),
+                  child: Container(
+                    width: 100,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          teal.withValues(alpha: 0.22),
+                          teal.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s14,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          // Spinning vinyl cover-art + overlapping artist avatar
+                          SizedBox(
+                            width: 58,
+                            height: 56,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Transform.rotate(
+                                  angle: angle,
+                                  child: Container(
+                                    width: 52,
+                                    height: 52,
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        colors: [accent, rose, violet, teal],
+                                      ),
+                                    ),
+                                    child: ClipOval(
+                                      child: topSong != null
+                                          ? SongArtwork(
+                                              song: topSong.song,
+                                              size: 48,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    AppRadius.pill,
+                                                  ),
+                                              cacheWidth: 160,
+                                              cacheHeight: 160,
+                                            )
+                                          : Container(
+                                              color: const Color(0xFF171326),
+                                              child: Icon(
+                                                LucideIcons.disc3,
+                                                color: accent,
+                                                size: 22,
+                                              ),
+                                            ),
+                                    ),
                                   ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Rewind Capsule',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: accent.withValues(alpha: 0.35),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(LucideIcons.sparkles, color: accent, size: 11),
-                              const SizedBox(width: 4),
-                              Text(
-                                'CAPSULE',
-                                style: TextStyle(
-                                  color: accent,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
                                 ),
-                              ),
-                            ],
+                                if (topArtist != null)
+                                  Positioned(
+                                    right: 0,
+                                    bottom: 0,
+                                    child: Container(
+                                      width: 25,
+                                      height: 25,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: const Color(0xFF161322),
+                                        border: Border.all(
+                                          color: const Color(0xFF161322),
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: ClipOval(
+                                        child: (topArtist.imageUrl != null ||
+                                                topArtist.imagePath != null)
+                                            ? OptimizedImage(
+                                                imageUrl: isArtistNetwork
+                                                    ? artistUrl
+                                                    : null,
+                                                imagePath: artistUrl != null &&
+                                                        !isArtistNetwork
+                                                    ? artistUrl
+                                                    : topArtist.imagePath,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : Icon(
+                                                LucideIcons.mic2,
+                                                color: accent,
+                                                size: 12,
+                                              ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      topArtist != null
-                          ? '${snapshot.totalPlays} plays • #1 ${topArtist.name}'
-                          : 'Monthly & yearly listening story',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ],
+                          const SizedBox(width: AppSpacing.s12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'Rewind Capsule',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.s6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.s8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            accent.withValues(alpha: 0.25),
+                                            rose.withValues(alpha: 0.22),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.pill,
+                                        ),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.22,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            LucideIcons.sparkles,
+                                            color: Colors.white,
+                                            size: 11,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          const Text(
+                                            'CAPSULE',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 0.8,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  topArtist != null
+                                      ? '${snapshot.totalPlays} plays • #1 ${topArtist.name}'
+                                      : 'Monthly & yearly listening story',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.s13),
+                      child!,
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 13),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () {
-                    AppHaptics.light();
-                    showRewindCapsuleSheet(
-                      context,
-                      initialPeriod: RewindPeriod(
-                        type: RewindPeriodType.monthly,
-                        year: now.year,
-                        month: now.month,
-                      ),
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: Colors.black,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
+        );
+      },
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () {
+                AppHaptics.light();
+                showRewindCapsuleSheet(
+                  context,
+                  initialPeriod: RewindPeriod(
+                    type: RewindPeriodType.monthly,
+                    year: now.year,
+                    month: now.month,
                   ),
-                  icon: const Icon(LucideIcons.calendar, size: 15),
-                  label: const Text(
-                    'Monthly',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
+                );
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: Colors.black,
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    AppHaptics.light();
-                    showRewindCapsuleSheet(
-                      context,
-                      initialPeriod: RewindPeriod(
-                        type: RewindPeriodType.yearly,
-                        year: now.year,
-                      ),
-                    );
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                  icon: const Icon(LucideIcons.trophy, size: 15),
-                  label: const Text(
-                    'Yearly',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
+              icon: const Icon(LucideIcons.calendar, size: 15),
+              label: const Text(
+                'Monthly',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w700),
               ),
-            ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s10),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () {
+                AppHaptics.light();
+                showRewindCapsuleSheet(
+                  context,
+                  initialPeriod: RewindPeriod(
+                    type: RewindPeriodType.yearly,
+                    year: now.year,
+                  ),
+                );
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.24)),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+              ),
+              icon: const Icon(LucideIcons.trophy, size: 15),
+              label: const Text(
+                'Yearly',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
           ),
         ],
       ),

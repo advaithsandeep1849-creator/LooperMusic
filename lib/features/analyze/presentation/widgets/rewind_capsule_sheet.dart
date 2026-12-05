@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -42,10 +43,12 @@ class RewindCapsuleSheet extends ConsumerStatefulWidget {
   ConsumerState<RewindCapsuleSheet> createState() => _RewindCapsuleSheetState();
 }
 
-class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
+class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet>
+    with SingleTickerProviderStateMixin {
   final _pageController = PageController();
   final _shareCardKey = GlobalKey();
   final _service = RewindCapsuleService();
+  late final AnimationController _ambientController;
 
   late List<RewindPeriod> _periods;
   late RewindPeriod _selectedPeriod;
@@ -58,6 +61,10 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
   @override
   void initState() {
     super.initState();
+    _ambientController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 18),
+    )..repeat();
     final events = ref.read(playEventsProvider).value ?? const [];
     _periods = RewindCapsuleService.availablePeriods(events);
     _selectedPeriod = widget.initialPeriod ?? _periods.first;
@@ -66,6 +73,7 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
 
   @override
   void dispose() {
+    _ambientController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -192,7 +200,13 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final height = MediaQuery.sizeOf(context).height * 0.78;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion && _ambientController.isAnimating) {
+      _ambientController.stop();
+    } else if (!reduceMotion && !_ambientController.isAnimating) {
+      _ambientController.repeat();
+    }
+    final height = MediaQuery.sizeOf(context).height * 0.80;
     final slides = (_data != null && _data!.hasData)
         ? _buildSlides(_data!, accent)
         : const <Widget>[];
@@ -203,18 +217,17 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
       showDragHandle: true,
       height: height,
       padding: EdgeInsets.zero,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              accent.withValues(alpha: 0.16),
-              Colors.transparent,
-            ],
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: _CapsuleAuroraBackdrop(
+              animation: _ambientController,
+              accent: accent,
+              pageIndex: _pageIndex,
+              reduceMotion: reduceMotion,
+            ),
           ),
-        ),
-        child: Column(
+          Column(
         children: [
           // Story progress bars (pill segments)
           if (slides.isNotEmpty)
@@ -395,6 +408,82 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
             ),
           ],
         ),
+      ],
+      ),
+    );
+  }
+}
+
+const _kCapsuleRose = Color(0xFFFF5E9C);
+const _kCapsuleViolet = Color(0xFF7C5CFF);
+const _kCapsuleTeal = Color(0xFF2CE6C8);
+const _kCapsuleAmber = Color(0xFFFFB84D);
+
+class _CapsuleAuroraBackdrop extends StatelessWidget {
+  const _CapsuleAuroraBackdrop({
+    required this.animation,
+    required this.accent,
+    required this.pageIndex,
+    required this.reduceMotion,
+  });
+
+  final Animation<double> animation;
+  final Color accent;
+  final int pageIndex;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = [
+      (accent, _kCapsuleViolet),
+      (_kCapsuleRose, _kCapsuleAmber),
+      (_kCapsuleTeal, accent),
+      (_kCapsuleViolet, _kCapsuleRose),
+      (_kCapsuleAmber, _kCapsuleTeal),
+    ];
+    final pair = palette[pageIndex % palette.length];
+
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (context, _) {
+          final a = reduceMotion ? 0.0 : animation.value * 2 * math.pi;
+          return Stack(
+            children: [
+              Positioned(
+                left: -50 + 36 * math.sin(a),
+                top: 20 + 24 * math.cos(a),
+                child: _AuroraOrb(color: pair.$1.withValues(alpha: 0.24), size: 220),
+              ),
+              Positioned(
+                right: -60 + 30 * math.cos(a),
+                bottom: 40 + 28 * math.sin(a),
+                child: _AuroraOrb(color: pair.$2.withValues(alpha: 0.20), size: 240),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AuroraOrb extends StatelessWidget {
+  const _AuroraOrb({required this.color, required this.size});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color, color.withValues(alpha: 0.0)],
+        ),
       ),
     );
   }
@@ -414,26 +503,31 @@ class _CapsuleSlideFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s4,
+        AppSpacing.s16,
+        AppSpacing.s12,
+      ),
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
             colors: [
-              accent.withValues(alpha: 0.14),
-              Colors.white.withValues(alpha: 0.04),
-              Colors.black.withValues(alpha: 0.25),
+              accent.withValues(alpha: 0.16),
+              _kCapsuleViolet.withValues(alpha: 0.08),
+              Colors.black.withValues(alpha: 0.28),
             ],
           ),
-          borderRadius: BorderRadius.circular(34),
+          borderRadius: BorderRadius.circular(AppRadius.x5l),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.11),
+            color: Colors.white.withValues(alpha: 0.14),
             width: 1.1,
           ),
         ),
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.all(AppSpacing.s22),
         child: scrollable
             ? LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
@@ -445,6 +539,36 @@ class _CapsuleSlideFrame extends StatelessWidget {
               )
             : child,
       ),
+    );
+  }
+}
+
+class _CapsuleReveal extends StatelessWidget {
+  const _CapsuleReveal({required this.child, this.delayMs = 0});
+
+  final Widget child;
+  final int delayMs;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 320 + delayMs),
+      curve: AppCurves.standard,
+      builder: (context, v, c) {
+        final t = delayMs == 0
+            ? v
+            : ((v * (320 + delayMs) - delayMs) / 320).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 14),
+            child: c,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
@@ -505,69 +629,118 @@ class _TimeAndGlobalSlide extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CapsuleEyebrow(
-            label: data.period.label.toUpperCase(),
-            accent: accent,
-            icon: LucideIcons.clock,
+          _CapsuleReveal(
+            child: _CapsuleEyebrow(
+              label: data.period.label.toUpperCase(),
+              accent: accent,
+              icon: LucideIcons.clock,
+            ),
           ),
           const SizedBox(height: 16),
-          Text(
-            hours >= 1
-                ? '${hours.toStringAsFixed(1)} hrs'
-                : '$mins mins',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 44,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.0,
-              height: 1.0,
+          _CapsuleReveal(
+            delayMs: 70,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(
+                begin: 0,
+                end: hours >= 1 ? hours : mins.toDouble(),
+              ),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppDurations.extraLong1,
+              curve: AppCurves.standard,
+              builder: (context, val, _) => Text(
+                hours >= 1
+                    ? '${val.toStringAsFixed(1)} hrs'
+                    : '${val.round()} mins',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 44,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.0,
+                  height: 1.0,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'across ${data.totalPlays} plays and ${data.uniqueSongs} unique songs',
-            style: const TextStyle(color: Colors.white70, fontSize: 14.5),
+          _CapsuleReveal(
+            delayMs: 120,
+            child: Text(
+              'across ${data.totalPlays} plays and ${data.uniqueSongs} unique songs',
+              style: const TextStyle(color: Colors.white70, fontSize: 14.5),
+            ),
           ),
           const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: accent.withValues(alpha: 0.28)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(LucideIcons.globe, color: accent, size: 17),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${b.percentileHeadline} Listener Globally',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+          _CapsuleReveal(
+            delayMs: 180,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    accent.withValues(alpha: 0.14),
+                    _kCapsuleViolet.withValues(alpha: 0.12),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Your ${hours.toStringAsFixed(1)}h vs. ~${b.globalAverageHours.round()}h global average.',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12.5),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  b.benchmarkSourceNote,
-                  style: const TextStyle(color: Colors.white38, fontSize: 11),
-                ),
-              ],
+                borderRadius: BorderRadius.circular(AppRadius.xxxl),
+                border: Border.all(color: accent.withValues(alpha: 0.32)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(LucideIcons.globe, color: _kCapsuleTeal, size: 17),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${b.percentileHeadline} Listener Globally',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    child: SizedBox(
+                      height: 6,
+                      child: Stack(
+                        children: [
+                          Container(color: Colors.white12),
+                          FractionallySizedBox(
+                            widthFactor: (hours / (b.globalAverageHours * 2))
+                                .clamp(0.12, 1.0),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [accent, _kCapsuleRose, _kCapsuleTeal],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Your ${hours.toStringAsFixed(1)}h vs. ~${b.globalAverageHours.round()}h global average.',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    b.benchmarkSourceNote,
+                    style: const TextStyle(color: Colors.white38, fontSize: 11),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -593,49 +766,54 @@ class _TopArtistSlide extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CapsuleEyebrow(
-            label: 'YOUR #1 ARTIST',
-            accent: accent,
-            icon: LucideIcons.crown,
+          _CapsuleReveal(
+            child: _CapsuleEyebrow(
+              label: 'YOUR #1 ARTIST',
+              accent: accent,
+              icon: LucideIcons.crown,
+            ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              if (top?.artPath != null) ...[
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: accent.withValues(alpha: 0.6),
-                      width: 2,
+          _CapsuleReveal(
+            delayMs: 70,
+            child: Row(
+              children: [
+                if (top?.artPath != null) ...[
+                  Container(
+                    width: 68,
+                    height: 68,
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [accent, _kCapsuleRose, _kCapsuleAmber],
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: OptimizedImage(
+                        imagePath: top!.artPath,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
-                  child: ClipOval(
-                    child: OptimizedImage(
-                      imagePath: top!.artPath,
-                      fit: BoxFit.cover,
+                  const SizedBox(width: 14),
+                ],
+                Expanded(
+                  child: Text(
+                    top?.artist ?? 'Your Library',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                      height: 1.1,
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
               ],
-              Expanded(
-                child: Text(
-                  top?.artist ?? 'Your Library',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                    height: 1.1,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
           if (top != null) ...[
             const SizedBox(height: 10),
@@ -857,25 +1035,32 @@ class _VibeAndPersonaSlide extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final g in data.topGenres)
+                for (var idx = 0; idx < data.topGenres.length; idx++)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 13,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        colors: [
+                          [accent, _kCapsuleRose, _kCapsuleViolet, _kCapsuleTeal, _kCapsuleAmber][idx % 5]
+                              .withValues(alpha: 0.24),
+                          Colors.white.withValues(alpha: 0.06),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: [accent, _kCapsuleRose, _kCapsuleViolet, _kCapsuleTeal, _kCapsuleAmber][idx % 5]
+                            .withValues(alpha: 0.45),
                       ),
                     ),
                     child: Text(
-                      g.genre,
+                      data.topGenres[idx].genre,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -1041,24 +1226,38 @@ class _SummaryCardSlide extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      accent.withValues(alpha: 0.30),
-                      const Color(0xFF181524),
-                      const Color(0xFF0E0E13),
+                      accent.withValues(alpha: 0.34),
+                      _kCapsuleViolet.withValues(alpha: 0.28),
+                      const Color(0xFF161324),
+                      const Color(0xFF0E1018),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(34),
+                  borderRadius: BorderRadius.circular(AppRadius.x5l),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    width: 1.1,
+                    color: accent.withValues(alpha: 0.38),
+                    width: 1.2,
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _CapsuleEyebrow(
-                      label: 'LOOPER • ${data.period.label.toUpperCase()}',
-                      accent: accent,
-                      icon: LucideIcons.disc3,
+                    Row(
+                      children: [
+                        _CapsuleEyebrow(
+                          label: 'LOOPER • ${data.period.label.toUpperCase()}',
+                          accent: accent,
+                          icon: LucideIcons.disc3,
+                        ),
+                        const Spacer(),
+                        if (data.topSongs.isNotEmpty)
+                          SongArtwork(
+                            song: data.topSongs.first.song,
+                            size: 38,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            cacheWidth: 128,
+                            cacheHeight: 128,
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 14),
                     Text(
