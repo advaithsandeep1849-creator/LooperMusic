@@ -207,7 +207,7 @@ class LikeCelebrationSlot extends ConsumerStatefulWidget {
 }
 
 class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final GlobalKey _slotKey = GlobalKey();
   OverlayEntry? _overlayEntry;
   AnimationController? _controller;
@@ -363,7 +363,11 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
     ctrl.addStatusListener((status) {
       if (status == AnimationStatus.completed ||
           status == AnimationStatus.dismissed) {
-        _removeOverlay();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _overlayEntry == entry) {
+            _removeOverlay();
+          }
+        });
       }
     });
     // Safety net so _inFlight can never get stuck if a ticker is paused.
@@ -428,7 +432,11 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
     ctrl.addStatusListener((status) {
       if (status == AnimationStatus.completed ||
           status == AnimationStatus.dismissed) {
-        _removeOverlay();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _overlayEntry == entry) {
+            _removeOverlay();
+          }
+        });
       }
     });
     // Safety net so _inFlight can never get stuck if a ticker is paused.
