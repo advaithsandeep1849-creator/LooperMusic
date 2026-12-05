@@ -9,7 +9,10 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
+import 'package:looper_player/features/achievements/presentation/screens/achievements_screen.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
@@ -404,8 +407,98 @@ class AccountView extends ConsumerWidget {
                     title: l10n.account,
                   ),
                 ),
+                if (ref.watch(
+                  achievementsProvider.select((a) => a.hasUnlockedAny),
+                )) ...[
+                  const SizedBox(height: AppSpacing.s12),
+                  _AchievementsEntryRow(
+                    unlockedCount: ref.watch(
+                      achievementsProvider.select((a) => a.unlockedCount),
+                    ),
+                    totalCount: ref.watch(
+                      achievementsProvider.select((a) => a.totalCount),
+                    ),
+                    onTap: () {
+                      AppHaptics.light();
+                      Navigator.of(context).push(
+                        riseRoute(const AchievementsScreen()),
+                      );
+                    },
+                  ),
+                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AchievementsEntryRow extends StatelessWidget {
+  const _AchievementsEntryRow({
+    required this.unlockedCount,
+    required this.totalCount,
+    required this.onTap,
+  });
+
+  final int unlockedCount;
+  final int totalCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return Material(
+      color: kAccountCard,
+      borderRadius: BorderRadius.circular(AppRadius.xxxl),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s20,
+            vertical: AppSpacing.s16,
+          ),
+          child: Row(
+            children: [
+              Icon(LucideIcons.trophy, color: accent, size: 20),
+              const SizedBox(width: AppSpacing.s14),
+              Expanded(
+                child: Text(
+                  'Achievements',
+                  style: AppFonts.jostStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  '$unlockedCount / $totalCount',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: Colors.white54,
+                size: 18,
+              ),
+            ],
           ),
         ),
       ),

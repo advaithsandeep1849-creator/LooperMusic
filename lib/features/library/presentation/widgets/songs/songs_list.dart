@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:looper_player/features/achievements/domain/achievement_models.dart';
+import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
@@ -214,6 +216,9 @@ class _SongsListState extends ConsumerState<SongsList> {
     if (selected.isEmpty) return;
     AppHaptics.medium();
     ref.read(playbackProvider.notifier).playExactQueue(selected);
+    ref
+        .read(achievementsProvider.notifier)
+        .onFeatureEarned(AchievementId.exactMood);
     _clearSelection();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

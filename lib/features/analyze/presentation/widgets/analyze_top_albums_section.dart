@@ -55,7 +55,7 @@ class AnalyzeTopAlbumsSection extends ConsumerWidget {
       children: [
         AnalyzeSectionHeader(title: context.l10n.topAlbums),
         SizedBox(
-          height: 206,
+          height: 222,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,

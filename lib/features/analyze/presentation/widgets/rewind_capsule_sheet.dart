@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/features/achievements/domain/achievement_models.dart';
+import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
 import 'package:looper_player/features/ai/data/ai_client.dart';
 import 'package:looper_player/features/ai/data/ai_settings_store.dart';
 import 'package:looper_player/features/analyze/data/rewind_capsule_service.dart';
@@ -69,6 +71,13 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet>
     _periods = RewindCapsuleService.availablePeriods(events);
     _selectedPeriod = widget.initialPeriod ?? _periods.first;
     _loadCapsule();
+    Future.microtask(() {
+      if (mounted) {
+        ref
+            .read(achievementsProvider.notifier)
+            .onFeatureEarned(AchievementId.timeTraveler);
+      }
+    });
   }
 
   @override

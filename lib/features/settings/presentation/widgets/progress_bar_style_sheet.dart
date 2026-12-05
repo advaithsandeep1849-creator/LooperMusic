@@ -16,6 +16,8 @@ import 'style_sheet_controls.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/features/achievements/domain/achievement_models.dart';
+import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
 
 void showProgressBarStyleSheet(BuildContext context) {
   showModalBottomSheet(
@@ -170,7 +172,15 @@ class _ProgressBarStyleSheetState
                             side: BorderSide(
                               color: d.kind == entry.$1 ? accent : Colors.white12,
                             ),
-                            onSelected: (_) => _save(d.copyWith(kind: entry.$1)),
+                            onSelected: (_) {
+                              _save(d.copyWith(kind: entry.$1));
+                              if (entry.$1 == ProgressBarKind.glowWave ||
+                                  entry.$1 == ProgressBarKind.prismWave) {
+                                ref
+                                    .read(achievementsProvider.notifier)
+                                    .onFeatureEarned(AchievementId.waveRider);
+                              }
+                            },
                           ),
                       ],
                     ),

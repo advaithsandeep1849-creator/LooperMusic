@@ -250,8 +250,11 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
     // the player mutes; reading it only while a star flies never registers.
     final tickersOn = TickerMode.valuesOf(context).enabled;
     if (_overlayEntry != null && !tickersOn) {
-      _inFlight = false; // already rebuilding; no setState needed
-      _removeOverlay();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _overlayEntry != null) {
+          _removeOverlay();
+        }
+      });
     }
   }
 
@@ -266,6 +269,11 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
       settingsProvider.select((s) => s.likeCelebrationAnimation ?? true),
     );
     final wasLiked = widget.isLiked;
+    // Capture position and root overlay BEFORE onToggle(), since toggling
+    // favorite can trigger a rebuild that transiently detaches _slotKey.
+    final startPos = _currentSlotCenter();
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+
     widget.onToggle();
 
     if (!enabled || Motion.reducedOf(context)) {
@@ -277,8 +285,6 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
       return;
     }
 
-    final startPos = _currentSlotCenter();
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (startPos == null || overlay == null) {
       if (wasLiked) {
         AppHaptics.soft();
@@ -355,10 +361,19 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
     overlay.insert(entry);
 
     ctrl.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
+      if (status == AnimationStatus.completed ||
+          status == AnimationStatus.dismissed) {
         _removeOverlay();
       }
     });
+    // Safety net so _inFlight can never get stuck if a ticker is paused.
+    _hapticTimers.add(
+      Timer(const Duration(milliseconds: 1500), () {
+        if (mounted && _overlayEntry == entry) {
+          _removeOverlay();
+        }
+      }),
+    );
     ctrl.forward();
   }
 
@@ -411,10 +426,19 @@ class _LikeCelebrationSlotState extends ConsumerState<LikeCelebrationSlot>
     overlay.insert(entry);
 
     ctrl.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
+      if (status == AnimationStatus.completed ||
+          status == AnimationStatus.dismissed) {
         _removeOverlay();
       }
     });
+    // Safety net so _inFlight can never get stuck if a ticker is paused.
+    _hapticTimers.add(
+      Timer(const Duration(milliseconds: 1500), () {
+        if (mounted && _overlayEntry == entry) {
+          _removeOverlay();
+        }
+      }),
+    );
     ctrl.forward();
   }
 

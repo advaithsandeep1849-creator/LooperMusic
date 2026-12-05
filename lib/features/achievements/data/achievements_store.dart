@@ -1,0 +1,300 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:looper_player/core/services/storage/db_service.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../domain/achievement_models.dart';
+
+class AchievementsStore {
+  AchievementsStore._();
+  static final AchievementsStore instance = AchievementsStore._();
+
+  static const int requiredPlaysGate = 3;
+
+  Future<File> _file() async {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}${Platform.pathSeparator}achievements.json');
+  }
+
+  Future<({
+    int postUpdatePlays,
+    Map<AchievementId, DateTime> unlocked,
+    Set<AchievementId> pending,
+    Set<String> triedStyles,
+  })> load() async {
+    try {
+      final file = await _file();
+      if (!await file.exists()) {
+        return (
+          postUpdatePlays: 0,
+          unlocked: <AchievementId, DateTime>{},
+          pending: <AchievementId>{},
+          triedStyles: <String>{},
+        );
+      }
+      final raw = await file.readAsString();
+      if (raw.trim().isEmpty) {
+        return (
+          postUpdatePlays: 0,
+          unlocked: <AchievementId, DateTime>{},
+          pending: <AchievementId>{},
+          triedStyles: <String>{},
+        );
+      }
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final plays = (decoded['postUpdatePlays'] as num?)?.toInt() ?? 0;
+
+      final unlocked = <AchievementId, DateTime>{};
+      final rawUnlocked = decoded['unlocked'] as Map<String, dynamic>? ?? const {};
+      for (final entry in rawUnlocked.entries) {
+        final id = _parseId(entry.key);
+        final dt = DateTime.tryParse(entry.value.toString());
+        if (id != null && dt != null) {
+          unlocked[id] = dt;
+        }
+      }
+
+      final pending = <AchievementId>{};
+      for (final rawId in (decoded['pending'] as List? ?? const [])) {
+        final id = _parseId(rawId.toString());
+        if (id != null) pending.add(id);
+      }
+
+      final triedStyles = (decoded['triedStyles'] as List? ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+
+      return (
+        postUpdatePlays: plays,
+        unlocked: unlocked,
+        pending: pending,
+        triedStyles: triedStyles,
+      );
+    } catch (_) {
+      return (
+        postUpdatePlays: 0,
+        unlocked: <AchievementId, DateTime>{},
+        pending: <AchievementId>{},
+        triedStyles: <String>{},
+      );
+    }
+  }
+
+  Future<void> _saveState({
+    required int postUpdatePlays,
+    required Map<AchievementId, DateTime> unlocked,
+    required Set<AchievementId> pending,
+    required Set<String> triedStyles,
+  }) async {
+    final file = await _file();
+    if (!await file.parent.exists()) {
+      await file.parent.create(recursive: true);
+    }
+    await file.writeAsString(
+      jsonEncode({
+        'postUpdatePlays': postUpdatePlays,
+        'unlocked': {
+          for (final e in unlocked.entries)
+            e.key.name: e.value.toIso8601String(),
+        },
+        'pending': pending.map((e) => e.name).toList(),
+        'triedStyles': triedStyles.toList(),
+      }),
+    );
+  }
+
+  /// Records a song play and enforces the 3-song post-update gate.
+  /// Returns newly unlocked achievements (empty while postUpdatePlays < 3).
+  Future<List<AchievementDefinition>> recordSongPlayed({
+    required Song? song,
+    required List<PlayEvent> events,
+  }) async {
+    final state = await load();
+
+    final plays = state.postUpdatePlays + 1;
+    final unlocked = Map<AchievementId, DateTime>.from(state.unlocked);
+    final pending = Set<AchievementId>.from(state.pending);
+    final triedStyles = Set<String>.from(state.triedStyles);
+
+    if (song != null &&
+        (song.path.toLowerCase().endsWith('.flac') ||
+            song.originalFormat?.toLowerCase() == 'flac')) {
+      pending.add(AchievementId.pureLossless);
+    }
+
+    final newlyUnlocked = <AchievementDefinition>[];
+    if (plays >= requiredPlaysGate) {
+      final earned = <AchievementId>{
+        ...pending,
+        ...evaluatePlayHistory(events),
+      };
+      if (triedStyles.length >= 3) {
+        earned.add(AchievementId.styleSwitcher);
+      }
+      final now = DateTime.now();
+      for (final id in earned) {
+        if (!unlocked.containsKey(id)) {
+          unlocked[id] = now;
+          newlyUnlocked.add(achievementById(id));
+        }
+      }
+      pending.clear();
+    }
+
+    await _saveState(
+      postUpdatePlays: plays,
+      unlocked: unlocked,
+      pending: pending,
+      triedStyles: triedStyles,
+    );
+    return newlyUnlocked;
+  }
+
+  /// Records an in-app feature achievement (queued silently until 3 plays).
+  Future<List<AchievementDefinition>> recordFeatureEarned(
+    AchievementId id,
+  ) async {
+    final state = await load();
+
+    final unlocked = Map<AchievementId, DateTime>.from(state.unlocked);
+    final pending = Set<AchievementId>.from(state.pending);
+    final triedStyles = Set<String>.from(state.triedStyles);
+    final newlyUnlocked = <AchievementDefinition>[];
+
+    if (unlocked.containsKey(id)) return newlyUnlocked;
+
+    if (state.postUpdatePlays >= requiredPlaysGate) {
+      unlocked[id] = DateTime.now();
+      newlyUnlocked.add(achievementById(id));
+    } else {
+      pending.add(id);
+    }
+
+    await _saveState(
+      postUpdatePlays: state.postUpdatePlays,
+      unlocked: unlocked,
+      pending: pending,
+      triedStyles: triedStyles,
+    );
+    return newlyUnlocked;
+  }
+
+  Future<List<AchievementDefinition>> recordPlayerStyle(String styleName) async {
+    final state = await load();
+    final triedStyles = Set<String>.from(state.triedStyles)..add(styleName);
+    final unlocked = Map<AchievementId, DateTime>.from(state.unlocked);
+    final pending = Set<AchievementId>.from(state.pending);
+    final newlyUnlocked = <AchievementDefinition>[];
+
+    if (triedStyles.length >= 3 &&
+        !unlocked.containsKey(AchievementId.styleSwitcher)) {
+      if (state.postUpdatePlays >= requiredPlaysGate) {
+        unlocked[AchievementId.styleSwitcher] = DateTime.now();
+        newlyUnlocked.add(achievementById(AchievementId.styleSwitcher));
+      } else {
+        pending.add(AchievementId.styleSwitcher);
+      }
+    }
+
+    await _saveState(
+      postUpdatePlays: state.postUpdatePlays,
+      unlocked: unlocked,
+      pending: pending,
+      triedStyles: triedStyles,
+    );
+    return newlyUnlocked;
+  }
+
+  /// Evaluates all history-based achievements from [events].
+  static Set<AchievementId> evaluatePlayHistory(List<PlayEvent> events) {
+    final earned = <AchievementId>{};
+    if (events.isEmpty) return earned;
+
+    if (events.length >= 100) {
+      earned.add(AchievementId.centuryPlays);
+    }
+
+    var totalMs = 0;
+    final activeDays = <DateTime>{};
+    final perDaySongCounts = <String, Map<String, int>>{};
+    final perDayArtists = <String, Set<String>>{};
+
+    for (final e in events) {
+      final ms = e.listenedMs > 0 ? e.listenedMs : (e.durationMs ?? 0);
+      totalMs += ms;
+
+      final dt = e.playedAt;
+      final day = DateTime(dt.year, dt.month, dt.day);
+      activeDays.add(day);
+      final dayKey = '${dt.year}-${dt.month}-${dt.day}';
+
+      if (dt.hour >= 0 && dt.hour < 4) {
+        earned.add(AchievementId.nightOwl);
+      } else if (dt.hour >= 5 && dt.hour < 8) {
+        earned.add(AchievementId.earlyBird);
+      }
+
+      if (e.songPath.toLowerCase().endsWith('.flac')) {
+        earned.add(AchievementId.pureLossless);
+      }
+
+      final songMap = perDaySongCounts.putIfAbsent(dayKey, () => {});
+      final songCount = (songMap[e.songPath] ?? 0) + 1;
+      songMap[e.songPath] = songCount;
+      if (songCount >= 5) {
+        earned.add(AchievementId.onRepeat);
+      }
+
+      final artist = (e.artist ?? '').trim().toLowerCase();
+      if (artist.isNotEmpty && artist != 'unknown' && artist != 'unknown artist') {
+        final artistSet = perDayArtists.putIfAbsent(dayKey, () => {});
+        artistSet.add(artist);
+        if (artistSet.length >= 5) {
+          earned.add(AchievementId.sceneHopper);
+        }
+      }
+    }
+
+    final totalHours = totalMs / 3600000.0;
+    if (totalHours >= 1) earned.add(AchievementId.hours1);
+    if (totalHours >= 24) earned.add(AchievementId.hours24);
+    if (totalHours >= 100) earned.add(AchievementId.hours100);
+    if (totalHours >= 500) earned.add(AchievementId.hours500);
+    if (totalHours >= 1000) earned.add(AchievementId.hours1000);
+
+    final streak = computeLongestStreak(activeDays);
+    if (streak >= 3) earned.add(AchievementId.streak3);
+    if (streak >= 7) earned.add(AchievementId.streak7);
+    if (streak >= 30) earned.add(AchievementId.streak30);
+    if (streak >= 90) earned.add(AchievementId.streak90);
+    if (streak >= 100) earned.add(AchievementId.streak100);
+    if (streak >= 365) earned.add(AchievementId.streak365);
+
+    return earned;
+  }
+
+  static int computeLongestStreak(Set<DateTime> activeDays) {
+    if (activeDays.isEmpty) return 0;
+    final sorted = activeDays.toList()..sort();
+    var best = 1;
+    var current = 1;
+    for (var i = 1; i < sorted.length; i++) {
+      if (sorted[i].difference(sorted[i - 1]).inDays == 1) {
+        current++;
+        if (current > best) best = current;
+      } else {
+        current = 1;
+      }
+    }
+    return best;
+  }
+
+  static AchievementId? _parseId(String raw) {
+    for (final v in AchievementId.values) {
+      if (v.name == raw) return v;
+    }
+    return null;
+  }
+}

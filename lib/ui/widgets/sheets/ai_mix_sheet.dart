@@ -5,6 +5,8 @@ import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/features/achievements/domain/achievement_models.dart';
+import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
 import 'package:looper_player/features/library/presentation/providers/library/library_notifier.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/features/playlists/data/services/playlist_service.dart';
@@ -227,6 +229,9 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
         : _playlistNameController.text.trim();
 
     await PlaylistService.createWithSongs(name, res.songs);
+    await ref
+        .read(achievementsProvider.notifier)
+        .onFeatureEarned(AchievementId.personalDj);
     if (!mounted) return;
     Navigator.pop(context);
     ScaffoldMessenger.of(widget.parentContext).showSnackBar(
@@ -249,6 +254,9 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
         playback.addToQueue(song);
       }
     }
+    await ref
+        .read(achievementsProvider.notifier)
+        .onFeatureEarned(AchievementId.personalDj);
 
     if (!mounted) return;
     Navigator.pop(context);
