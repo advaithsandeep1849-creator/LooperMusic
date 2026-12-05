@@ -20,19 +20,29 @@ class _SearchIdle extends ConsumerWidget {
 
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 180),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s8,
+        AppSpacing.s16,
+        180,
+      ),
       children: [
         HomeSectionHeader(
           label: l10n.recentEyebrow,
           title: l10n.searchesTitle,
-          padding: const EdgeInsets.fromLTRB(4, 8, 0, 14),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s4,
+            AppSpacing.s8,
+            0,
+            AppSpacing.s14,
+          ),
           trailing: _Pill(
             label: l10n.clear,
             onTap: () => ref.read(recentSearchesProvider.notifier).clear(),
           ),
         ),
         AnalyzeCard(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(AppSpacing.s10),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -50,9 +60,9 @@ class _SearchIdle extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
         Padding(
-          padding: const EdgeInsets.only(left: 4),
+          padding: const EdgeInsets.only(left: AppSpacing.s4),
           child: Text(
             l10n.searchScopeHint,
             style: AppFonts.jostStyle(
@@ -81,12 +91,12 @@ class _RecentChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xxl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.only(left: 12),
+          padding: const EdgeInsets.only(left: AppSpacing.s12),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -95,7 +105,7 @@ class _RecentChip extends StatelessWidget {
                 size: 14,
                 color: Colors.white.withValues(alpha: 0.5),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Flexible(
                 child: Text(
                   term,
@@ -108,7 +118,7 @@ class _RecentChip extends StatelessWidget {
                 onTap: onRemove,
                 customBorder: const CircleBorder(),
                 child: Padding(
-                  padding: const EdgeInsets.all(11),
+                  padding: const EdgeInsets.all(AppSpacing.s11),
                   child: Icon(
                     LucideIcons.x,
                     size: 14,
@@ -157,12 +167,15 @@ class _CenteredMessage extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s32,
+          vertical: AppSpacing.s24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 56, color: Colors.white.withValues(alpha: 0.18)),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -172,7 +185,7 @@ class _CenteredMessage extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               detail,
               textAlign: TextAlign.center,

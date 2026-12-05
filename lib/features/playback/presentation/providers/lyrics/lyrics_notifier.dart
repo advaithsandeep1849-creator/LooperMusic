@@ -75,11 +75,7 @@ class Lyrics extends _$Lyrics {
     bool force = false,
     bool includeInstrumental = false,
   }) {
-    _fetchLyrics(
-      song,
-      force: force,
-      includeInstrumental: includeInstrumental,
-    );
+    _fetchLyrics(song, force: force, includeInstrumental: includeInstrumental);
   }
 
   Future<void> _fetchLyrics(

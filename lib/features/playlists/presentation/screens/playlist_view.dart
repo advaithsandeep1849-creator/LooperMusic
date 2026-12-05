@@ -24,6 +24,7 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/ui/widgets/common/filter_pill.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'playlist_view.g.dart';
 
 // Named 'PlaylistList' (not 'Playlist') to avoid colliding with the
@@ -167,14 +168,16 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
                     size: 64,
                     color: Colors.grey.withValues(alpha: 0.2),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   Text(
                     l10n.noPlaylistsYet,
                     style: AppFonts.jostStyle(color: Colors.grey),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.s24),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s32,
+                    ),
                     child: _PlaylistActions(
                       onCreate: () => _showCreateDialog(context, ref),
                     ),
@@ -186,14 +189,24 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s24,
+                    AppSpacing.s12,
+                    AppSpacing.s24,
+                    0,
+                  ),
                   child: _PlaylistActions(
                     onCreate: () => _showCreateDialog(context, ref),
                   ),
                 ),
                 if (showOnline)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s20,
+                      AppSpacing.s12,
+                      AppSpacing.s20,
+                      AppSpacing.s12,
+                    ),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -207,7 +220,7 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
                               () => _filter = _PlaylistSourceFilter.all,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           FilterPill(
                             label: 'On Device (${playlists.length})',
                             isSelected:
@@ -217,7 +230,7 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
                               () => _filter = _PlaylistSourceFilter.onDevice,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           FilterPill(
                             label: 'YouTube Music (${onlinePlaylists.length})',
                             isSelected:
@@ -241,7 +254,12 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
                         )
                       : ListWave(
                           child: GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(24, 20, 24, 180),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.s24,
+                              AppSpacing.s20,
+                              AppSpacing.s24,
+                              180,
+                            ),
                             gridDelegate:
                                 const SliverGridDelegateWithMaxCrossAxisExtent(
                                   maxCrossAxisExtent: 200,
@@ -348,7 +366,7 @@ class PlaylistCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return InkWell(
       onTap: () => openPlaylist(context, ref, playlist),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -358,7 +376,7 @@ class PlaylistCard extends ConsumerWidget {
               coverPath: playlist.coverPath,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             playlist.name,
             style:
@@ -388,13 +406,13 @@ class _OnlinePlaylistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () => openOnlineCollection(context, collection),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -416,7 +434,7 @@ class _OnlinePlaylistCard extends StatelessWidget {
                     top: 6,
                     right: 6,
                     child: Container(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(AppSpacing.s4),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.6),
                         shape: BoxShape.circle,
@@ -432,7 +450,7 @@ class _OnlinePlaylistCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             collection.title,
             style: AppFonts.jostStyle(fontWeight: FontWeight.normal),
@@ -442,7 +460,7 @@ class _OnlinePlaylistCard extends StatelessWidget {
           Row(
             children: [
               const Icon(LucideIcons.cloud, size: 11, color: Colors.white38),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
               Expanded(
                 child: Text(
                   collection.subtitle ?? 'YouTube Music',
@@ -476,7 +494,7 @@ class _PlaylistActions extends StatelessWidget {
       child: Material(
         color: Colors.white.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
         ),
         clipBehavior: Clip.antiAlias,
@@ -495,7 +513,7 @@ class _PlaylistActions extends StatelessWidget {
                   size: 16,
                   color: Colors.white.withValues(alpha: 0.9),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Flexible(
                   child: Text(
                     label,
@@ -522,7 +540,7 @@ class _PlaylistActions extends StatelessWidget {
           label: l10n.newPlaylist,
           onTap: onCreate,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         button(
           icon: LucideIcons.fileInput,
           label: l10n.importLabel,

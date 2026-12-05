@@ -68,7 +68,12 @@ class _SectionHeader extends StatelessWidget {
     this.quiet = false,
   });
 
-  static const padding = EdgeInsets.fromLTRB(16, 18, 16, 0);
+  static const padding = EdgeInsets.fromLTRB(
+    AppSpacing.s16,
+    AppSpacing.s18,
+    AppSpacing.s16,
+    0,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +89,12 @@ class _SectionHeader extends StatelessWidget {
         label: label,
         title: title,
         trailing: action,
-        padding: const EdgeInsets.fromLTRB(20, 28, 16, 14),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s20,
+          AppSpacing.s28,
+          AppSpacing.s16,
+          AppSpacing.s14,
+        ),
       );
     }
     return Padding(
@@ -93,7 +103,7 @@ class _SectionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(left: 4),
+              padding: const EdgeInsets.only(left: AppSpacing.s4),
               child: Text(
                 title,
                 maxLines: 1,
@@ -189,17 +199,22 @@ class _ResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: () {
         AppHaptics.light();
         onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s10,
+          AppSpacing.s8,
+          AppSpacing.s8,
+          AppSpacing.s8,
+        ),
         child: Row(
           children: [
             thumb,
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,7 +228,7 @@ class _ResultRow extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     subtitle,
                     maxLines: 1,
@@ -247,13 +262,16 @@ class _ArtistBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: () {
         AppHaptics.light();
         onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s6,
+          vertical: AppSpacing.s4,
+        ),
         child: SizedBox(
           width: 84,
           child: Column(
@@ -264,7 +282,7 @@ class _ArtistBubble extends StatelessWidget {
                 round: true,
                 size: 80,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 artist.name,
                 textAlign: TextAlign.center,
@@ -294,20 +312,23 @@ class _AlbumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: () {
         AppHaptics.light();
         onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s6,
+          vertical: AppSpacing.s4,
+        ),
         child: SizedBox(
           width: 124,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _Thumb(path: album.artPath, icon: LucideIcons.disc3, size: 124),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 album.name,
                 maxLines: 1,
@@ -365,7 +386,7 @@ class _TopResultCard extends ConsumerWidget {
       color: isCurrent
           ? colorScheme.primary.withValues(alpha: 0.18)
           : Colors.white.withValues(alpha: 0.055),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -381,14 +402,14 @@ class _TopResultCard extends ConsumerWidget {
           }
         },
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpacing.s14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   _Thumb(path: song.artPath, icon: LucideIcons.music, size: 76),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppSpacing.s16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,7 +423,7 @@ class _TopResultCard extends ConsumerWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.s4),
                         _Highlighted(
                           text: song.artist ?? l10n.unknownArtist,
                           query: query,
@@ -411,7 +432,7 @@ class _TopResultCard extends ConsumerWidget {
                             fontSize: 14,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           song.album ?? l10n.unknownAlbum,
                           maxLines: 1,
@@ -424,7 +445,7 @@ class _TopResultCard extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Container(
                     width: 44,
                     height: 44,
@@ -441,7 +462,7 @@ class _TopResultCard extends ConsumerWidget {
                 ],
               ),
               if (snippet != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Row(
                   children: [
                     Icon(
@@ -449,7 +470,7 @@ class _TopResultCard extends ConsumerWidget {
                       size: 12,
                       color: colorScheme.primary,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(
                       child: _Highlighted(
                         text: snippet,
@@ -541,7 +562,7 @@ class _OnlineCardsSliverState extends ConsumerState<_OnlineCardsSliver> {
 
     return SliverMainAxisGroup(
       slivers: [
-        const SliverToBoxAdapter(child: SizedBox(height: 10)),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s10)),
         searchCardSliver(
           SliverList.builder(
             itemCount: cards.length,
@@ -584,7 +605,7 @@ class _OnlineCardsSliverState extends ConsumerState<_OnlineCardsSliver> {
                         child: Text(l10n.onlineLoadMore),
                       )
                     : const Padding(
-                        padding: EdgeInsets.all(16),
+                        padding: EdgeInsets.all(AppSpacing.s16),
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
               );

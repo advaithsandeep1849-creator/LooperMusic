@@ -14,7 +14,7 @@ class FadePlayPauseStopTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.music),
       title: Text(l10n.fadePlayPauseStop, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -29,7 +29,8 @@ class FadePlayPauseStopTile extends ConsumerWidget {
   }
 }
 
-class FadeDurationSlider extends ConsumerWidget {
+class FadeDurationSlider extends ConsumerWidget
+    implements SettingsStandaloneCard {
   const FadeDurationSlider({super.key});
 
   @override
@@ -62,7 +63,7 @@ class CrossfadeTile extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final crossmix = ref.watch(crossmixSettingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.gitCompare),
       title: Text(l10n.audioCrossfade, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -77,7 +78,8 @@ class CrossfadeTile extends ConsumerWidget {
   }
 }
 
-class CrossfadeDurationSlider extends ConsumerWidget {
+class CrossfadeDurationSlider extends ConsumerWidget
+    implements SettingsStandaloneCard {
   const CrossfadeDurationSlider({super.key});
 
   @override
@@ -108,7 +110,7 @@ class SmartTransitionsTile extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final crossmix = ref.watch(crossmixSettingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.sparkles),
       title: Text(l10n.smartTransitions, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -131,7 +133,7 @@ class BeatMixingTile extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final crossmix = ref.watch(crossmixSettingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.disc),
       title: Text(l10n.beatMixing, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -153,7 +155,7 @@ class ManageAudioFocusTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.phoneCall),
       title: Text(l10n.manageAudioFocusTitle, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -175,7 +177,7 @@ class ResumeAfterCallTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.phoneCall),
       title: Text(l10n.resumeAfterCallTitle, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -201,7 +203,7 @@ class ResumeOnStartTile extends ConsumerWidget {
     final enabled = settings.persistQueue;
     return Opacity(
       opacity: enabled ? 1.0 : 0.4,
-      child: SwitchListTile(
+      child: SettingsSwitchTile(
         secondary: const Icon(LucideIcons.power),
         title: Text(l10n.resumeOnStartTitle, style: _tileTitleStyle()),
         subtitle: settingsDesc(
@@ -226,7 +228,7 @@ class PersistQueueTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.save),
       title: Text(l10n.persistQueueTitle, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -250,7 +252,7 @@ class SearchPlaysOnlySongTile extends ConsumerWidget {
     final value = ref.watch(
       settingsProvider.select((s) => s.searchPlaysOnlySong),
     );
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.search),
       title: Text(l10n.searchPlaysOnlySongTitle, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -272,7 +274,7 @@ class KeepSongProgressTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.history),
       title: Text(l10n.keepSongProgressTitle, style: _tileTitleStyle()),
       subtitle: settingsDesc(
@@ -294,38 +296,22 @@ class ShuffleTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SwitchListTile(
-          secondary: const Icon(LucideIcons.shuffle),
-          title: Text(l10n.shuffleTitle, style: _tileTitleStyle()),
-          subtitle: settingsDesc(
-            context,
-            Text(
-              settings.shuffle
-                  ? l10n.shuffleEnabledDesc
-                  : l10n.shuffleDisabledDesc,
-              style: _tileSubtitleStyle(),
-            ),
-          ),
-          value: settings.shuffle,
-          onChanged: (value) {
-            ref.read(settingsProvider.notifier).updateShuffle(value);
-          },
+    // The "never restarts the song" note is part of the description now,
+    // shown with the others by the header's "i".
+    return SettingsSwitchTile(
+      title: Text(l10n.shuffleTitle, style: _tileTitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(
+          '${settings.shuffle ? l10n.shuffleEnabledDesc : l10n.shuffleDisabledDesc}'
+          '\n${l10n.shuffleSwitchingDesc}',
+          style: _tileSubtitleStyle(),
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: 72, right: 16, bottom: 12),
-          child: Text(
-            l10n.shuffleSwitchingDesc,
-            style: AppFonts.settingsStyle(
-              color: Colors.white30,
-              fontSize: 11,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ),
-      ],
+      ),
+      value: settings.shuffle,
+      onChanged: (value) {
+        ref.read(settingsProvider.notifier).updateShuffle(value);
+      },
     );
   }
 }
@@ -337,7 +323,7 @@ class ResumeOnBluetoothConnectTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final l10n = AppLocalizations.of(context)!;
-    return SwitchListTile(
+    return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.bluetooth),
       title: Text(l10n.resumeOnBluetoothConnectTitle, style: _tileTitleStyle()),
       subtitle: settingsDesc(

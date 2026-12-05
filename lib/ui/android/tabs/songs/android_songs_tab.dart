@@ -18,6 +18,8 @@ import '../../widgets/library_skeletons.dart';
 
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class AndroidSongsTab extends ConsumerStatefulWidget {
   const AndroidSongsTab({super.key});
 
@@ -165,20 +167,20 @@ class _AndroidSongsTabState extends ConsumerState<AndroidSongsTab> {
                     child: ValueListenableBuilder<bool>(
                       valueListenable: _isButtonVisible,
                       builder: (context, visible, child) => AnimatedSlide(
-                        duration: const Duration(milliseconds: 300),
+                        duration: AppDurations.medium2,
                         offset: visible ? Offset.zero : const Offset(0, 2),
                         child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 300),
+                          duration: AppDurations.medium2,
                           opacity: visible ? 1.0 : 0.0,
                           child: child,
                         ),
                       ),
                       child: AnimatedPadding(
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeInOut,
+                        duration: AppDurations.medium1,
+                        curve: AppCurves.inOut,
                         padding: EdgeInsets.only(
                           bottom: hasCurrentSong ? 200 : 120,
-                          right: 40,
+                          right: AppSpacing.s40,
                         ),
                         child: PremiumSection(
                           width: 48,

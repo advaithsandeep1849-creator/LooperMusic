@@ -14,6 +14,8 @@ import 'package:looper_player/ui/widgets/common/premium_section.dart';
 import 'package:looper_player/ui/widgets/sheets/song_options_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Round play button with its own tap target. [light]: white disc, black
 /// icon (on artwork); otherwise a translucent disc (on dark cards).
 class OnlinePlayButton extends StatelessWidget {
@@ -81,7 +83,7 @@ class TrackShelfActions extends ConsumerWidget {
             child: homeSectionPlayIcon,
           ),
         if (hasViewAll) ...[
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           ViewAllHeaderButton(onTap: () => openShelfViewAll(context, shelf)),
         ],
       ],
@@ -177,7 +179,7 @@ class _SpeedDialShelfState extends ConsumerState<SpeedDialShelf> {
             itemCount: pages,
             onPageChanged: (p) => _page.value = p,
             itemBuilder: (context, p) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               child: Wrap(
                 spacing: gap,
                 runSpacing: gap,
@@ -197,7 +199,7 @@ class _SpeedDialShelfState extends ConsumerState<SpeedDialShelf> {
           ValueListenableBuilder(
             valueListenable: _page,
             builder: (_, current, _) => Padding(
-              padding: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.only(top: AppSpacing.s10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -205,7 +207,9 @@ class _SpeedDialShelfState extends ConsumerState<SpeedDialShelf> {
                     Container(
                       width: 8,
                       height: 8,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s3,
+                      ),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: p == current ? Colors.white : Colors.white30,
@@ -236,7 +240,7 @@ class _SpeedDialTile extends ConsumerWidget {
     return SizedBox.square(
       dimension: size,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -297,16 +301,16 @@ class VideoCardShelf extends ConsumerWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: CardSnapPhysics(extent: cardW + 12),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
             itemCount: math.min(15, songs.length),
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
             itemBuilder: (context, i) {
               final s = songs[i];
               final d = s.durationMs;
               return SizedBox(
                 width: cardW,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                   onTap: () => playOnlineSongs(ref, songs, i),
                   onLongPress: () => _songMenu(context, ref, s),
                   child: Column(
@@ -318,7 +322,7 @@ class VideoCardShelf extends ConsumerWidget {
                             imageUrl: s.thumbnail,
                             width: cardW,
                             height: artH,
-                            borderRadius: BorderRadius.circular(5),
+                            borderRadius: BorderRadius.circular(AppRadius.xs),
                           ),
                           if (d != null && d > 0)
                             Positioned(
@@ -326,12 +330,14 @@ class VideoCardShelf extends ConsumerWidget {
                               bottom: 8,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
+                                  horizontal: AppSpacing.s6,
+                                  vertical: AppSpacing.s2,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.black.withValues(alpha: 0.75),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
                                 ),
                                 child: Text(
                                   formatOnlineDuration(d),
@@ -341,7 +347,7 @@ class VideoCardShelf extends ConsumerWidget {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.s8),
                       Text(
                         s.title,
                         maxLines: 1,
@@ -400,9 +406,9 @@ class DiscoverCardShelf extends ConsumerWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: CardSnapPhysics(extent: cardW + 12),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
             itemCount: math.min(10, songs.length),
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
             itemBuilder: (context, i) {
               final s = songs[i];
               return GestureDetector(
@@ -412,7 +418,7 @@ class DiscoverCardShelf extends ConsumerWidget {
                 child: SizedBox.square(
                   dimension: cardW,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -435,7 +441,7 @@ class DiscoverCardShelf extends ConsumerWidget {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(AppSpacing.s16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -510,22 +516,27 @@ class FeaturedReleaseShelf extends StatelessWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: CardSnapPhysics(extent: cardW),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
             itemCount: math.min(10, items.length),
-            separatorBuilder: (_, _) => const SizedBox(width: 16),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s16),
             itemBuilder: (context, i) {
               final c = items[i];
               final sub = collectionSubtitle(l10n, c);
               return SizedBox(
                 width: cardW - 16,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                   onTap: () => openOnlineCollection(context, c),
                   child: Row(
                     children: [
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s4,
+                            AppSpacing.s4,
+                            AppSpacing.s12,
+                            AppSpacing.s4,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -536,7 +547,7 @@ class FeaturedReleaseShelf extends StatelessWidget {
                                 style: _title(18),
                               ),
                               if (sub != null) ...[
-                                const SizedBox(height: 6),
+                                const SizedBox(height: AppSpacing.s6),
                                 Text(
                                   sub,
                                   maxLines: 1,
@@ -602,9 +613,9 @@ class PlaylistPreviewShelf extends StatelessWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: CardSnapPhysics(extent: cardW + 20),
-            padding: const EdgeInsets.symmetric(horizontal: 22),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s22),
             itemCount: math.min(10, items.length),
-            separatorBuilder: (_, _) => const SizedBox(width: 20),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s20),
             itemBuilder: (context, i) => _PlaylistPreviewCard(
               collection: items[i],
               width: cardW,
@@ -651,7 +662,7 @@ class _PlaylistPreviewCard extends ConsumerWidget {
       height: math.max(54.0, scaler.scale(56)),
       child: Row(
         children: [
-          if (!wide) ...[art(54), const SizedBox(width: 14)],
+          if (!wide) ...[art(54), const SizedBox(width: AppSpacing.s14)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,7 +685,10 @@ class _PlaylistPreviewCard extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(left: 8, right: 8),
+            padding: const EdgeInsets.only(
+              left: AppSpacing.s8,
+              right: AppSpacing.s8,
+            ),
             child: OnlinePlayButton(
               light: true,
               size: 49,
@@ -698,14 +712,19 @@ class _PlaylistPreviewCard extends ConsumerWidget {
 
     return Material(
       color: HSLColor.fromAHSL(1, hue, 0.15, 0.075).toColor(),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.ml),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => openOnlineCollection(context, c),
         child: SizedBox(
           width: width,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 8, 14),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s18,
+              AppSpacing.s18,
+              AppSpacing.s8,
+              AppSpacing.s14,
+            ),
             child: wide
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -716,17 +735,21 @@ class _PlaylistPreviewCard extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             art(120),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpacing.s8),
                             header,
                           ],
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppSpacing.s16),
                       Expanded(child: Column(children: rows)),
                     ],
                   )
                 : Column(
-                    children: [header, const SizedBox(height: 18), ...rows],
+                    children: [
+                      header,
+                      const SizedBox(height: AppSpacing.s18),
+                      ...rows,
+                    ],
                   ),
           ),
         ),
@@ -744,12 +767,12 @@ class _PreviewRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = songs[index];
     return InkWell(
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(AppRadius.xs),
       onTap: () => playOnlineSongs(ref, songs, index),
       child: Row(
         children: [
           OnlineArt(url: s.thumbnail, size: 42, cornerRadius: 5),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -806,15 +829,15 @@ class MixCardShelf extends ConsumerWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: CardSnapPhysics(extent: cardW + 20),
-            padding: const EdgeInsets.symmetric(horizontal: 22),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s22),
             itemCount: math.min(10, items.length),
-            separatorBuilder: (_, _) => const SizedBox(width: 20),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s20),
             itemBuilder: (context, i) {
               final c = items[i];
               final sub = collectionSubtitle(l10n, c);
               final hue = (c.title.hashCode.abs() % 360).toDouble();
               return Material(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.ml),
                 clipBehavior: Clip.antiAlias,
                 child: Ink(
                   width: cardW,
@@ -834,7 +857,12 @@ class MixCardShelf extends ConsumerWidget {
                   child: InkWell(
                     onTap: () => openOnlineCollection(context, c),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s18,
+                        0,
+                        AppSpacing.s18,
+                        0,
+                      ),
                       child: Row(
                         children: [
                           OnlineArt(
@@ -843,7 +871,7 @@ class MixCardShelf extends ConsumerWidget {
                             cornerRadius: 5,
                             icon: LucideIcons.listMusic,
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: AppSpacing.s14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -867,7 +895,7 @@ class MixCardShelf extends ConsumerWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           OnlinePlayButton(
                             light: true,
                             size: 49,

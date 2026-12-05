@@ -7,6 +7,8 @@ import 'package:looper_player/features/playback/presentation/providers/playback/
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Paths of the songs still to come, or null when nothing is loaded. Built
 /// once per queue change, so rows never scan the queue on a position tick.
 final upcomingPathsProvider = Provider<Set<String>?>((ref) {
@@ -73,7 +75,7 @@ class QueueToggle extends ConsumerWidget {
             child: Align(
               alignment: alignment,
               child: SizedBox(
-                width: 20,
+                width: AppSpacing.s20,
                 child: QueueAddIcon(
                   queued: queued,
                   size: 18,

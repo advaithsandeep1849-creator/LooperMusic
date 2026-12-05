@@ -5,6 +5,8 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/analyze/domain/analyze_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Shared building blocks for the Looper Analyze report: one section header
 /// style, one card surface, and the locale-aware labels every section uses.
 
@@ -24,7 +26,10 @@ class AnalyzeSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 12),
+      padding: const EdgeInsets.only(
+        left: AppSpacing.s4,
+        bottom: AppSpacing.s12,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -57,7 +62,10 @@ class AnalyzeSectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.s12),
+            trailing!,
+          ],
         ],
       ),
     );
@@ -76,7 +84,7 @@ class AnalyzeCard extends StatelessWidget {
   const AnalyzeCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(AppSpacing.s16),
     this.radius = 12,
     this.gradient,
   });

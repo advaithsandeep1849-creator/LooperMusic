@@ -23,7 +23,7 @@ void _showAudioCapabilitiesSheet(BuildContext context, WidgetRef ref) {
                 Row(
                   children: [
                     Icon(LucideIcons.activity, color: accentColor, size: 22),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.s12),
                     Text(
                       l10n.deviceAudioCapabilities,
                       style: AppFonts.jostStyle(
@@ -34,19 +34,21 @@ void _showAudioCapabilitiesSheet(BuildContext context, WidgetRef ref) {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 const Divider(color: Colors.white10),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 if (snapshot.connectionState == ConnectionState.waiting)
                   const Center(
                     child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 30),
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.s30),
                       child: CircularProgressIndicator(),
                     ),
                   )
                 else if (capabilities.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 30),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s30,
+                    ),
                     child: Text(
                       l10n.noPlaybackActiveCapabilities,
                       style: AppFonts.jostStyle(
@@ -63,7 +65,9 @@ void _showAudioCapabilitiesSheet(BuildContext context, WidgetRef ref) {
                       child: Column(
                         children: capabilities.entries.map((entry) {
                           return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpacing.s10,
+                            ),
                             child: Row(
                               children: [
                                 Text(
@@ -90,7 +94,7 @@ void _showAudioCapabilitiesSheet(BuildContext context, WidgetRef ref) {
                       ),
                     ),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
               ],
             ),
           );

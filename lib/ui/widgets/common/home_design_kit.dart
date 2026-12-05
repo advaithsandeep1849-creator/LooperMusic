@@ -3,15 +3,17 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Pieces of the Home design (Figma "iPhone 17 - 617…621"), shared by the
 /// hero, the local sections and the online shelves.
 
 /// Secondary text on Home: song artists, card subtitles, section labels.
-const kHomeGrey = Color(0xFF808080);
+const kHomeGrey = AppColors.grey80;
 
 /// The pale pill / circle behind the hero's Play and dice buttons.
-const kHomeHeroButton = Color(0xFFE9E9E9);
-const kHomeHeroButtonInk = Color(0xFF1D1D1D);
+const kHomeHeroButton = AppColors.greyE9;
+const kHomeHeroButtonInk = AppColors.grey1D;
 
 // Icons traced from the design file, in their own boxes.
 const _logoSvg =
@@ -62,7 +64,7 @@ class HomeRoundButton extends StatelessWidget {
     required this.child,
     required this.onTap,
     this.size = 41,
-    this.color = const Color(0x1AFFFFFF),
+    this.color = AppColors.white10,
     this.semanticLabel,
   });
 
@@ -100,14 +102,14 @@ class HomeViewAllPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0x1AFFFFFF),
+    color: AppColors.white10,
     shape: const StadiumBorder(),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
       child: Container(
         height: 41,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s18),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -119,7 +121,7 @@ class HomeViewAllPill extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             const Icon(LucideIcons.arrowRight, size: 16, color: Colors.white),
           ],
         ),
@@ -215,7 +217,12 @@ class HomeSectionHeader extends StatelessWidget {
     required this.title,
     this.label,
     this.trailing,
-    this.padding = const EdgeInsets.fromLTRB(23, 36, 16, 16),
+    this.padding = const EdgeInsets.fromLTRB(
+      AppSpacing.s23,
+      AppSpacing.s36,
+      AppSpacing.s16,
+      AppSpacing.s16,
+    ),
   });
 
   final String title;
@@ -264,7 +271,10 @@ class HomeSectionHeader extends StatelessWidget {
                     ],
                   ),
           ),
-          if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.s12),
+            trailing!,
+          ],
         ],
       ),
     );
@@ -289,8 +299,8 @@ class HomeRowArrows extends StatelessWidget {
     target = target.clamp(p.minScrollExtent, p.maxScrollExtent);
     controller.animateTo(
       target,
-      duration: const Duration(milliseconds: 420),
-      curve: Curves.easeOutCubic,
+      duration: AppDurations.medium4,
+      curve: AppCurves.standard,
     );
   }
 
@@ -309,7 +319,7 @@ class HomeRowArrows extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.s6),
         HomeRoundButton(
           semanticLabel: m.nextPageTooltip,
           onTap: () => _page(context, 1),

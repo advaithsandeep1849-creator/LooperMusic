@@ -20,7 +20,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
             Row(
               children: [
                 Icon(LucideIcons.sliders, color: accentColor, size: 22),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Text(
                   l10n.equalizerTargetMode,
                   style: AppFonts.jostStyle(
@@ -31,12 +31,12 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Text(
               l10n.equalizerTargetModeDesc,
               style: AppFonts.jostStyle(fontSize: 14, color: Colors.white70),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.s20),
 
             // Global Mode Card
             Container(
@@ -45,8 +45,8 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                     ? accentColor.withValues(alpha: 0.08)
                     : settings.darkTheme
                     ? Colors.white.withValues(alpha: 0.03)
-                    : const Color(0xFF1E1E1B),
-                borderRadius: BorderRadius.circular(16),
+                    : AppColors.warm1E,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: isGlobal
                       ? accentColor.withValues(alpha: 0.8)
@@ -55,8 +55,8 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                 ),
               ),
               child: PremiumSection(
-                borderRadius: BorderRadius.circular(16),
-                padding: const EdgeInsets.all(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                padding: const EdgeInsets.all(AppSpacing.s16),
                 useExpanded: false,
                 useCenter: false,
                 forceTransparent: true,
@@ -76,7 +76,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(AppSpacing.s8),
                       decoration: BoxDecoration(
                         color: isGlobal
                             ? accentColor.withValues(alpha: 0.15)
@@ -89,7 +89,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                         size: 20,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: AppSpacing.s14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +114,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.s6),
                           Text(
                             l10n.globalModeDesc,
                             style: AppFonts.jostStyle(
@@ -130,7 +130,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
 
             // Song-Specific Mode Card
             Container(
@@ -139,8 +139,8 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                     ? accentColor.withValues(alpha: 0.08)
                     : settings.darkTheme
                     ? Colors.white.withValues(alpha: 0.03)
-                    : const Color(0xFF1E1E1B),
-                borderRadius: BorderRadius.circular(16),
+                    : AppColors.warm1E,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: !isGlobal
                       ? accentColor.withValues(alpha: 0.8)
@@ -149,8 +149,8 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                 ),
               ),
               child: PremiumSection(
-                borderRadius: BorderRadius.circular(16),
-                padding: const EdgeInsets.all(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                padding: const EdgeInsets.all(AppSpacing.s16),
                 useExpanded: false,
                 useCenter: false,
                 forceTransparent: true,
@@ -170,7 +170,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(AppSpacing.s8),
                       decoration: BoxDecoration(
                         color: !isGlobal
                             ? accentColor.withValues(alpha: 0.15)
@@ -183,7 +183,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                         size: 20,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: AppSpacing.s14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,7 +208,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.s6),
                           Text(
                             l10n.songSpecificModeDesc,
                             style: AppFonts.jostStyle(
@@ -224,7 +224,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.s20),
 
             // Button to view Audio capabilities
             TextButton.icon(

@@ -7,10 +7,7 @@ import 'package:looper_player/features/sources/domain/stream_format.dart';
 
 /// Jellyfin `MusicSource` implementation (`docs/lossless/04`).
 class JellyfinSource implements MusicSource {
-  JellyfinSource({
-    required this.config,
-    required JellyfinApi api,
-  }) : _api = api;
+  JellyfinSource({required this.config, required JellyfinApi api}) : _api = api;
 
   final SourceConfig config;
   final JellyfinApi _api;
@@ -63,17 +60,17 @@ class JellyfinSource implements MusicSource {
     final cached = _formats[trackId];
     return switch (request) {
       LosslessRequest() || BestRequest() => SourceStream(
-          _api.streamUrl(trackId),
-          format: cached?.format ?? const StreamFormat(),
-          durationSec: cached?.durationSec,
-          seekable: true,
-        ),
+        _api.streamUrl(trackId),
+        format: cached?.format ?? const StreamFormat(),
+        durationSec: cached?.durationSec,
+        seekable: true,
+      ),
       CappedRequest(:final maxKbps) => SourceStream(
-          _api.streamUrl(trackId, maxBitRateBps: maxKbps * 1000),
-          format: StreamFormat(codec: 'opus', kbps: maxKbps, verified: false),
-          durationSec: cached?.durationSec,
-          seekable: false,
-        ),
+        _api.streamUrl(trackId, maxBitRateBps: maxKbps * 1000),
+        format: StreamFormat(codec: 'opus', kbps: maxKbps, verified: false),
+        durationSec: cached?.durationSec,
+        seekable: false,
+      ),
     };
   }
 }

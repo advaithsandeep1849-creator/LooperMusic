@@ -16,7 +16,6 @@ class ExportBackupTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.upload),
       title: Text(l10n.exportBackupJson, style: _tileTitleStyle()),
       subtitle: settingsDesc(
         context,
@@ -24,7 +23,7 @@ class ExportBackupTile extends ConsumerWidget {
       ),
       trailing: const Icon(
         LucideIcons.chevronRight,
-        color: Colors.white30,
+        color: Colors.white,
         size: 18,
       ),
       onTap: () {
@@ -42,7 +41,6 @@ class ImportBackupTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.download),
       title: Text(l10n.importBackupJson, style: _tileTitleStyle()),
       subtitle: settingsDesc(
         context,
@@ -50,7 +48,7 @@ class ImportBackupTile extends ConsumerWidget {
       ),
       trailing: const Icon(
         LucideIcons.chevronRight,
-        color: Colors.white30,
+        color: Colors.white,
         size: 18,
       ),
       onTap: () {
@@ -68,7 +66,6 @@ class ImportM3uPlaylistTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.listMusic),
       title: Text(l10n.importM3uPlaylist, style: _tileTitleStyle()),
       subtitle: settingsDesc(
         context,
@@ -76,7 +73,7 @@ class ImportM3uPlaylistTile extends ConsumerWidget {
       ),
       trailing: const Icon(
         LucideIcons.chevronRight,
-        color: Colors.white30,
+        color: Colors.white,
         size: 18,
       ),
       onTap: () {
@@ -94,7 +91,6 @@ class ExportLogsTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.fileText),
       title: Text(l10n.exportDiagnosticsLogs, style: _tileTitleStyle()),
       subtitle: settingsDesc(
         context,
@@ -102,7 +98,7 @@ class ExportLogsTile extends ConsumerWidget {
       ),
       trailing: const Icon(
         LucideIcons.chevronRight,
-        color: Colors.white30,
+        color: Colors.white,
         size: 18,
       ),
       onTap: () {
@@ -120,7 +116,6 @@ class ClearLogsTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
-      leading: const Icon(LucideIcons.trash2, color: Colors.redAccent),
       title: Text(
         l10n.clearDiagnosticsLogs,
         style: AppFonts.settingsStyle(

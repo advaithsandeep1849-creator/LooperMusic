@@ -9,6 +9,8 @@ import 'package:looper_player/ui/android/widgets/queue_bottom_sheet.dart';
 import '../../widgets/premium_section.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Shuffle / repeat / next up / lyrics as four equal icon-only tiles styled
 /// like the prev / play / next transport row: pill-rounded outer ends, 12dp
 /// inner corners, 6dp gaps. Shown instead of the two pill groups when the
@@ -27,7 +29,7 @@ class SegmentedUtilityRow extends ConsumerWidget {
   final bool useBlur;
   final VoidCallback onLyrics;
 
-  static const Radius _inner = Radius.circular(12);
+  static const Radius _inner = Radius.circular(AppRadius.lg);
   static final Color _idle = Colors.white.withValues(alpha: 0.04);
   static final Color _active = Colors.white.withValues(alpha: 0.10);
   static final Color _dimIcon = Colors.white.withValues(alpha: 0.5);
@@ -86,10 +88,10 @@ class SegmentedUtilityRow extends ConsumerWidget {
             },
             child: icon(AppIcons.shuffle, isShuffle ? Colors.white : _dimIcon),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           // Repeat (no hero tag: the navbar only has three morph targets)
           tile(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             backgroundColor: isRepeat ? _active : _idle,
             onTap: () {
               AppHaptics.selection();
@@ -104,11 +106,11 @@ class SegmentedUtilityRow extends ConsumerWidget {
               isRepeat ? Colors.white : _dimIcon,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           // Next Up
           tile(
             heroTag: 'nav_morph_2',
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: () {
               AppHaptics.medium();
               showModalBottomSheet(
@@ -121,7 +123,7 @@ class SegmentedUtilityRow extends ConsumerWidget {
             },
             child: icon(AppIcons.queue, Colors.white),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           // Lyrics
           tile(
             heroTag: 'nav_morph_3',

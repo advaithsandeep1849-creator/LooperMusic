@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Where a list of [itemCount] equal rows is scrolled to, as the index of the
 /// row at the top of the viewport. Pure, so the label logic is testable.
 int fastScrollIndex({
@@ -220,7 +222,7 @@ class _FastScrollerState extends State<FastScroller> {
                                 },
                                 child: AnimatedOpacity(
                                   opacity: visible ? 1 : 0,
-                                  duration: const Duration(milliseconds: 180),
+                                  duration: AppDurations.short4,
                                   child: Align(
                                     alignment: AlignmentDirectional.centerEnd,
                                     child: AnimatedContainer(
@@ -228,7 +230,7 @@ class _FastScrollerState extends State<FastScroller> {
                                         milliseconds: 120,
                                       ),
                                       margin: const EdgeInsetsDirectional.only(
-                                        end: 4,
+                                        end: AppSpacing.s4,
                                       ),
                                       width: dragging ? 8 : 5,
                                       height: _thumbHeight,
@@ -238,7 +240,9 @@ class _FastScrollerState extends State<FastScroller> {
                                             : Colors.white.withValues(
                                                 alpha: 0.45,
                                               ),
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.md,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -271,11 +275,11 @@ class _LabelBubble extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minWidth: 56, maxWidth: 220),
       height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12)],
       ),
       child: Text(

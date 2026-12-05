@@ -19,6 +19,7 @@ import 'package:looper_player/ui/widgets/player/player_spectrum.dart';
 
 import 'visualizer_levels.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'visualizer_painters.dart';
 
 /// Wraps the Now Playing artwork with a music-reactive effect (the "Artwork
@@ -103,7 +104,7 @@ class _ArtworkVisualizerState extends ConsumerState<ArtworkVisualizer>
   late final Ticker _ticker = createTicker(_onTick);
   late final AnimationController _colorAnim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 700),
+    duration: AppDurations.extraLong1,
   );
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
   late final Listenable _repaint = Listenable.merge([_frame, _colorAnim]);
@@ -151,7 +152,7 @@ class _ArtworkVisualizerState extends ConsumerState<ArtworkVisualizer>
       _scene.palette = _ScenePalette.lerp(
         _fromPalette!,
         _toPalette!,
-        Curves.easeInOut.transform(_colorAnim.value),
+        AppCurves.inOut.transform(_colorAnim.value),
       );
     });
   }
@@ -398,7 +399,7 @@ class _ArtworkVisualizerState extends ConsumerState<ArtworkVisualizer>
       child: IgnorePointer(
         child: AnimatedOpacity(
           opacity: show && !widget.suspended ? 1 : 0,
-          duration: const Duration(milliseconds: 250),
+          duration: AppDurations.medium1,
           child: show
               ? RepaintBoundary(
                   child: front

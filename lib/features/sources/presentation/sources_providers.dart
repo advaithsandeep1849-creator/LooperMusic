@@ -38,15 +38,15 @@ class SourceRegistryNotifier extends Notifier<List<SourceConfig>> {
 
 final sourceRegistryProvider =
     NotifierProvider<SourceRegistryNotifier, List<SourceConfig>>(
-  SourceRegistryNotifier.new,
-);
+      SourceRegistryNotifier.new,
+    );
 
 /// Fresh health check per source when the Sources screen opens (`02`).
-final sourceHealthProvider =
-    FutureProvider.autoDispose.family<SourceHealth, String>((ref, configId) async {
-  final source = await SourceRegistry.instance.sourceFor(configId);
-  if (source == null) {
-    return const HealthRejected('Source not configured');
-  }
-  return source.health();
-});
+final sourceHealthProvider = FutureProvider.autoDispose
+    .family<SourceHealth, String>((ref, configId) async {
+      final source = await SourceRegistry.instance.sourceFor(configId);
+      if (source == null) {
+        return const HealthRejected('Source not configured');
+      }
+      return source.health();
+    });

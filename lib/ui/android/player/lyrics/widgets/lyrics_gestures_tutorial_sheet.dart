@@ -6,6 +6,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class _GestureTip {
   final IconData icon;
   final String title;
@@ -139,12 +141,12 @@ class _LyricsGesturesTutorialSheetState
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _menuTab = menu),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: AppDurations.short4,
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: selected ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Text(
                 label,
@@ -172,7 +174,7 @@ class _LyricsGesturesTutorialSheetState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
               child: Text(
                 l10n.lyricsGestures,
                 style: AppFonts.jostStyle(
@@ -182,26 +184,26 @@ class _LyricsGesturesTutorialSheetState
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
             Container(
-              padding: const EdgeInsets.all(4),
+              padding: const EdgeInsets.all(AppSpacing.s4),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: Row(
                 children: [
                   tab(l10n.lyricsTipsGestures, false),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: AppSpacing.s4),
                   tab(l10n.lyricsTipsMenu, true),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
             Flexible(
               child: SingleChildScrollView(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: AppDurations.short4,
                   child: _menuTab
                       ? _TipList(
                           key: const ValueKey('menu'),
@@ -212,7 +214,8 @@ class _LyricsGesturesTutorialSheetState
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             for (var row = 0; row < 2; row++) ...[
-                              if (row > 0) const SizedBox(height: 10),
+                              if (row > 0)
+                                const SizedBox(height: AppSpacing.s10),
                               IntrinsicHeight(
                                 child: Row(
                                   crossAxisAlignment:
@@ -221,7 +224,7 @@ class _LyricsGesturesTutorialSheetState
                                     Expanded(
                                       child: _TipCard(tip: quick[row * 2]),
                                     ),
-                                    const SizedBox(width: 10),
+                                    const SizedBox(width: AppSpacing.s10),
                                     Expanded(
                                       child: _TipCard(tip: quick[row * 2 + 1]),
                                     ),
@@ -229,14 +232,14 @@ class _LyricsGesturesTutorialSheetState
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpacing.s10),
                             _TipCard(tip: scroll, wide: true),
                           ],
                         ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             SizedBox(
               height: 54,
               child: FilledButton(
@@ -277,7 +280,7 @@ class _TipCard extends StatelessWidget {
       width: wide ? 56 : null,
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Icon(tip.icon, color: Colors.white, size: 26),
     );
@@ -293,7 +296,7 @@ class _TipCard extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: AppSpacing.s3),
         Text(
           tip.description,
           style: AppFonts.jostStyle(
@@ -305,22 +308,26 @@ class _TipCard extends StatelessWidget {
       ],
     );
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
-        borderRadius: BorderRadius.circular(22),
+        color: AppColors.grey18,
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
       child: wide
           ? Row(
               children: [
                 iconTile,
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpacing.s14),
                 Expanded(child: text),
               ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [iconTile, const SizedBox(height: 14), text],
+              children: [
+                iconTile,
+                const SizedBox(height: AppSpacing.s14),
+                text,
+              ],
             ),
     );
   }
@@ -335,10 +342,10 @@ class _TipList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
-        borderRadius: BorderRadius.circular(22),
+        color: AppColors.grey18,
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
       child: Column(
         children: [
@@ -346,16 +353,19 @@ class _TipList extends StatelessWidget {
             if (i > 0)
               Container(
                 height: 1,
-                margin: const EdgeInsets.symmetric(horizontal: 16),
+                margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
                 color: Colors.white.withValues(alpha: 0.06),
               ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s12,
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(tips[i].icon, color: Colors.white, size: 20),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: AppSpacing.s14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,7 +378,7 @@ class _TipList extends StatelessWidget {
                             color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           tips[i].description,
                           style: AppFonts.jostStyle(

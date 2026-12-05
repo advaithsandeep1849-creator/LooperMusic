@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/core/services/orientation_policy.dart';
@@ -35,6 +36,8 @@ import 'package:looper_player/ui/widgets/common/desktop_ui_scale.dart';
 import 'core/utils/logger_helper.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/sources/data/source_registry.dart';
+
+import 'package:looper_player/core/theme/app_tokens.dart';
 
 final dbInitializerProvider = FutureProvider<void>((ref) async {
   LoggerHelper.write('dbInitializerProvider: Initializing db and settings...');
@@ -269,6 +272,7 @@ class MyApp extends ConsumerWidget {
         navigatorObservers: [
           ...AppAmbitReporter.navigatorObservers,
           ActivityNavObserver('root'),
+          SheetBackdrop.observer,
         ],
         scaffoldMessengerKey: scaffoldMessengerKey,
         debugShowCheckedModeBanner: false,
@@ -297,7 +301,7 @@ class MyApp extends ConsumerWidget {
             behavior: SnackBarBehavior.floating,
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
             ),
           ),
@@ -322,7 +326,7 @@ class MyApp extends ConsumerWidget {
           scale: settings?.desktopUiScale ?? 1.0,
           child: child!,
         ),
-        home: buildHome(),
+        home: SheetBackdrop(child: buildHome()),
       );
     }
 
@@ -336,7 +340,7 @@ class PreAppLoadingScreenContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Color(0xFF0F0F0C),
+      backgroundColor: AppColors.warm0F,
       body: SizedBox.shrink(),
     );
   }
@@ -385,11 +389,11 @@ class _CrashRecoveryScreenState extends State<CrashRecoveryScreen> {
           body: Center(
             child: Container(
               constraints: const BoxConstraints(maxWidth: 450),
-              margin: const EdgeInsets.all(24),
-              padding: const EdgeInsets.all(24),
+              margin: const EdgeInsets.all(AppSpacing.s24),
+              padding: const EdgeInsets.all(AppSpacing.s24),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppRadius.xxxl),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 boxShadow: [
                   BoxShadow(
@@ -405,10 +409,10 @@ class _CrashRecoveryScreenState extends State<CrashRecoveryScreen> {
                 children: [
                   const Icon(
                     Icons.error_outline,
-                    color: Color(0xFFFF5252),
+                    color: AppColors.red,
                     size: 64,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   Text(
                     context.l10n.appCrashedTitle,
                     style: const TextStyle(
@@ -417,20 +421,20 @@ class _CrashRecoveryScreenState extends State<CrashRecoveryScreen> {
                       letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   Text(
                     context.l10n.appCrashedDesc,
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white54, fontSize: 14),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   Container(
                     constraints: const BoxConstraints(maxHeight: 120),
                     width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpacing.s12),
                     decoration: BoxDecoration(
                       color: Colors.black38,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: SingleChildScrollView(
                       child: Text(
@@ -442,13 +446,13 @@ class _CrashRecoveryScreenState extends State<CrashRecoveryScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   if (_isSaving)
                     const CircularProgressIndicator()
                   else ...[
                     if (_savedPath.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.s12),
                         child: Text(
                           context.l10n.crashReportSaved,
                           textAlign: TextAlign.center,
@@ -480,7 +484,7 @@ class _CrashRecoveryScreenState extends State<CrashRecoveryScreen> {
                           icon: const Icon(Icons.refresh, size: 16),
                           label: Text(context.l10n.restartApp),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF5252),
+                            backgroundColor: AppColors.red,
                             foregroundColor: Colors.white,
                           ),
                         ),

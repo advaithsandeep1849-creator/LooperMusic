@@ -11,6 +11,7 @@ import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'audio_analysis_models.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'audio_analysis_engine.dart';
 part 'audio_info_card.dart';
 part 'spectrogram_view.dart';
@@ -334,15 +335,17 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
       final isRescan = _data != null || _spectrogramImage != null;
       return Card(
         color: Colors.white.withValues(alpha: 0.05),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.s24),
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const AppLoadingIndicator(size: 48),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Text(
                   isRescan
                       ? context.l10n.reanalyzingAudio
@@ -362,13 +365,15 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
     if (_error != null) {
       return Card(
         color: cs.errorContainer.withValues(alpha: 0.15),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           child: Row(
             children: [
               Icon(Icons.error_outline, color: cs.error),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Text(
                   _error!,
@@ -391,16 +396,18 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
     if (_data == null) {
       return Card(
         color: Colors.white.withValues(alpha: 0.04),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
+        ),
         child: InkWell(
           onTap: _analyze,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpacing.s20),
             child: Row(
               children: [
                 Icon(Icons.analytics_outlined, color: cs.primary, size: 28),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpacing.s16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,7 +420,7 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
                           fontSize: 15,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         l10n.audioQualityAnalysisDesc,
                         style: AppFonts.jostStyle(
@@ -441,7 +448,7 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
           onRescan: () => _analyze(forceRefresh: true),
         ),
         if (_spectrogramImage != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _SpectrogramView(
             image: _spectrogramImage!,
             sampleRate: data.sampleRate,

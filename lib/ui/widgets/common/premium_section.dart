@@ -5,6 +5,8 @@ import 'dart:ui';
 import 'package:looper_player/ui/widgets/common/player_scale.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class PremiumSection extends ConsumerWidget {
   final Widget child;
   final BorderRadius borderRadius;
@@ -134,8 +136,8 @@ class PremiumSection extends ConsumerWidget {
 
     Widget containerBody = animate
         ? AnimatedContainer(
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOutCubic,
+            duration: AppDurations.medium4,
+            curve: AppCurves.standard,
             height: height,
             width: width,
             padding: padding,
@@ -224,12 +226,12 @@ class _PremiumBouncyTapState extends State<_PremiumBouncyTap>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 90),
+      duration: AppDurations.short2,
     );
     _scaleAnimation = Tween<double>(
       begin: 1.0,
       end: 0.95,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    ).animate(CurvedAnimation(parent: _controller, curve: AppCurves.easeOut));
   }
 
   @override

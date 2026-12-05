@@ -54,10 +54,10 @@ class YouTubeSource implements MusicSource {
     final codec = mime.contains('opus')
         ? 'opus'
         : mime.contains('mp4a')
-            ? 'aac'
-            : mime.contains('vorbis')
-                ? 'vorbis'
-                : 'aac';
+        ? 'aac'
+        : mime.contains('vorbis')
+        ? 'vorbis'
+        : 'aac';
     return SourceStream(
       pick.url,
       userAgent: pick.userAgent,

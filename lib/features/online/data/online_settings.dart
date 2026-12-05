@@ -241,6 +241,13 @@ Future<String> networkInfo() async {
   }
 }
 
+/// True when the device has a validated network connection (or on desktop).
+Future<bool> hasInternetConnection() async {
+  if (!Platform.isAndroid) return true;
+  final info = await networkInfo();
+  return info != 'none' && !info.contains('validated=false');
+}
+
 /// The quality to stream at right now, read at decision time.
 Future<OnlineQuality> currentQuality() async {
   final s = OnlineSettingsNotifier.current;

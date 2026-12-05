@@ -12,6 +12,8 @@ import 'package:looper_player/core/providers/providers.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class UpdateService {
   static const repoUrl = AppLinks.githubReleasesApi;
   static const fallbackHtmlUrl = AppLinks.githubReleasesWeb;
@@ -230,12 +232,14 @@ class UpdateService {
     return state.showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
         duration: duration,
         content: Row(
           children: [
-            const Icon(Icons.system_update_alt, color: Color(0xFF41C25E)),
-            const SizedBox(width: 12),
+            const Icon(Icons.system_update_alt, color: AppColors.green),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -249,7 +253,7 @@ class UpdateService {
                       fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     message,
                     style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -261,7 +265,7 @@ class UpdateService {
         ),
         action: SnackBarAction(
           label: actionLabel,
-          textColor: const Color(0xFF41C25E),
+          textColor: AppColors.green,
           onPressed: onAction,
         ),
       ),

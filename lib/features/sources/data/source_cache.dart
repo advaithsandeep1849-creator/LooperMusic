@@ -21,7 +21,16 @@ class SourceCache {
   static final instance = SourceCache._();
 
   static const _chunk = 2 * 1024 * 1024;
-  static const _exts = ['flac', 'm4a', 'wav', 'aiff', 'mp3', 'ogg', 'opus', 'aac'];
+  static const _exts = [
+    'flac',
+    'm4a',
+    'wav',
+    'aiff',
+    'mp3',
+    'ogg',
+    'opus',
+    'aac',
+  ];
   static const _tag = 'SourceCache';
 
   Future<Directory>? _dir;
@@ -47,7 +56,8 @@ class SourceCache {
   }
 
   Future<Directory> _init() async {
-    final dir = _overrideDir ??
+    final dir =
+        _overrideDir ??
         Directory(
           p.join((await getApplicationCacheDirectory()).path, 'source_audio'),
         );
@@ -107,16 +117,17 @@ class SourceCache {
     void Function(double progress)? onProgress,
   }) {
     final key = keyFor(songPath, tier);
-    return _downloads[key] ??= _download(
-      key,
-      songPath,
-      tier,
-      stream,
-      client: client,
-      onProgress: onProgress,
-    ).whenComplete(() {
-      _downloads.remove(key);
-    });
+    return _downloads[key] ??=
+        _download(
+          key,
+          songPath,
+          tier,
+          stream,
+          client: client,
+          onProgress: onProgress,
+        ).whenComplete(() {
+          _downloads.remove(key);
+        });
   }
 
   static String _extensionFor(SourceStream stream) {

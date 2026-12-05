@@ -8,6 +8,8 @@ import 'package:looper_player/ui/widgets/common/song_playback_overlay.dart';
 
 import 'android_lyrics_screen.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Player -> lyrics. The artwork, title, artist, seek bar and transport
 /// buttons fly to their lyrics-screen spots as Heroes (one shared motion);
 /// the route itself only cross-fades the backgrounds, finishing early so the
@@ -16,8 +18,8 @@ import 'android_lyrics_screen.dart';
 Route<void> lyricsRoute() {
   if (Motion.reduced) {
     return PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 150),
-      reverseTransitionDuration: const Duration(milliseconds: 150),
+      transitionDuration: AppDurations.short3,
+      reverseTransitionDuration: AppDurations.short3,
       pageBuilder: (context, animation, secondaryAnimation) =>
           const AndroidLyricsScreen(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) =>
@@ -25,15 +27,15 @@ Route<void> lyricsRoute() {
     );
   }
   return PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 400),
-    reverseTransitionDuration: const Duration(milliseconds: 350),
+    transitionDuration: AppDurations.medium4,
+    reverseTransitionDuration: AppDurations.medium3,
     pageBuilder: (context, animation, secondaryAnimation) =>
         const AndroidLyricsScreen(),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       return FadeTransition(
         opacity: CurvedAnimation(
           parent: animation,
-          curve: const Interval(0.0, 0.55, curve: Curves.easeOut),
+          curve: const Interval(0.0, 0.55, curve: AppCurves.easeOut),
         ),
         child: SemanticsWhileStill(animation: animation, child: child),
       );
@@ -57,7 +59,7 @@ class LyricsEntrance extends StatelessWidget {
     if (route == null || Motion.reducedOf(context)) return child;
     final Animation<double> t = CurvedAnimation(
       parent: route,
-      curve: const Interval(0.4, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.4, 1.0, curve: AppCurves.standard),
     );
     return AnimatedBuilder(
       animation: t,

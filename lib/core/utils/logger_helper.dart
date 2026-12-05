@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/appambit_reporter.dart';
+import 'music_bar_motion_log.dart';
 
 /// The app log: one file per launch under `logs/`, the last [_keepSessions]
 /// kept. Exporting joins them into one file, so a shared log covers what
@@ -197,6 +198,11 @@ class LoggerHelper {
           ..write(await f.readAsString())
           ..writeln();
       }
+      // TODO(temp): remove temporary musicbar motion capture when gesture tuning is done.
+      final motionDump = MusicBarMotionLog.formatForExport();
+      if (motionDump.isNotEmpty) {
+        buffer.write(motionDump);
+      }
       final tmp = await getTemporaryDirectory();
       final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
       final out = File('${tmp.path}/looper_logs_$stamp.txt');
@@ -222,6 +228,8 @@ class LoggerHelper {
         );
         _bytes = 0;
         _capped = false;
+        // TODO(temp): remove temporary musicbar motion capture when gesture tuning is done.
+        MusicBarMotionLog.clear();
         await write('--- Logs Cleared ---');
       }
     } catch (e) {

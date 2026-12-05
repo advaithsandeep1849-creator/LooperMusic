@@ -14,6 +14,8 @@ import 'package:looper_player/features/sources/domain/source_config.dart';
 import 'package:looper_player/features/sources/presentation/sources_providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class SourceEditorSheet extends ConsumerStatefulWidget {
   const SourceEditorSheet({super.key, this.existing});
 
@@ -74,9 +76,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
     );
     final next = !check.allowed
         ? check.error
-        : (check.isLanCleartext
-            ? 'Unencrypted HTTP on local network'
-            : null);
+        : (check.isLanCleartext ? 'Unencrypted HTTP on local network' : null);
     if (next != _urlWarning) setState(() => _urlWarning = next);
   }
 
@@ -144,7 +144,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             baseUrl: base,
             username: _userCtrl.text.trim(),
             secret: _secretCtrl.text,
-            isApiKey: _userCtrl.text.trim().isEmpty && _secretCtrl.text.isNotEmpty,
+            isApiKey:
+                _userCtrl.text.trim().isEmpty && _secretCtrl.text.isNotEmpty,
           );
           final health = await api.ping();
           setState(() {
@@ -162,7 +163,10 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             username: _userCtrl.text.trim(),
             password: _secretCtrl.text,
           );
-          final health = await JellyfinApi(baseUrl: base, accessToken: token).ping();
+          final health = await JellyfinApi(
+            baseUrl: base,
+            accessToken: token,
+          ).ping();
           setState(() {
             _testOk = health is HealthOk;
             _testStatus = switch (health) {
@@ -172,7 +176,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
               HealthUnreachable(:final reason) => reason,
             };
           });
-        case SourceKind.youtube:
+        case SourceKind.youtube || SourceKind.jiosaavn:
           break;
       }
     } on BitChordOnlyException {
@@ -204,7 +208,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
       return;
     }
 
-    if (_kind == SourceKind.addon && !OnlineSettingsNotifier.current.disclaimerAccepted) {
+    if (_kind == SourceKind.addon &&
+        !OnlineSettingsNotifier.current.disclaimerAccepted) {
       await ref
           .read(onlineSettingsProvider.notifier)
           .update((s) => s.copyWith(disclaimerAccepted: true));
@@ -219,8 +224,8 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
       final label = _labelCtrl.text.trim().isNotEmpty
           ? _labelCtrl.text.trim()
           : (_testedPolicy?.name?.isNotEmpty == true
-              ? _testedPolicy!.name!
-              : Uri.parse(fullUrl).host);
+                ? _testedPolicy!.name!
+                : Uri.parse(fullUrl).host);
 
       String? secret;
       if (_kind == SourceKind.addon) {
@@ -276,16 +281,17 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final qualityOptions = _testedPolicy?.settings
+    final qualityOptions =
+        _testedPolicy?.settings
             .where((s) => s.key == 'quality')
             .firstOrNull
             ?.options ??
         const <AddonOption>[];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: AppColors.grey0A,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0A),
+        backgroundColor: AppColors.grey0A,
         title: Text(
           _isEditing ? 'Edit source' : 'Add a source',
           style: AppFonts.settingsStyle(
@@ -308,14 +314,20 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
           if (!_isEditing) ...[
             SegmentedButton<SourceKind>(
               segments: const [
-                ButtonSegment(value: SourceKind.subsonic, label: Text('Subsonic')),
+                ButtonSegment(
+                  value: SourceKind.subsonic,
+                  label: Text('Subsonic'),
+                ),
                 ButtonSegment(value: SourceKind.addon, label: Text('Addon')),
-                ButtonSegment(value: SourceKind.jellyfin, label: Text('Jellyfin')),
+                ButtonSegment(
+                  value: SourceKind.jellyfin,
+                  label: Text('Jellyfin'),
+                ),
               ],
               selected: {_kind},
               onSelectionChanged: (s) {
@@ -326,27 +338,32 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                 _checkUrl();
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
           ],
           if (_kind == SourceKind.addon) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.s12),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: Text(
                 'Looper does not provide or check addons. Only add addons you trust and that have the rights to the music they serve.',
-                style: AppFonts.settingsStyle(color: Colors.white70, fontSize: 12),
+                style: AppFonts.settingsStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
           ],
           TextField(
             controller: _urlCtrl,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              labelText: _kind == SourceKind.addon ? 'Addon link' : 'Server URL',
+              labelText: _kind == SourceKind.addon
+                  ? 'Addon link'
+                  : 'Server URL',
               hintText: _kind == SourceKind.addon
                   ? 'https://example.org/manifest.json'
                   : 'https://music.example.com',
@@ -359,7 +376,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             keyboardType: TextInputType.url,
           ),
           if (_kind != SourceKind.addon) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             TextField(
               controller: _userCtrl,
               style: const TextStyle(color: Colors.white),
@@ -371,7 +388,7 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                 border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             TextField(
               controller: _secretCtrl,
               obscureText: true,
@@ -380,14 +397,14 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                 labelText: _isEditing
                     ? 'Password / token (leave blank to keep)'
                     : (_kind == SourceKind.subsonic
-                        ? 'Password or API key'
-                        : 'Password'),
+                          ? 'Password or API key'
+                          : 'Password'),
                 labelStyle: const TextStyle(color: Colors.white70),
                 border: const OutlineInputBorder(),
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           TextField(
             controller: _labelCtrl,
             style: const TextStyle(color: Colors.white),
@@ -398,12 +415,12 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
             ),
           ),
           if (_kind == SourceKind.addon && qualityOptions.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             DropdownButtonFormField<String>(
               initialValue: qualityOptions.any((o) => o.value == _pickedQuality)
                   ? _pickedQuality
                   : qualityOptions.first.value,
-              dropdownColor: const Color(0xFF1A1A1A),
+              dropdownColor: AppColors.grey1A,
               style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
                 labelText: 'Quality',
@@ -417,10 +434,10 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
               onChanged: (v) => setState(() => _pickedQuality = v),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           if (_testStatus != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s12),
               child: Text(
                 _testStatus!,
                 style: AppFonts.settingsStyle(
@@ -436,20 +453,20 @@ class _SourceEditorSheetState extends ConsumerState<SourceEditorSheet> {
                   onPressed: _testing || _saving ? null : _test,
                   child: _testing
                       ? const SizedBox(
-                          width: 16,
+                          width: AppSpacing.s16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Text('Test'),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
                   child: _saving
                       ? const SizedBox(
-                          width: 16,
+                          width: AppSpacing.s16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )

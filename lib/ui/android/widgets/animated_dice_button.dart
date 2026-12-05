@@ -4,6 +4,8 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class AnimatedDiceButton extends StatefulWidget {
   final VoidCallback onTap;
   final double size;
@@ -17,7 +19,7 @@ class AnimatedDiceButton extends StatefulWidget {
     this.size = 20.0,
     this.color,
     this.tooltip,
-    this.padding = const EdgeInsets.all(8.0),
+    this.padding = const EdgeInsets.all(AppSpacing.s8),
   });
 
   @override
@@ -36,20 +38,20 @@ class _AnimatedDiceButtonState extends State<AnimatedDiceButton>
     super.initState();
     _rollController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 550),
+      duration: AppDurations.long3,
     );
     _rollAnimation = CurvedAnimation(
       parent: _rollController,
-      curve: Curves.easeInOutCubic,
+      curve: AppCurves.inOutCubic,
     );
 
     _pressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 100),
-      reverseDuration: const Duration(milliseconds: 150),
+      duration: AppDurations.short2,
+      reverseDuration: AppDurations.short3,
     );
     _pressAnimation = Tween<double>(begin: 1.0, end: 0.88).animate(
-      CurvedAnimation(parent: _pressController, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _pressController, curve: AppCurves.standard),
     );
   }
 

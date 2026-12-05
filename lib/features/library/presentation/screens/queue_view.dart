@@ -9,6 +9,7 @@ import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/ui/android/tabs/library/categories/category_detail_wrapper.dart'
     show CategorySearch;
 
@@ -49,8 +50,8 @@ class QueueView extends ConsumerWidget {
       children: [
         Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 12,
+            horizontal: AppSpacing.s24,
+            vertical: AppSpacing.s12,
           ),
           child: Row(
             children: [
@@ -77,10 +78,10 @@ class QueueView extends ConsumerWidget {
               : ReorderableListView.builder(
                   buildDefaultDragHandles: false,
                   padding: EdgeInsets.only(
-                    left: 24,
-                    right: 24,
-                    top: 16,
-                    bottom: Platform.isAndroid ? 200 : 16,
+                    left: AppSpacing.s24,
+                    right: AppSpacing.s24,
+                    top: AppSpacing.s16,
+                    bottom: Platform.isAndroid ? 200 : AppSpacing.s16,
                   ),
                   itemCount: displayedQueue.length,
                   onReorder: (oldIndex, newIndex) {
@@ -106,22 +107,22 @@ class QueueView extends ConsumerWidget {
                       },
                       background: Container(
                         alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 24),
+                        padding: const EdgeInsets.only(right: AppSpacing.s24),
                         color: Colors.red.withValues(alpha: 0.1),
                         child: const Icon(LucideIcons.x, color: Colors.red),
                       ),
                       child: AnimatedContainer(
                         key: ValueKey('queue_tile_${song.path}_$index'),
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOutCubic,
-                        margin: const EdgeInsets.only(bottom: 8),
+                        duration: AppDurations.medium2,
+                        curve: AppCurves.standard,
+                        margin: const EdgeInsets.only(bottom: AppSpacing.s8),
                         decoration: BoxDecoration(
                           color: isCurrent
                               ? Theme.of(
                                   context,
                                 ).colorScheme.primary.withValues(alpha: 0.5)
                               : Colors.white.withValues(alpha: 0.02),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
                         child: Material(
                           color: Colors.transparent,
@@ -130,7 +131,7 @@ class QueueView extends ConsumerWidget {
                               imagePath: song.artPath,
                               width: 44,
                               height: 44,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                             title: Text(
                               song.title,
@@ -155,7 +156,9 @@ class QueueView extends ConsumerWidget {
                                 ? null
                                 : isCurrent
                                 ? const Padding(
-                                    padding: EdgeInsets.only(right: 20.0),
+                                    padding: EdgeInsets.only(
+                                      right: AppSpacing.s20,
+                                    ),
                                     child: Icon(
                                       LucideIcons.volume2,
                                       color: Colors.yellow,
@@ -165,7 +168,9 @@ class QueueView extends ConsumerWidget {
                                 : ReorderableDragStartListener(
                                     index: index,
                                     child: const Padding(
-                                      padding: EdgeInsets.only(right: 20.0),
+                                      padding: EdgeInsets.only(
+                                        right: AppSpacing.s20,
+                                      ),
                                       child: Icon(
                                         LucideIcons.gripVertical,
                                         size: 24,

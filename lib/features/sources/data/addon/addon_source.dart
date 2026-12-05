@@ -12,10 +12,8 @@ import 'package:looper_player/features/sources/domain/stream_format.dart';
 
 /// `MusicSource` for a user-added HTTP addon (`docs/lossless/03`, `06`).
 class AddonSource implements MusicSource {
-  AddonSource({
-    required this.config,
-    required AddonClient client,
-  }) : _client = client;
+  AddonSource({required this.config, required AddonClient client})
+    : _client = client;
 
   final SourceConfig config;
   final AddonClient _client;
@@ -52,7 +50,9 @@ class AddonSource implements MusicSource {
         return const HealthOk('No manifest · search works');
       }
       final name = policy.name?.isNotEmpty == true ? policy.name! : displayName;
-      final ver = policy.version?.isNotEmpty == true ? ' v${policy.version}' : '';
+      final ver = policy.version?.isNotEmpty == true
+          ? ' v${policy.version}'
+          : '';
       return HealthOk('$name$ver');
     } on BitChordOnlyException catch (e) {
       return HealthRejected(e.message);
@@ -135,7 +135,8 @@ class AddonSource implements MusicSource {
     var seekable = true;
 
     // Layer 2 verification (`06`): probe first 64 bytes on LosslessRequest.
-    if (request is LosslessRequest && transport == StreamTransport.progressive) {
+    if (request is LosslessRequest &&
+        transport == StreamTransport.progressive) {
       final probe = await FlacProbe.probe(url, claimed: format);
       if (probe.rejected) {
         LoggerHelper.write(

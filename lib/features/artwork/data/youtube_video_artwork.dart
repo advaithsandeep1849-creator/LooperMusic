@@ -196,7 +196,10 @@ abstract final class YoutubeVideoProxy {
       ..headers.set(HttpHeaders.acceptRangesHeader, 'bytes')
       ..headers.contentLength = end - start + 1;
     if (res.statusCode == HttpStatus.partialContent) {
-      res.headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$total');
+      res.headers.set(
+        HttpHeaders.contentRangeHeader,
+        'bytes $start-$end/$total',
+      );
     }
     if (req.method == 'HEAD') {
       await res.close();

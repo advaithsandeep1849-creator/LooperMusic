@@ -8,6 +8,8 @@ import 'package:looper_player/features/analyze/presentation/widgets/analyze_comm
 import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// The report's opener: the most-played song, big artwork and a play button
 /// that starts the Top Songs list from #1.
 class AnalyzeHeroCard extends ConsumerWidget {
@@ -25,7 +27,7 @@ class AnalyzeHeroCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AnalyzeCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.s14),
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -38,7 +40,7 @@ class AnalyzeHeroCard extends ConsumerWidget {
         children: [
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.35),
@@ -50,12 +52,12 @@ class AnalyzeHeroCard extends ConsumerWidget {
             child: SongArtwork(
               song: stat.song,
               size: 118,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               cacheWidth: 320,
               cacheHeight: 320,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpacing.s16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,7 +73,7 @@ class AnalyzeHeroCard extends ConsumerWidget {
                     letterSpacing: 1.2,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 Text(
                   stat.song.title,
                   maxLines: 2,
@@ -84,7 +86,7 @@ class AnalyzeHeroCard extends ConsumerWidget {
                     height: 1.15,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   artistAlbumLabel(
                     stat.song,
@@ -98,19 +100,19 @@ class AnalyzeHeroCard extends ConsumerWidget {
                     fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Flexible(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
+                          horizontal: AppSpacing.s10,
+                          vertical: AppSpacing.s5,
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppRadius.xxl),
                         ),
                         child: Text(
                           stat.listenedMs >= 60000
@@ -127,7 +129,7 @@ class AnalyzeHeroCard extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     _PlayButton(accent: accent, onTap: onPlay),
                   ],
                 ),
@@ -162,7 +164,7 @@ class _PlayButton extends StatelessWidget {
             onTap();
           },
           child: SizedBox(
-            width: 40,
+            width: AppSpacing.s40,
             height: 40,
             child: Icon(Icons.play_arrow_rounded, color: onAccent, size: 24),
           ),

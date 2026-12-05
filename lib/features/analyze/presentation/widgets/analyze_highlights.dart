@@ -6,6 +6,8 @@ import 'package:looper_player/features/analyze/domain/analyze_models.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Short, readable takeaways computed from the snapshot: when you listen
 /// most, your busiest day, your top genre, and how much of the library
 /// you've actually played. Cards without data are left out.
@@ -131,14 +133,19 @@ class _HighlightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnalyzeCard(
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s14,
+        AppSpacing.s13,
+        AppSpacing.s14,
+        AppSpacing.s13,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(item.icon, color: accent, size: 15),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Expanded(
                 child: Text(
                   item.label,
@@ -153,7 +160,7 @@ class _HighlightCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             item.value,
             maxLines: 1,
@@ -176,13 +183,13 @@ class _HighlightCard extends StatelessWidget {
             ),
           ),
           if (item.progress != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: item.progress!),
-              duration: const Duration(milliseconds: 800),
-              curve: Curves.easeOutCubic,
+              duration: AppDurations.extraLong2,
+              curve: AppCurves.standard,
               builder: (context, v, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(AppRadius.xxs),
                 child: LinearProgressIndicator(
                   value: v.clamp(0.02, 1.0),
                   minHeight: 4,

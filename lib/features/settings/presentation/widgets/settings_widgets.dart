@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,8 @@ import 'package:looper_player/core/theme/app_assets.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
+
+import 'package:looper_player/core/theme/app_tokens.dart';
 
 class ColorCircle extends StatelessWidget {
   final Color color;
@@ -74,7 +77,10 @@ class MaintainerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s20,
+        vertical: AppSpacing.s6,
+      ),
       leading: CircleAvatar(
         radius: 20,
         backgroundColor: Colors.white10,
@@ -126,14 +132,10 @@ class LibraryFoldersList extends ConsumerWidget {
 
     if (folders.isEmpty) {
       return ListTile(
-        leading: Icon(LucideIcons.folderSearch, color: Colors.white38),
-        title: Text(
-          context.l10n.noIndexedFoldersYet,
-          style: TextStyle(color: Colors.white54, fontSize: 14),
-        ),
+        title: Text(context.l10n.noIndexedFoldersYet, style: kSettingsRowTitle),
         subtitle: Text(
           context.l10n.noIndexedFoldersYetDesc,
-          style: TextStyle(color: Colors.white38, fontSize: 11),
+          style: kSettingsRowSubtitle,
         ),
       );
     }
@@ -142,28 +144,15 @@ class LibraryFoldersList extends ConsumerWidget {
       children: folders
           .map(
             (path) => ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-              leading: const Icon(LucideIcons.folder),
-              title: Text(
-                path.split('/').last,
-                style: AppFonts.settingsStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                ),
-              ),
+              title: Text(path.split('/').last, style: kSettingsRowTitle),
               subtitle: Text(
                 path,
-                style: AppFonts.settingsStyle(
-                  color: Colors.white54,
-                  fontSize: 11,
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: kSettingsRowSubtitle,
               ),
               trailing: IconButton(
-                icon: const Icon(
-                  LucideIcons.x,
-                  size: 16,
-                  color: Colors.white60,
-                ),
+                icon: const Icon(LucideIcons.x, size: 18, color: Colors.white),
                 onPressed: () async {
                   if (Platform.isAndroid) {
                     SafFolderService.releaseFolder(path);
@@ -189,9 +178,10 @@ class LibraryFoldersList extends ConsumerWidget {
   }
 }
 
-/// A slider row that reads like a toggle row: the value sits in a pill on
-/// the right, and tapping the row slides the track open below it.
-class SettingsSliderTile extends StatefulWidget {
+/// Slider card (Figma "Now Playing setting"): title with a reset button,
+/// a thumbless 5 px track, and Low · value · Max under it.
+class SettingsSliderTile extends StatelessWidget
+    implements SettingsStandaloneCard {
   final IconData icon;
   final String title;
   final String subtitle;
@@ -206,8 +196,16 @@ class SettingsSliderTile extends StatefulWidget {
   /// every step).
   final ValueChanged<double>? onChangeEnd;
 
-  /// Extra content (e.g. a live preview) shown under the track while open.
+  /// Extra content (e.g. a live preview) shown under the track.
   final Widget? expandedChild;
+
+  /// Shows the reset button while the value differs from it.
+  final double? defaultValue;
+
+  /// A switch in the title row instead of reset ("Enable blur", Figma
+  /// 673); the track shows only while it is on.
+  final bool? toggleValue;
+  final ValueChanged<bool>? onToggle;
 
   const SettingsSliderTile({
     super.key,
@@ -222,127 +220,406 @@ class SettingsSliderTile extends StatefulWidget {
     required this.onChanged,
     this.onChangeEnd,
     this.expandedChild,
+    this.defaultValue,
+    this.toggleValue,
+    this.onToggle,
   });
 
   @override
-  State<SettingsSliderTile> createState() => _SettingsSliderTileState();
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final showTrack = toggleValue ?? true;
+    final v = value.clamp(min, max).toDouble();
+    final dflt = defaultValue?.clamp(min, max).toDouble();
+    final canReset = dflt != null && (v - dflt).abs() > 0.001;
+    final valueText = '${v.round()}$suffix';
+    return SettingsCardBox(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s20,
+        AppSpacing.s20,
+        AppSpacing.s20,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: toggleValue == null ? 24 : 28,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: kSettingsRowTitle,
+                  ),
+                ),
+                if (toggleValue != null)
+                  SettingsSwitch(value: toggleValue!, onChanged: onToggle)
+                else if (canReset)
+                  Semantics(
+                    button: true,
+                    label: l10n.reset,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () {
+                        AppHaptics.selection();
+                        onChanged(dflt);
+                        onChangeEnd?.call(dflt);
+                      },
+                      child: const Icon(
+                        LucideIcons.rotateCcw,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (subtitle.isNotEmpty && SettingsDescriptions.shownOf(context)) ...[
+            const SizedBox(height: AppSpacing.s4),
+            Text(subtitle, style: kSettingsRowSubtitle),
+          ],
+          if (showTrack) ...[
+            const SizedBox(height: AppSpacing.s17),
+            SettingsSlider(
+              value: v,
+              min: min,
+              max: max,
+              divisions: divisions,
+              valueText: valueText,
+              onChanged: onChanged,
+              onChangeEnd: onChangeEnd,
+            ),
+          ],
+          ?expandedChild,
+        ],
+      ),
+    );
+  }
 }
 
-class _SettingsSliderTileState extends State<SettingsSliderTile> {
-  bool _open = false;
+/// The design's track (5 px, no thumb) with Low · value · Max under it,
+/// the value sitting under the end of the fill.
+class SettingsSlider extends StatelessWidget {
+  const SettingsSlider({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.valueText,
+    required this.onChanged,
+    this.divisions,
+    this.onChangeEnd,
+  });
+
+  final double value;
+  final double min;
+  final double max;
+  final int? divisions;
+  final String valueText;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChangeEnd;
 
   @override
   Widget build(BuildContext context) {
-    final reduced = Motion.reducedOf(context);
-    final value = widget.value.clamp(widget.min, widget.max).toDouble();
+    final l10n = context.l10n;
+    final v = value.clamp(min, max).toDouble();
+    final t = max > min ? (v - min) / (max - min) : 0.0;
+    final label = AppFonts.settingsStyle(
+      color: Colors.white.withValues(alpha: 0.2),
+      fontSize: 16,
+    );
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          button: true,
-          expanded: _open,
-          child: InkWell(
-            onTap: () {
-              AppHaptics.selection();
-              setState(() => _open = !_open);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Row(
-                children: [
-                  Icon(widget.icon, color: Colors.white70, size: 22),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.title,
-                          style: AppFonts.settingsStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 15,
-                          ),
-                        ),
-                        if (SettingsDescriptions.shownOf(context)) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            widget.subtitle,
-                            style: AppFonts.settingsStyle(
-                              color: Colors.white54,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Same footprint as a switch so rows line up.
-                  AnimatedContainer(
-                    duration: Duration(milliseconds: reduced ? 0 : 200),
-                    constraints: const BoxConstraints(minWidth: 52),
-                    height: 30,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(
-                        alpha: _open ? 0.18 : 0.08,
-                      ),
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: Text(
-                      '${value.round()}${widget.suffix}',
-                      style: AppFonts.settingsStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+        SizedBox(
+          height: 29,
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 5,
+              activeTrackColor: Colors.white,
+              inactiveTrackColor: Colors.white.withValues(alpha: 0.05),
+              thumbShape: SliderComponentShape.noThumb,
+              overlayShape: SliderComponentShape.noOverlay,
+              trackShape: const RoundedRectSliderTrackShape(),
+              activeTickMarkColor: Colors.transparent,
+              inactiveTickMarkColor: Colors.transparent,
+              padding: EdgeInsets.zero,
+            ),
+            child: Slider(
+              value: v,
+              min: min,
+              max: max,
+              divisions: divisions,
+              label: valueText,
+              onChanged: onChanged,
+              onChangeEnd: onChangeEnd,
             ),
           ),
         ),
-        AnimatedSize(
-          duration: Duration(milliseconds: reduced ? 0 : 240),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: !_open
-              ? const SizedBox(width: double.infinity)
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(44, 0, 12, 8),
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 6,
-                          ),
-                          overlayShape: const RoundSliderOverlayShape(
-                            overlayRadius: 16,
-                          ),
-                        ),
-                        child: Slider(
-                          value: value,
-                          min: widget.min,
-                          max: widget.max,
-                          divisions: widget.divisions,
-                          onChanged: widget.onChanged,
-                          onChangeEnd: widget.onChangeEnd,
-                        ),
-                      ),
+        const SizedBox(height: AppSpacing.s4),
+        LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            final valueStyle = label.copyWith(color: Colors.white);
+            final vw = _textWidth(valueText, valueStyle);
+            final lw = _textWidth(l10n.sliderLow, label);
+            final mw = _textWidth(l10n.sliderMax, label);
+            final left = (t * w - vw / 2).clamp(0.0, (w - vw).clamp(0.0, w));
+            // Low / Max step aside when the value reaches them.
+            final hideLow = left < lw + 8;
+            final hideMax = left + vw > w - mw - 8;
+            return SizedBox(
+              height: AppSpacing.s21,
+              child: Stack(
+                children: [
+                  if (!hideLow) Text(l10n.sliderLow, style: label),
+                  if (!hideMax)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(l10n.sliderMax, style: label),
                     ),
-                    ?widget.expandedChild,
-                  ],
-                ),
+                  Positioned(
+                    left: left,
+                    child: Text(valueText, style: valueStyle),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ],
     );
   }
 }
+
+double _textWidth(String text, TextStyle style) => (TextPainter(
+  text: TextSpan(text: text, style: style),
+  textDirection: TextDirection.ltr,
+  maxLines: 1,
+)..layout()).width;
+
+/// The design's card: #181819, radius 15. A [Material] so ripples paint.
+class SettingsCardBox extends StatelessWidget {
+  const SettingsCardBox({super.key, required this.child, this.padding});
+
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    // Inside a sub-option panel the panel is the card: no box in a box.
+    color: SettingsNested.of(context)
+        ? Colors.transparent
+        : settingsSubCardColor(context),
+    borderRadius: BorderRadius.circular(AppRadius.xl),
+    clipBehavior: Clip.antiAlias,
+    child: padding == null ? child : Padding(padding: padding!, child: child),
+  );
+}
+
+/// Current-value pill on a card's title row: "Bare", "Vista", "Blur".
+class SettingsValuePill extends StatelessWidget {
+  const SettingsValuePill({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 33,
+    constraints: const BoxConstraints(minWidth: 74),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s18),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(16.5),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      style: AppFonts.settingsStyle(color: AppColors.grey80, fontSize: 16),
+    ),
+  );
+}
+
+/// Picker card (Figma 673 / Now Playing): title + value pill, a hairline,
+/// then [child] (a sideways strip of skeletons). [bottomPadding] 0 lets
+/// tall thumbnails run off the card's bottom edge as in the design.
+class SettingsPickerCard extends StatelessWidget {
+  const SettingsPickerCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.child,
+    this.onTitleTap,
+    this.divider = true,
+    this.bottomPadding = 23,
+  });
+
+  final String title;
+  final String value;
+  final Widget child;
+  final VoidCallback? onTitleTap;
+  final bool divider;
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s17,
+        AppSpacing.s18,
+        0,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: kSettingsRowTitle,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s12),
+          SettingsValuePill(label: value),
+        ],
+      ),
+    );
+    if (onTitleTap != null) {
+      header = InkWell(onTap: onTitleTap, child: header);
+    }
+    return SettingsCardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          header,
+          if (divider) ...[
+            const SizedBox(height: AppSpacing.s16),
+            const Divider(
+              height: 1,
+              indent: 20,
+              endIndent: 20,
+              color: kSettingsSubDivider,
+            ),
+            const SizedBox(height: AppSpacing.s19),
+          ] else
+            const SizedBox(height: AppSpacing.s17),
+          child,
+          SizedBox(height: bottomPadding),
+        ],
+      ),
+    );
+  }
+}
+
+/// The design's switch: 46 × 28, white knob of 18 on a half-white track.
+class SettingsSwitch extends StatelessWidget {
+  const SettingsSwitch({super.key, required this.value, this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = Motion.reducedOf(context);
+    final enabled = onChanged != null;
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      child: GestureDetector(
+        onTap: enabled
+            ? () {
+                AppHaptics.selection();
+                onChanged!(!value);
+              }
+            : null,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.4,
+          child: AnimatedContainer(
+            duration: Duration(milliseconds: reduced ? 0 : 180),
+            curve: AppCurves.standard,
+            width: 46,
+            height: 28,
+            padding: const EdgeInsets.all(AppSpacing.s5),
+            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: value ? 0.5 : 0.1),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+            ),
+            child: Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: value ? 1 : 0.5),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [SwitchListTile] in the design's look: no leading icon, [SettingsSwitch]
+/// on the right, the whole row toggles. Takes SwitchListTile's arguments so
+/// tiles swap over by name; [secondary] and the colours are ignored.
+class SettingsSwitchTile extends StatelessWidget {
+  const SettingsSwitchTile({
+    super.key,
+    this.secondary,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+    this.contentPadding,
+    this.activeThumbColor,
+    this.activeTrackColor,
+  });
+
+  final Widget? secondary;
+  final Widget title;
+  final Widget? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final EdgeInsetsGeometry? contentPadding;
+  final Color? activeThumbColor;
+  final Color? activeTrackColor;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: contentPadding,
+    title: title,
+    subtitle: subtitle,
+    enabled: onChanged != null,
+    trailing: SettingsSwitch(value: value, onChanged: onChanged),
+    onTap: onChanged == null
+        ? null
+        : () {
+            AppHaptics.selection();
+            onChanged!(!value);
+          },
+  );
+}
+
+/// Row title / description in the design (DM Sans 16 white, 13 grey).
+final kSettingsRowTitle = AppFonts.settingsStyle(
+  color: Colors.white,
+  fontSize: 16,
+  fontWeight: FontWeight.w500,
+);
+final kSettingsRowSubtitle = AppFonts.settingsStyle(
+  color: Colors.white.withValues(alpha: 0.4),
+  fontSize: 13,
+);
 
 class SettingsSearchItem {
   final String title;
@@ -360,8 +637,28 @@ class SettingsSearchItem {
 
 /// Card fill for the settings screens (Figma devvlooper). Neutral on
 /// purpose: settings chrome never takes the accent colour.
-const kSettingsCard = Color(0xFF101010);
-const kSettingsDivider = Color(0x0FFFFFFF);
+const kSettingsCard = AppColors.grey10;
+const kSettingsDivider = AppColors.white6;
+
+/// Sub-screen cards and their hairlines (Figma 673 / Now Playing setting).
+const kSettingsSubCard = AppColors.grey18;
+const kSettingsSubDivider = Color(0x05FFFFFF);
+
+/// Card fill lifted off `#11110E` when Pure Black is off, keeping the same
+/// contrast that [kSettingsCard] has on `#000000`.
+Color settingsCardColor(BuildContext context) =>
+    Theme.of(context).colorScheme.surface == Colors.black
+    ? kSettingsCard
+    : const Color(0xFF1B1B18);
+
+/// Sub-screen card fill lifted off `#11110E` when Pure Black is off.
+Color settingsSubCardColor(BuildContext context) =>
+    Theme.of(context).colorScheme.surface == Colors.black
+    ? kSettingsSubCard
+    : const Color(0xFF232320);
+
+/// The line between groups of cards on a sub-screen.
+const kSettingsGroupLine = AppColors.white5;
 
 /// Whether settings rows show their descriptions: the header's "i" button.
 /// One value for every settings screen, kept between launches.
@@ -422,18 +719,15 @@ class SettingsInfoButton extends StatelessWidget {
           settingsDescriptionsShown.value = !settingsDescriptionsShown.value;
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: AppDurations.short4,
           width: 41,
           height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: on ? Colors.white : kSettingsCard,
+            color: on ? Colors.white : settingsCardColor(context),
           ),
-          child: Icon(
-            LucideIcons.info,
-            size: 20,
-            color: on ? Colors.black : Colors.white,
-          ),
+          alignment: Alignment.center,
+          child: infoGlyph(height: 16, color: on ? Colors.black : Colors.white),
         ),
       ),
     );
@@ -499,7 +793,7 @@ class SettingsHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: AppSpacing.s14),
         Expanded(
           child: Text(
             title,
@@ -514,7 +808,7 @@ class SettingsHeader extends StatelessWidget {
           ),
         ),
         if (trailing != null) ...[
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.s14),
           trailing!,
         ]
         // Balances the back button so a centred title sits truly centred.
@@ -534,8 +828,8 @@ class SettingsGroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: kSettingsCard,
-      borderRadius: BorderRadius.circular(15),
+      color: settingsCardColor(context),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -580,11 +874,16 @@ class SettingsNavRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s20,
+          AppSpacing.s14,
+          AppSpacing.s20,
+          AppSpacing.s14,
+        ),
         child: Row(
           children: [
             SizedBox(
-              width: 24,
+              width: AppSpacing.s24,
               height: 24,
               child: Center(
                 child: svg != null
@@ -592,7 +891,7 @@ class SettingsNavRow extends StatelessWidget {
                     : Icon(icon, color: Colors.white, size: 22),
               ),
             ),
-            const SizedBox(width: 13),
+            const SizedBox(width: AppSpacing.s13),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -608,7 +907,7 @@ class SettingsNavRow extends StatelessWidget {
                     ),
                   ),
                   if (SettingsDescriptions.shownOf(context)) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       subtitle,
                       maxLines: 1,
@@ -622,7 +921,7 @@ class SettingsNavRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             const Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
           ],
         ),
@@ -661,9 +960,7 @@ ThemeData settingsTheme(ThemeData base) => base.copyWith(
   textTheme: _settingsText(base.textTheme),
   switchTheme: SwitchThemeData(
     thumbColor: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.selected)
-          ? Colors.white
-          : const Color(0xFF3A3A3A),
+      (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.grey3A,
     ),
     trackColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.selected)
@@ -685,10 +982,12 @@ ThemeData settingsTheme(ThemeData base) => base.copyWith(
   ),
   listTileTheme: base.listTileTheme.copyWith(
     iconColor: Colors.white,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-    // Compact rows so long categories read as fewer options.
-    visualDensity: VisualDensity.compact,
-    minVerticalPadding: 6,
+    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+    // Rows as in the design: 70 tall, title in DM Sans 16.
+    minTileHeight: 70,
+    minVerticalPadding: 12,
+    titleTextStyle: kSettingsRowTitle,
+    subtitleTextStyle: kSettingsRowSubtitle,
   ),
   radioTheme: RadioThemeData(
     fillColor: const WidgetStatePropertyAll(Colors.white),
@@ -701,3 +1000,68 @@ ThemeData settingsTheme(ThemeData base) => base.copyWith(
   ),
   progressIndicatorTheme: const ProgressIndicatorThemeData(color: Colors.white),
 );
+
+/// A row's dropdown in the design's look ("Apple Music ▾"): grey value,
+/// white filled caret, no underline. Takes [DropdownButton]'s arguments so
+/// tiles swap over by name; [underline] and [style] are ignored.
+class SettingsDropdown<T> extends StatelessWidget {
+  const SettingsDropdown({
+    super.key,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.underline,
+    this.dropdownColor,
+    this.style,
+  });
+
+  final T? value;
+  final List<DropdownMenuItem<T>>? items;
+  final ValueChanged<T?>? onChanged;
+  final Widget? underline;
+  final Color? dropdownColor;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => DropdownButton<T>(
+    value: value,
+    items: items,
+    onChanged: onChanged,
+    underline: const SizedBox.shrink(),
+    dropdownColor: kSettingsSubCard,
+    borderRadius: BorderRadius.circular(AppRadius.xl),
+    style: AppFonts.settingsStyle(color: AppColors.grey80, fontSize: 16),
+    icon: const Padding(
+      padding: EdgeInsets.only(left: AppSpacing.s10),
+      child: Icon(Icons.arrow_drop_down_rounded, color: Colors.white, size: 30),
+    ),
+  );
+}
+
+/// The white tick on a picked skeleton (Figma "Now Playing setting").
+class SettingsCheckBadge extends StatelessWidget {
+  const SettingsCheckBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 26,
+    height: 26,
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+    ),
+    child: const Icon(Icons.check_rounded, size: 18, color: AppColors.grey18),
+  );
+}
+
+/// Marks options shown in a parent toggle's inset panel, so cards drawn
+/// inside it ([SettingsCardBox]) stay flat.
+class SettingsNested extends InheritedWidget {
+  const SettingsNested({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SettingsNested>() != null;
+
+  @override
+  bool updateShouldNotify(SettingsNested oldWidget) => false;
+}

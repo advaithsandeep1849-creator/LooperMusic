@@ -10,6 +10,8 @@ import 'package:looper_player/ui/widgets/sheets/edit_sheet_common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class EditSongSheet extends ConsumerStatefulWidget {
   final Song song;
   const EditSongSheet({super.key, required this.song});
@@ -135,13 +137,13 @@ class _EditSongSheetState extends ConsumerState<EditSongSheet> {
           onTap: _pickArtwork,
         ),
         if (_currentArtPath.isNotEmpty) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Center(child: EditSheetRemoveArtworkButton(onPressed: _clearArtwork)),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
 
         _SectionLabel(l10n.trackInfoSection),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         EditSheetField(
           controller: _titleCtrl,
           label: l10n.title,
@@ -149,24 +151,24 @@ class _EditSongSheetState extends ConsumerState<EditSongSheet> {
           accentColor: accentColor,
           required: true,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         EditSheetField(
           controller: _artistCtrl,
           label: l10n.artist,
           icon: LucideIcons.mic2,
           accentColor: accentColor,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         EditSheetField(
           controller: _albumCtrl,
           label: l10n.album,
           icon: LucideIcons.disc,
           accentColor: accentColor,
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppSpacing.s28),
 
         _SectionLabel(l10n.detailsSection),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         Row(
           children: [
             Expanded(
@@ -180,7 +182,7 @@ class _EditSongSheetState extends ConsumerState<EditSongSheet> {
                 maxLength: 4,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               flex: 3,
               child: EditSheetField(
@@ -192,10 +194,10 @@ class _EditSongSheetState extends ConsumerState<EditSongSheet> {
             ),
           ],
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppSpacing.s28),
 
         _SectionLabel(l10n.lyricsSection),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         EditSheetField(
           controller: _lyricsCtrl,
           label: l10n.lyricsPlainTextOrLrc,
@@ -206,14 +208,14 @@ class _EditSongSheetState extends ConsumerState<EditSongSheet> {
           hintText: l10n.editLyricsHint,
         ),
 
-        const SizedBox(height: 32),
+        const SizedBox(height: AppSpacing.s32),
 
         // File path (read-only info)
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
           ),
           child: Row(
@@ -223,7 +225,7 @@ class _EditSongSheetState extends ConsumerState<EditSongSheet> {
                 color: Colors.white38,
                 size: 18,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Text(
                   widget.song.path.split('/').last,

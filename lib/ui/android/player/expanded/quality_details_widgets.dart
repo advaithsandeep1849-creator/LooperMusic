@@ -1,8 +1,10 @@
 part of 'quality_details_sheet.dart';
 
 // Stream Info sheet pieces, measured off Figma "iPhone 17 - 668".
-const Color _cardColor = Color(0x1AFFFFFF); // #1A1A1A over the black sheet
-const BorderRadius _cardRadius = BorderRadius.all(Radius.circular(8));
+const Color _cardColor = AppColors.white10; // #1A1A1A over the black sheet
+const BorderRadius _cardRadius = BorderRadius.all(
+  Radius.circular(AppRadius.md),
+);
 
 TextStyle _muted(double size) => AppFonts.jostStyle(
   color: Colors.white54,
@@ -28,10 +30,10 @@ class _SongRow extends StatelessWidget {
         SongArtwork(
           song: song,
           size: 46,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           showIndicator: false,
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: AppSpacing.s14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +82,7 @@ class _SourceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 50,
-      padding: const EdgeInsets.symmetric(horizontal: 15),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s15),
       decoration: const BoxDecoration(
         color: _cardColor,
         borderRadius: _cardRadius,
@@ -103,7 +105,7 @@ class _SourceCard extends StatelessWidget {
               color: Colors.white,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.s10),
           Flexible(
             child: Text(
               value,
@@ -134,7 +136,7 @@ class _Metric extends StatelessWidget {
     return Expanded(
       child: Container(
         height: 78,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s15),
         decoration: const BoxDecoration(
           color: _cardColor,
           borderRadius: _cardRadius,
@@ -149,7 +151,7 @@ class _Metric extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: _muted(14),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               value,
               maxLines: 1,
@@ -191,18 +193,23 @@ class _InfoCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const SizedBox(width: 3),
+              const SizedBox(width: AppSpacing.s3),
               Text(title, style: _strong(16)),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               const Expanded(
                 child: Divider(height: 1, thickness: 1, color: _cardColor),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           Expanded(
             child: Container(
-              padding: const EdgeInsets.fromLTRB(15, 10, 17, 10),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s15,
+                AppSpacing.s10,
+                AppSpacing.s17,
+                AppSpacing.s10,
+              ),
               decoration: const BoxDecoration(
                 color: _cardColor,
                 borderRadius: _cardRadius,
@@ -212,12 +219,14 @@ class _InfoCard extends StatelessWidget {
                 children: [
                   for (final (label, value) in rows)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.s3,
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(label, style: _muted(14.5)),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: AppSpacing.s12),
                           Expanded(
                             child: Text(
                               value,
@@ -234,7 +243,7 @@ class _InfoCard extends StatelessWidget {
                     ),
                   for (final action in actions)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: AppSpacing.s8),
                       child: action,
                     ),
                 ],
@@ -262,7 +271,10 @@ class _PillButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: AppSpacing.s9,
+          ),
           child: Text(
             label,
             textAlign: TextAlign.center,

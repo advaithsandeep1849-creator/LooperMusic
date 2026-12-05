@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class EqualizerSliderTrack extends StatelessWidget {
   final double gain;
   final ValueChanged<double> onChanged;
@@ -62,7 +64,7 @@ class EqualizerSliderTrack extends StatelessWidget {
                 : null,
             onTapUp: enabled ? (_) => onDragEnd?.call() : null,
             child: SizedBox(
-              width: 32,
+              width: AppSpacing.s32,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -71,7 +73,7 @@ class EqualizerSliderTrack extends StatelessWidget {
                     width: 4,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(AppRadius.xxs),
                     ),
                   ),
                   // Center zero line
@@ -93,7 +95,7 @@ class EqualizerSliderTrack extends StatelessWidget {
                       width: 6,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(AppRadius.xxs),
                       ),
                     ),
                   ),

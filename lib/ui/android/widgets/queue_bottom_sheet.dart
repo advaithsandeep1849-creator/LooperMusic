@@ -16,6 +16,8 @@ import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/song_options_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 enum _QueueTab { next, related }
 
 class QueueBottomSheet extends ConsumerStatefulWidget {
@@ -41,11 +43,11 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
     _initialSongPath = ref.read(playbackProvider).currentSong?.path;
     _shuffleController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 450),
+      duration: AppDurations.long1,
     );
     _shuffleAnimation = CurvedAnimation(
       parent: _shuffleController,
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
     );
     _shuffleController.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
@@ -117,7 +119,12 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
         children: [
           // Header Row
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s8,
+              AppSpacing.s16,
+              AppSpacing.s10,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -149,20 +156,23 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
           // Pinned Continuation Card for Currently Playing Song
           if (hasPinnedCard) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s4,
+              ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF282828),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.grey28,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+                  horizontal: AppSpacing.s14,
+                  vertical: AppSpacing.s10,
                 ),
                 child: Row(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                       child: OptimizedImage(
                         imagePath: currentSong.artPath,
                         width: 48,
@@ -170,7 +180,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                         fit: BoxFit.cover,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.s12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,12 +188,12 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
+                              horizontal: AppSpacing.s6,
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
                               color: accentColor,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(AppRadius.xs),
                             ),
                             child: Text(
                               l10n.nowPlayingAllCaps,
@@ -195,7 +205,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                               ),
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.s4),
                           Text(
                             currentSong.title,
                             style: AppFonts.jostStyle(
@@ -206,7 +216,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.s2),
                           Text(
                             currentSong.artist ?? context.l10n.unknownArtist,
                             style: AppFonts.jostStyle(
@@ -233,13 +243,18 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
           ],
 
           if (_currentTab == _QueueTab.next) ...[
             // Section Bar: Next in Queue & Reorder Toggle
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 6),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s8,
+                AppSpacing.s16,
+                AppSpacing.s6,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -254,7 +269,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                   ),
                   InkWell(
                     key: const ValueKey('queue_reorder_toggle'),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.ml),
                     onTap: () {
                       setState(() {
                         _isReorderMode = !_isReorderMode;
@@ -262,14 +277,14 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        horizontal: AppSpacing.s8,
+                        vertical: AppSpacing.s3,
                       ),
                       decoration: BoxDecoration(
                         color: _isReorderMode
                             ? accentColor.withOpacity(0.2)
                             : Colors.white.withOpacity(0.06),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.ml),
                         border: Border.all(
                           color: _isReorderMode
                               ? accentColor
@@ -286,7 +301,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                                 ? accentColor
                                 : Colors.white70,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: AppSpacing.s4),
                           Text(
                             l10n.reorderQueue,
                             style: AppFonts.jostStyle(
@@ -310,7 +325,9 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
               child: upcomingQueue.isEmpty
                   ? Center(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s24,
+                        ),
                         child: Text(
                           l10n.queueIsEmpty,
                           style: AppFonts.jostStyle(
@@ -352,7 +369,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                           color: Colors.transparent,
                           child: ListTile(
                             leading: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.ml),
                               child: OptimizedImage(
                                 imagePath: song.artPath,
                                 width: 46,
@@ -382,7 +399,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                                 ? ReorderableDragStartListener(
                                     index: index,
                                     child: const Padding(
-                                      padding: EdgeInsets.all(8.0),
+                                      padding: EdgeInsets.all(AppSpacing.s8),
                                       child: Icon(
                                         LucideIcons.gripVertical,
                                         color: Colors.grey,
@@ -440,7 +457,9 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                           direction: DismissDirection.horizontal,
                           background: Container(
                             alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s20,
+                            ),
                             color: Colors.red.withOpacity(0.85),
                             child: const Icon(
                               LucideIcons.trash2,
@@ -450,7 +469,9 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
                           ),
                           secondaryBackground: Container(
                             alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s20,
+                            ),
                             color: Colors.red.withOpacity(0.85),
                             child: const Icon(
                               LucideIcons.trash2,
@@ -471,7 +492,12 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
           ] else ...[
             // Section Bar: Related Tracks
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 6),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s8,
+                AppSpacing.s16,
+                AppSpacing.s6,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -516,10 +542,10 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
       ),
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(AppSpacing.s3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -567,14 +593,17 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
     return InkWell(
       key: key,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        duration: AppDurations.short4,
+        curve: AppCurves.standard,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s14,
+          vertical: AppSpacing.s6,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? accentColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -588,17 +617,17 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
               ),
             ),
             if (badgeCount != null) ...[
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
+                  horizontal: AppSpacing.s6,
                   vertical: 1.5,
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? selectedTextColor.withOpacity(0.18)
                       : Colors.white.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.ml),
                 ),
                 child: Text(
                   '$badgeCount',
@@ -625,7 +654,10 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
     if (currentSong == null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.s24,
+            horizontal: AppSpacing.s32,
+          ),
           child: Text(
             l10n.noRelatedTracks,
             style: AppFonts.jostStyle(color: Colors.white38, fontSize: 13),
@@ -651,7 +683,10 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
       ),
       error: (err, stack) => Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.s24,
+            horizontal: AppSpacing.s32,
+          ),
           child: Text(
             l10n.noRelatedTracks,
             style: AppFonts.jostStyle(color: Colors.white38, fontSize: 13),
@@ -663,7 +698,10 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
         if (songs.isEmpty) {
           return Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
+              padding: const EdgeInsets.symmetric(
+                vertical: AppSpacing.s24,
+                horizontal: AppSpacing.s32,
+              ),
               child: Text(
                 l10n.noRelatedTracks,
                 style: AppFonts.jostStyle(color: Colors.white38, fontSize: 13),
@@ -681,7 +719,7 @@ class _QueueBottomSheetState extends ConsumerState<QueueBottomSheet>
               color: Colors.transparent,
               child: ListTile(
                 leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.ml),
                   child: OptimizedImage(
                     imagePath: song.artPath,
                     width: 46,

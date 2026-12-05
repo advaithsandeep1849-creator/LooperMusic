@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'lyrics_scale.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// A− / 100% / A+ pill for the lyrics text size, shown in the lyrics menu.
 class LyricsSizeControl extends StatelessWidget {
   /// The user's lyrics scale (1.0 = 100%), before the automatic scale.
@@ -28,10 +30,10 @@ class LyricsSizeControl extends StatelessWidget {
     final canGrow = scale < LyricsScale.max - 0.001;
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(AppSpacing.s4),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(AppRadius.x5l),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -46,7 +48,7 @@ class LyricsSizeControl extends StatelessWidget {
           Tooltip(
             message: l10n.reset,
             child: InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               onTap: onReset,
               child: Container(
                 width: 52,
@@ -95,7 +97,7 @@ class _SizeButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         onTap: onTap,
         child: Container(
           width: 36,

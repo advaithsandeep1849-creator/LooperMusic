@@ -20,6 +20,8 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Opens the "Share Lyrics" preview sheet for [lines] of [song]. Pre-caches
 /// the album art first so the card's first paint (the one that gets
 /// captured) never shows a blank placeholder image.
@@ -67,7 +69,7 @@ class _LyricsShareSheetContentState
   // lyric text stays readable on top of any of them.
   static const List<Color> _presetBackgroundColors = [
     Color(0xFF000000), // Black
-    Color(0xFF1C1C1E), // Charcoal
+    AppColors.iosGrey1C, // Charcoal
     Color(0xFF161B22), // Slate
     Color(0xFF10163A), // Deep Navy
     Color(0xFF0D1B2A), // Midnight Blue
@@ -268,7 +270,12 @@ class _LyricsShareSheetContentState
     ];
 
     return AppBottomSheetContainer(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s16,
+        AppSpacing.s20,
+        AppSpacing.s24,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -293,7 +300,7 @@ class _LyricsShareSheetContentState
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -308,7 +315,7 @@ class _LyricsShareSheetContentState
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.s20),
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -320,13 +327,13 @@ class _LyricsShareSheetContentState
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           SizedBox(
-            height: 40,
+            height: AppSpacing.s40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: colorSwatches.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
               itemBuilder: (context, index) {
                 final color = colorSwatches[index];
                 return _ColorSwatchButton(
@@ -340,7 +347,7 @@ class _LyricsShareSheetContentState
               },
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.s20),
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -352,13 +359,13 @@ class _LyricsShareSheetContentState
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s10),
           SizedBox(
-            height: 40,
+            height: AppSpacing.s40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: textColorSwatches.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
               itemBuilder: (context, index) {
                 final color = textColorSwatches[index];
                 return _ColorSwatchButton(
@@ -372,7 +379,7 @@ class _LyricsShareSheetContentState
               },
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.s20),
           Row(
             children: [
               Expanded(
@@ -387,7 +394,7 @@ class _LyricsShareSheetContentState
                     ),
                     icon: _isSaving
                         ? const SizedBox(
-                            width: 18,
+                            width: AppSpacing.s18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
@@ -409,7 +416,7 @@ class _LyricsShareSheetContentState
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: SizedBox(
                   height: 52,
@@ -422,7 +429,7 @@ class _LyricsShareSheetContentState
                     ),
                     icon: _isSharing
                         ? const SizedBox(
-                            width: 18,
+                            width: AppSpacing.s18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
@@ -470,11 +477,11 @@ class _ColorSwatchButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOutCubic,
+        duration: AppDurations.short3,
+        curve: AppCurves.standard,
         width: 40,
         height: 40,
-        padding: EdgeInsets.all(selected ? 3 : 0),
+        padding: EdgeInsets.all(selected ? AppSpacing.s3 : 0),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: selected

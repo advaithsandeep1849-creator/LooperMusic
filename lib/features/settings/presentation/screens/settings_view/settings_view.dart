@@ -23,9 +23,11 @@ import 'package:looper_player/ui/widgets/common/mochy_card_row.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
+import 'package:looper_player/ui/widgets/sheets/support_us_sheet.dart';
 
 import '../../widgets/settings_widgets.dart';
 import '../../widgets/tiles/theme/theme_settings_tiles.dart';
+import 'package:looper_player/features/settings/domain/settings_visibility.dart';
 import '../../widgets/tiles/dashboard_settings_tiles.dart';
 import '../../widgets/tiles/playback_settings_tiles.dart';
 import '../../widgets/tiles/audio_playback_settings_tiles.dart';
@@ -33,11 +35,10 @@ import '../../widgets/tiles/library_settings_tiles.dart';
 import '../../widgets/tiles/about_settings_tiles.dart';
 import '../../widgets/lyrics_services_sheet.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 export '../settings_category_screen.dart';
 
 part 'settings_view.g.dart';
-part 'pulsing_heart.dart';
-part 'support_us_dialog.dart';
 part 'settings_search.dart';
 part 'settings_category_group.dart';
 
@@ -201,7 +202,12 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                     child: Column(
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s22,
+                            AppSpacing.s12,
+                            AppSpacing.s22,
+                            AppSpacing.s12,
+                          ),
                           child: SettingsHeader(
                             title: l10n.settings,
                             centerTitle: true,
@@ -210,7 +216,9 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 22),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s22,
+                          ),
                           child: _SearchField(
                             controller: _searchController,
                             focusNode: _searchFocus,
@@ -218,7 +226,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                             onChanged: () => setState(() {}),
                           ),
                         ),
-                        const SizedBox(height: 15),
+                        const SizedBox(height: AppSpacing.s15),
                         Expanded(
                           child: _isSearching
                               ? SettingsDescriptions.always(
@@ -231,9 +239,9 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                                 )
                               : ListView(
                                   padding: const EdgeInsets.fromLTRB(
-                                    22,
+                                    AppSpacing.s22,
                                     0,
-                                    22,
+                                    AppSpacing.s22,
                                     140,
                                   ),
                                   physics: const LooperScrollPhysics(),
@@ -241,7 +249,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                                     for (final group in groups)
                                       Padding(
                                         padding: const EdgeInsets.only(
-                                          bottom: 11,
+                                          bottom: AppSpacing.s11,
                                         ),
                                         child: SettingsGroupCard(
                                           children: [
@@ -302,10 +310,13 @@ class _SearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 55,
-      padding: const EdgeInsets.only(left: 21, right: 8),
+      padding: const EdgeInsets.only(
+        left: AppSpacing.s21,
+        right: AppSpacing.s8,
+      ),
       decoration: BoxDecoration(
-        color: kSettingsCard,
-        borderRadius: BorderRadius.circular(15),
+        color: settingsCardColor(context),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Row(
         children: [

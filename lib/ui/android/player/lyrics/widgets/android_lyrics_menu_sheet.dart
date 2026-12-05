@@ -32,6 +32,7 @@ import '../lyrics_style_picker.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'lyrics_menu_widgets.dart';
 
 void showLyricsMenuBottomSheet(BuildContext context, WidgetRef ref, Song song) {
@@ -54,11 +55,11 @@ void showLyricsMenuDialog(BuildContext context, WidgetRef ref, Song song) {
     useRootNavigator: true,
     builder: (context) => Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(24),
+      insetPadding: const EdgeInsets.all(AppSpacing.s24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(AppRadius.x4l),
           child: _LyricsMenuSheetContent(song: song, desktop: true),
         ),
       ),
@@ -140,7 +141,12 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
     return Theme(
       data: settingsTheme(Theme.of(context)),
       child: AppBottomSheetContainer(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          AppSpacing.s4,
+          AppSpacing.s16,
+          AppSpacing.s12,
+        ),
         showDragHandle: !desktop,
         // The sheet shell lays its child out with unbounded height, so the
         // scroll view needs an explicit cap to actually scroll.
@@ -157,7 +163,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                 Row(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       child: OptimizedImage(
                         imagePath: song.artPath,
                         width: 44,
@@ -165,7 +171,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                         fit: BoxFit.cover,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.s12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,7 +186,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.s2),
                           Text(
                             '${artistAlbumLabel(song, l10n, showAlbum: showAlbum)} • ${_formatDuration(song.duration ?? 0)}',
                             maxLines: 1,
@@ -204,7 +210,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
 
                 // Lyrics source badge + whether the lyrics carry word timing
                 Wrap(
@@ -224,12 +230,17 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // Section 1: how the lyrics are synced - highlight style (or a
                 // way to get word timing) and the timing offset.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s6,
+                    AppSpacing.s4,
+                    AppSpacing.s8,
+                  ),
                   child: Text(
                     l10n.lyricsMenuSync,
                     style: AppFonts.jostStyle(
@@ -245,12 +256,17 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                       // Only offered when the lyrics have word timing -
                       // otherwise it's line by line.
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s16,
+                          AppSpacing.s10,
+                          AppSpacing.s16,
+                          AppSpacing.s10,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _SectionLabel(l10n.lyricsHighlightStyle),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: AppSpacing.s6),
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
@@ -360,7 +376,12 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                     // Nothing to shift without timestamps.
                     if (hasLyrics && isSynced)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 8, 2),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s16,
+                          AppSpacing.s10,
+                          AppSpacing.s8,
+                          AppSpacing.s2,
+                        ),
                         child: _LyricsOffsetControl(
                           offsetMs: lyricsState.songId == song.id
                               ? lyricsState.songOffsetMs
@@ -374,12 +395,17 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
 
                 // Section 2: where the lyrics come from - provider for this
                 // song, and whether to fall back through the others.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s6,
+                    AppSpacing.s4,
+                    AppSpacing.s8,
+                  ),
                   child: Text(
                     l10n.lyricsMenuSource,
                     style: AppFonts.jostStyle(
@@ -424,18 +450,25 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                         },
                       ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 10),
+                      padding: const EdgeInsets.only(
+                        top: AppSpacing.s10,
+                        bottom: AppSpacing.s10,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s16,
+                            ),
                             child: _SectionLabel(l10n.changeLyricsProvider),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.s6),
                           SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s16,
+                            ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: availableProviders.map((provider) {
@@ -448,7 +481,9 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                                     (lyricsState.source?.toLowerCase() ==
                                         provider.toLowerCase());
                                 return Padding(
-                                  padding: const EdgeInsets.only(right: 8),
+                                  padding: const EdgeInsets.only(
+                                    right: AppSpacing.s8,
+                                  ),
                                   child: _MenuChip(
                                     label: provider == 'Local'
                                         ? l10n.lyricsProviderLocal
@@ -545,11 +580,16 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
 
                 // Section 3: look & feel of the lyrics screen
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s6,
+                    AppSpacing.s4,
+                    AppSpacing.s8,
+                  ),
                   child: Text(
                     l10n.lyricsMenuLook,
                     style: AppFonts.jostStyle(
@@ -595,7 +635,12 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                         },
                       ),
                       const Padding(
-                        padding: EdgeInsets.fromLTRB(12, 8, 12, 8),
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.s12,
+                          AppSpacing.s8,
+                          AppSpacing.s12,
+                          AppSpacing.s8,
+                        ),
                         child: LyricsTextPanelTile(compact: true),
                       ),
                       _MenuSwitchTile(
@@ -623,8 +668,8 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                     if (desktop)
                       ListTile(
                         contentPadding: const EdgeInsets.only(
-                          left: 16,
-                          right: 10,
+                          left: AppSpacing.s16,
+                          right: AppSpacing.s10,
                         ),
                         dense: true,
                         visualDensity: VisualDensity.compact,
@@ -668,11 +713,16 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
 
                 // Section 4: LRC files in and out
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s4,
+                    AppSpacing.s6,
+                    AppSpacing.s4,
+                    AppSpacing.s8,
+                  ),
                   child: Text(
                     l10n.lyricsMenuYourLyrics,
                     style: AppFonts.jostStyle(

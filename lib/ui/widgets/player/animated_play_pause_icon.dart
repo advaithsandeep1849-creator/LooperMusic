@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:looper_player/core/theme/app_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Shared scale+fade transition used by every animated transport icon below,
 /// in place of the built-in `AnimatedIcon` glyph morph (which only works
 /// with Flutter's own bundled AnimatedIconData, not custom SVG assets).
@@ -11,8 +13,8 @@ Widget _transportIconSwitcher({
 }) {
   return AnimatedSwitcher(
     duration: duration,
-    switchInCurve: Curves.easeOutBack,
-    switchOutCurve: Curves.easeIn,
+    switchInCurve: AppCurves.overshoot,
+    switchOutCurve: AppCurves.easeIn,
     // Grows from 0.6, not 0: scaling from nothing read as the icon blinking
     // out and back in rather than morphing.
     transitionBuilder: (child, animation) => ScaleTransition(
@@ -103,14 +105,14 @@ class _AnimatedTransportIconState extends State<AnimatedTransportIcon>
         tween: Tween<double>(
           begin: 1.0,
           end: 0.78,
-        ).chain(CurveTween(curve: Curves.easeOut)),
+        ).chain(CurveTween(curve: AppCurves.easeOut)),
         weight: 35,
       ),
       TweenSequenceItem(
         tween: Tween<double>(
           begin: 0.78,
           end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeOutBack)),
+        ).chain(CurveTween(curve: AppCurves.overshoot)),
         weight: 65,
       ),
     ]).animate(_controller);

@@ -5,6 +5,8 @@ import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class SongDetailsBottomSheet extends StatelessWidget {
   final Song song;
 
@@ -23,7 +25,7 @@ class SongDetailsBottomSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     // The shared sheet shell, so it follows Always Blur Sheets.
     return AppBottomSheetContainer(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpacing.s24),
       showDragHandle: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -37,7 +39,7 @@ class SongDetailsBottomSheet extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.s24),
           _detailItem(l10n.title, song.title),
           _detailItem(l10n.artist, song.artist ?? l10n.unknown),
           _detailItem(l10n.album, song.album ?? l10n.unknown),
@@ -51,7 +53,7 @@ class SongDetailsBottomSheet extends StatelessWidget {
               ).add_Hm().format(song.lastPlayed!),
             ),
           _detailItem(l10n.filePath, song.path),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.s24),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -59,15 +61,15 @@ class SongDetailsBottomSheet extends StatelessWidget {
                 backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
               ),
               onPressed: () => Navigator.pop(context),
               child: Text(l10n.close),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
         ],
       ),
     );
@@ -75,7 +77,7 @@ class SongDetailsBottomSheet extends StatelessWidget {
 
   Widget _detailItem(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -83,7 +85,7 @@ class SongDetailsBottomSheet extends StatelessWidget {
             label,
             style: AppFonts.jostStyle(color: Colors.grey, fontSize: 12),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             value,
             style: AppFonts.jostStyle(color: Colors.white, fontSize: 14),

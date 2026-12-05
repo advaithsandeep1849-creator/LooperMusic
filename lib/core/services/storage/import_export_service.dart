@@ -22,6 +22,8 @@ import 'package:looper_player/features/microg/presentation/providers/auth_provid
 import 'backup_crypto.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class ImportExportService {
   // Bumped from 1 -> 2 to add play stats, custom EQ presets and excluded
   // folders. importLibraryData() still accepts a version-1 file - every new
@@ -451,7 +453,7 @@ class ImportExportService {
                 filled: true,
                 fillColor: Colors.white.withValues(alpha: 0.06),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   borderSide: BorderSide.none,
                 ),
                 suffixIcon: IconButton(
@@ -466,14 +468,14 @@ class ImportExportService {
               );
 
           return AlertDialog(
-            backgroundColor: const Color(0xFF161616),
+            backgroundColor: AppColors.grey16,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppRadius.xxxl),
             ),
             title: Row(
               children: [
                 const Icon(Icons.lock_rounded, size: 22),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Text(
                     export
@@ -493,7 +495,7 @@ class ImportExportService {
                     l10n.backupPasswordDesc,
                     style: const TextStyle(color: Colors.white60, fontSize: 13),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                 ],
                 TextField(
                   controller: first,
@@ -507,7 +509,7 @@ class ImportExportService {
                   ),
                 ),
                 if (export) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.s10),
                   TextField(
                     controller: second,
                     obscureText: hidden,
@@ -559,15 +561,15 @@ class ImportExportService {
       builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
-          backgroundColor: const Color(0xFF161616),
+          backgroundColor: AppColors.grey16,
           content: Row(
             children: [
               const SizedBox(
-                width: 22,
+                width: AppSpacing.s22,
                 height: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.4),
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: AppSpacing.s18),
               Expanded(child: Text(label)),
             ],
           ),
@@ -586,7 +588,7 @@ class ImportExportService {
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF161616),
+            backgroundColor: AppColors.grey16,
             title: Text(l10n.restoreSettingsTitle),
             content: Text(l10n.restoreSettingsDesc),
             actions: [

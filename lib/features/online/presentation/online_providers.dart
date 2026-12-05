@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/utils/refresh_slot.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
@@ -313,6 +315,18 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
 
     state = state.copyWith(loading: true, activeMood: mood);
     try {
+      final hasNet = await hasInternetConnection();
+      if (!hasNet) {
+        StreamResolver.instance.statusNotifier.value = OnlineStatus.offline;
+        if (state.shelves.isNotEmpty ||
+            state.forYou.isNotEmpty ||
+            state.moods.isNotEmpty) {
+          state = state.copyWith(loading: false, error: null);
+          return;
+        }
+      } else if (StreamResolver.instance.status == OnlineStatus.offline) {
+        StreamResolver.instance.statusNotifier.value = OnlineStatus.online;
+      }
       final isConnected = ref.read(isOnlineConnectedProvider);
       List<OnlineShelf> rawShelves;
       List<OnlineSong> forYouSongs = const [];
@@ -349,7 +363,20 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
           pages: 3,
           automatic: automatic,
         );
-        unawaited(ytF.then((_) {}, onError: (_) {}));
+        // Nothing on screen yet (first run, no saved feed): show YouTube's
+        // shelves as soon as they come instead of after every search.
+        unawaited(
+          ytF.then((yt) {
+            if (state.loading &&
+                state.shelves.isEmpty &&
+                state.forYou.isEmpty &&
+                yt.$1.isNotEmpty) {
+              state = state.copyWith(
+                shelves: applyFeedLayoutPass(deduplicateShelves(yt.$1)),
+              );
+            }
+          }, onError: (_) {}),
+        );
         final profile = await RecommendationEngine.buildProfile(force: force);
         final results = await Future.wait([
           RecommendationEngine.forYou(profile),
@@ -428,6 +455,7 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
         loading: false,
         continuation: homeToken,
       );
+      _prefetchCovers();
       // Mood shelves are not the home feed: the next launch must reload.
       await LocalJsonStore.write(
         _loadedAtKey,
@@ -450,6 +478,24 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
       _failedAt = DateTime.now();
       state = state.copyWith(loading: false, error: e);
     }
+  }
+
+  /// Downloads the feed's covers in the background (after the visible ones,
+  /// which the tiles already asked for), so shelves further down show their
+  /// art the moment they scroll in. Cached covers are skipped.
+  void _prefetchCovers() {
+    final urls = <String>{
+      for (final s in state.forYou) ?s.thumbnail,
+      for (final shelf in state.shelves) ...[
+        for (final s in shelf.songs.take(12)) ?s.thumbnail,
+        for (final c in shelf.collections.take(12)) ?c.thumbnail,
+      ],
+    }.where((u) => u.startsWith('http')).take(150);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final url in urls) {
+        unawaited(artFile(url).then((_) {}, onError: (_) {}));
+      }
+    });
   }
 
   /// More YouTube home shelves, appended as the user scrolls to the end.

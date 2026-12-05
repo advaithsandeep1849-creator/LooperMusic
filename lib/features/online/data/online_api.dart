@@ -123,9 +123,10 @@ abstract final class OnlineApi {
     var token = homeContinuation(first);
     for (var i = 1; i < pages && token != null; i++) {
       try {
-        final next = await _it.music('browse', {
-          'continuation': token,
-        }, automatic: automatic);
+        // What already loaded is enough to show: don't wait long for more.
+        final next = await _it
+            .music('browse', {'continuation': token}, automatic: automatic)
+            .timeout(const Duration(seconds: 6));
         shelves.addAll(parseShelves(next));
         token = homeContinuation(next);
       } catch (_) {

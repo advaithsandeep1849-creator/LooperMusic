@@ -25,6 +25,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/collection_detail/collection_hero.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// An online album, playlist or artist: header, play/shuffle, the song
 /// list, and (for artists) the carousels below it.
 class OnlineCollectionScreen extends ConsumerStatefulWidget {
@@ -69,7 +71,12 @@ class _OnlineCollectionScreenState
             children: [
               // Same button and spot as CollectionHeroBar once loaded.
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s8,
+                  AppSpacing.s20,
+                  AppSpacing.s8,
+                ),
                 child: SizedBox(
                   height: 48,
                   child: Align(
@@ -89,7 +96,12 @@ class _OnlineCollectionScreenState
             children: [
               // Same button and spot as CollectionHeroBar once loaded.
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s8,
+                  AppSpacing.s20,
+                  AppSpacing.s8,
+                ),
                 child: SizedBox(
                   height: 48,
                   child: Align(
@@ -191,7 +203,7 @@ class _OnlineCollectionScreenState
                             ],
                             // Artists: just Play and Follow, as in the design.
                             if (!isArtist && songs.isNotEmpty) ...[
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.s12),
                               HeroRoundButton(
                                 icon: LucideIcons.shuffle,
                                 size: 48,
@@ -199,7 +211,7 @@ class _OnlineCollectionScreenState
                               ),
                             ],
                             if (!isArtist && songs.isNotEmpty) ...[
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.s12),
                               // Adds the whole album to a playlist, or makes
                               // a new one named after it.
                               HeroRoundButton(
@@ -246,10 +258,10 @@ class _OnlineCollectionScreenState
                             HomeSectionHeader(
                               title: l10n.topSongs,
                               padding: const EdgeInsets.fromLTRB(
-                                21,
-                                15,
-                                16,
-                                12,
+                                AppSpacing.s21,
+                                AppSpacing.s15,
+                                AppSpacing.s16,
+                                AppSpacing.s12,
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -257,12 +269,12 @@ class _OnlineCollectionScreenState
                                   HeroRoundButton(
                                     icon: Icons.play_arrow_rounded,
                                     size: 41,
-                                    fill: const Color(0x1AFFFFFF),
+                                    fill: AppColors.white10,
                                     onTap: play,
                                   ),
                                   if (p.moreSongsBrowseId != null ||
                                       songs.length > 5) ...[
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: AppSpacing.s8),
                                     ViewAllHeaderButton(
                                       onTap: () {
                                         Navigator.of(context).push(
@@ -317,7 +329,7 @@ class _OnlineCollectionScreenState
                       imageUrl: art,
                       width: 42,
                       height: 42,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                     ),
                     onBack: () => Navigator.of(context).maybePop(),
                     trailing: isArtist ? follow(height: 40) : null,
@@ -451,7 +463,7 @@ class _TopSongRow extends ConsumerWidget {
               ),
             ),
             OnlineArt(url: online[index].thumbnail, size: 42),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -555,7 +567,12 @@ class _OnlineArtistByNameState extends State<OnlineArtistByName> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s20,
+                    AppSpacing.s8,
+                    AppSpacing.s20,
+                    AppSpacing.s8,
+                  ),
                   child: SizedBox(
                     height: 48,
                     child: Align(

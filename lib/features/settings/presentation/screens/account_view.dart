@@ -23,10 +23,12 @@ import 'package:looper_player/features/settings/presentation/widgets/settings_wi
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/scrolling_text.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Card fill used by the Account and Settings screens (Figma devvlooper).
 // Opaque: 5% white over #0A0A0A, so the animated backdrop stays behind it.
-const kAccountCard = Color(0xFF161616);
-const _lime = Color(0xFFC0E200);
+const kAccountCard = AppColors.grey16;
+const _lime = AppColors.lime;
 
 /// Name greeted on the Account screen: the user's own, else the signed-in
 /// Google account's first name, else a neutral default.
@@ -110,7 +112,7 @@ class ProfilePhoto extends ConsumerWidget {
       child: Container(
         width: size,
         height: size,
-        color: const Color(0xFF111111),
+        color: AppColors.grey11,
         child: path.isEmpty
             ? placeholder
             : Image.file(
@@ -289,7 +291,12 @@ class AccountView extends ConsumerWidget {
           child: SafeArea(
             child: ListView(
               physics: const LooperScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 140),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s22,
+                AppSpacing.s12,
+                AppSpacing.s22,
+                140,
+              ),
               children: [
                 Row(
                   children: [
@@ -308,7 +315,7 @@ class AccountView extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.s4),
                     Text(
                       l10n.account,
                       style: AppFonts.jostStyle(
@@ -320,9 +327,9 @@ class AccountView extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
                 const _HeroCard(),
-                const SizedBox(height: 17),
+                const SizedBox(height: AppSpacing.s17),
                 SizedBox(
                   height: 128,
                   child: Row(
@@ -335,7 +342,7 @@ class AccountView extends ConsumerWidget {
                           child: const _TodayListening(),
                         ),
                       ),
-                      const SizedBox(width: 15),
+                      const SizedBox(width: AppSpacing.s15),
                       Expanded(
                         flex: 198,
                         child: _StatCard(
@@ -354,7 +361,7 @@ class AccountView extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 18),
+                              const SizedBox(width: AppSpacing.s18),
                               SvgPicture.asset(
                                 SettingsIcons.forward,
                                 width: 38,
@@ -369,7 +376,10 @@ class AccountView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 26),
                 Padding(
-                  padding: const EdgeInsets.only(left: 1, bottom: 12),
+                  padding: const EdgeInsets.only(
+                    left: 1,
+                    bottom: AppSpacing.s12,
+                  ),
                   child: Text(
                     l10n.settingsGroupTitle,
                     style: AppFonts.jostStyle(
@@ -385,7 +395,7 @@ class AccountView extends ConsumerWidget {
                   title: l10n.accountOpenSettings,
                   onTap: () => nav.setItem(NavItem.settings),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 _NavRow(
                   svg: SettingsIcons.userCircle,
                   title: l10n.accountSettings,
@@ -436,7 +446,7 @@ class _HeroCard extends ConsumerWidget {
     );
     final tag = '${l10n.accountLooperTag(name)} • ';
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.ml),
       child: Container(
         height: 128,
         color: kAccountCard,
@@ -505,7 +515,7 @@ class _HeroCard extends ConsumerWidget {
                       child: const ProfilePhoto(),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: AppSpacing.s14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -597,7 +607,7 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: kAccountCard,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.ml),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -608,7 +618,12 @@ class _StatCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 12, 14),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s18,
+                AppSpacing.s16,
+                AppSpacing.s12,
+                AppSpacing.s14,
+              ),
               child: Text(
                 label,
                 maxLines: 1,
@@ -619,7 +634,7 @@ class _StatCard extends StatelessWidget {
             Divider(height: 1, color: Colors.white.withValues(alpha: 0.05)),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s18),
                 child: Align(alignment: Alignment.centerLeft, child: child),
               ),
             ),
@@ -641,7 +656,7 @@ class _NavRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: kAccountCard,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.ml),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -652,7 +667,7 @@ class _NavRow extends StatelessWidget {
           height: 56,
           child: Row(
             children: [
-              const SizedBox(width: 18),
+              const SizedBox(width: AppSpacing.s18),
               Expanded(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -670,7 +685,7 @@ class _NavRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     SvgPicture.asset(
                       SettingsIcons.chevron,
                       width: 5,
@@ -679,19 +694,19 @@ class _NavRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Container(
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Center(
                   child: SvgPicture.asset(svg, width: 17, height: 17),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpacing.s16),
             ],
           ),
         ),

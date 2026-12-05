@@ -62,7 +62,7 @@ class _PulsingInstrumentalIconState
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final t = Curves.easeInOut.transform(_controller.value);
+        final t = AppCurves.inOut.transform(_controller.value);
         return Transform.translate(
           // Bounce: rises slightly on each beat, settles back down.
           offset: Offset(0, -4.0 * t),
@@ -87,8 +87,8 @@ class _PulsingInstrumentalIconState
       // so the line keeps its size and the list doesn't move.
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: Motion.reduced ? 1.0 : 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 520),
-        curve: Curves.easeOutBack,
+        duration: AppDurations.long2,
+        curve: AppCurves.overshoot,
         child: Text('♫', style: widget.style),
         builder: (context, t, child) => Opacity(
           opacity: t.clamp(0.0, 1.0),

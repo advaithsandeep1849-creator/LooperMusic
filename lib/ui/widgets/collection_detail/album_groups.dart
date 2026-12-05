@@ -110,11 +110,11 @@ class _AlbumGroupHeader extends ConsumerWidget {
             imagePath: group.artPath,
             width: 52,
             height: 52,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             placeholder: Container(
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: const Icon(
                 LucideIcons.disc3,
@@ -123,7 +123,7 @@ class _AlbumGroupHeader extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.s14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,7 +138,7 @@ class _AlbumGroupHeader extends ConsumerWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: AppSpacing.s3),
                 Text(
                   details,
                   maxLines: 1,

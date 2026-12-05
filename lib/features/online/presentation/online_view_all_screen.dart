@@ -19,6 +19,8 @@ import 'package:looper_player/ui/widgets/common/home_design_kit.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 enum _CollectionFilter { all, albums, playlists, radios }
 
 /// Full screen paginated view for online shelves, online artists, and
@@ -321,7 +323,12 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                 // Two-line Editorial Header + Actions
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s20,
+                      AppSpacing.s6,
+                      AppSpacing.s20,
+                      AppSpacing.s16,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -334,7 +341,7 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                             letterSpacing: 1.1,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: AppSpacing.s2),
                         Text(
                           widget.title,
                           key: _titleKey,
@@ -344,14 +351,14 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                             color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.s4),
                         Row(
                           children: [
                             Text(countLabel, style: homeCardSub()),
                             if (_radioMode && _songs.isNotEmpty) ...[
                               Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
+                                  horizontal: AppSpacing.s8,
                                 ),
                                 child: Container(
                                   width: 3,
@@ -370,7 +377,7 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                           ],
                         ),
                         if (_songs.isNotEmpty) ...[
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.s16),
                           Row(
                             children: [
                               HeroPillButton(
@@ -381,7 +388,7 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                                   playOnlineSongs(ref, _songs, 0);
                                 },
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: AppSpacing.s12),
                               HeroRoundButton(
                                 icon: LucideIcons.shuffle,
                                 size: 48,
@@ -409,7 +416,12 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                 if (showCollectionFilters)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s18,
+                        0,
+                        AppSpacing.s18,
+                        AppSpacing.s16,
+                      ),
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -424,7 +436,7 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                               ),
                             ),
                             if (hasAlbums) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               FilterPill(
                                 label: l10n.albums,
                                 isSelected:
@@ -438,7 +450,7 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                               ),
                             ],
                             if (hasPlaylists) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               FilterPill(
                                 label: l10n.playlists,
                                 isSelected:
@@ -452,7 +464,7 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                               ),
                             ],
                             if (hasRadios) ...[
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               FilterPill(
                                 label: l10n.onlineRadioStation,
                                 isSelected:
@@ -481,17 +493,19 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                   // Songs Section (wrapped in Looper's 16px translucent card)
                   if (_songs.isNotEmpty)
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s16,
+                      ),
                       sliver: DecoratedSliver(
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.055),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.04),
                           ),
                         ),
                         sliver: SliverPadding(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(AppSpacing.s6),
                           sliver: SliverList.builder(
                             itemCount: _songs.length,
                             itemBuilder: (context, i) {
@@ -515,7 +529,9 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                   if (visibleCollections.isNotEmpty)
                     isArtistMode
                         ? SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s18,
+                            ),
                             sliver: SliverGrid.builder(
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
@@ -531,7 +547,9 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                             ),
                           )
                         : SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.s18,
+                            ),
                             sliver: SliverGrid.builder(
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
@@ -551,22 +569,26 @@ class _OnlineViewAllScreenState extends ConsumerState<OnlineViewAllScreen> {
                   if (_isLoadingMore || _hasMore)
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s24,
+                        ),
                         child: Center(
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+                              horizontal: AppSpacing.s16,
+                              vertical: AppSpacing.s8,
                             ),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.055),
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.full,
+                              ),
                               border: Border.all(
                                 color: Colors.white.withValues(alpha: 0.08),
                               ),
                             ),
                             child: const SizedBox(
-                              width: 18,
+                              width: AppSpacing.s18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
@@ -594,7 +616,7 @@ class _GridCollectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       onTap: () {
         AppHaptics.light();
         openOnlineCollection(context, collection);
@@ -609,7 +631,7 @@ class _GridCollectionCard extends StatelessWidget {
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     border: Border.all(
                       color: Colors.white.withValues(alpha: 0.08),
                     ),
@@ -637,10 +659,10 @@ class _GridCollectionCard extends StatelessWidget {
                     child: Semantics(
                       label: l10n.onlineRadioStation,
                       child: Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(AppSpacing.s5),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.72),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                         child: const Icon(
                           LucideIcons.radio,
@@ -653,7 +675,7 @@ class _GridCollectionCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             collection.title,
             maxLines: 1,
@@ -662,7 +684,7 @@ class _GridCollectionCard extends StatelessWidget {
           ),
           if (collection.subtitle != null &&
               collection.subtitle!.isNotEmpty) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               collection.subtitle!,
               maxLines: 1,
@@ -683,7 +705,7 @@ class _GridArtistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       onTap: () {
         AppHaptics.light();
         openOnlineCollection(context, artist);
@@ -701,7 +723,7 @@ class _GridArtistCard extends StatelessWidget {
                   width: 1.5,
                 ),
               ),
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(AppSpacing.s2),
               child: ClipOval(
                 child: OptimizedImage(
                   imageUrl: artist.thumbnail,
@@ -720,7 +742,7 @@ class _GridArtistCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             artist.title,
             maxLines: 1,
@@ -729,7 +751,7 @@ class _GridArtistCard extends StatelessWidget {
             style: homeCardTitle(size: 14),
           ),
           if (artist.subtitle != null && artist.subtitle!.isNotEmpty) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               artist.subtitle!,
               maxLines: 1,

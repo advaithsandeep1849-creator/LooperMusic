@@ -6,12 +6,12 @@ part of 'styled_player_layout.dart';
 
 const _studioFont = 'Plus Jakarta Sans';
 const _studioHeadline = 'Stack Sans Headline';
-const _studioCircle = Color(0x0DFFFFFF); // white 5%
+const _studioCircle = AppColors.white5; // white 5%
 const _studioGrey = Color(0xB3FFFFFF); // white 70%: flat grey looked disabled
 // Design status bar height: top parts are measured from below it.
 const double _studioStatusH = 44;
 const _studioDur = Duration(milliseconds: 380);
-const _studioCurve = Curves.easeOutCubic;
+const _studioCurve = AppCurves.standard;
 
 enum _StudioMode { player, lyrics, queue }
 
@@ -20,6 +20,7 @@ class _StudioLayout extends ConsumerStatefulWidget {
   final Widget Function(Widget child, FluidSectionMotion motion) fade;
   final Widget Function(Widget art) decorateArt;
   final Widget artImage;
+  final CoverSwipe? coverSwipe;
   final VoidCallback onShowLyrics;
   final VoidCallback onShowOptions;
   final VoidCallback onShowSongInfo;
@@ -43,6 +44,7 @@ class _StudioLayout extends ConsumerStatefulWidget {
     required this.fade,
     required this.decorateArt,
     required this.artImage,
+    this.coverSwipe,
     required this.onShowLyrics,
     required this.onShowOptions,
     required this.onShowSongInfo,
@@ -93,12 +95,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
     _wake();
   }
 
-  void _toggleLyrics(bool hasLines) {
-    // No lyrics loaded yet: the lyrics screen finds or fetches them.
-    if (!hasLines && _mode != _StudioMode.lyrics) {
-      AppHaptics.selection();
-      return widget.onShowLyrics();
-    }
+  void _toggleLyrics() {
     _setMode(_StudioMode.lyrics);
   }
 
@@ -120,6 +117,15 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
     final fade = widget.fade;
     final l10n = AppLocalizations.of(context)!;
     final hasLines = ref.watch(_playerLyricsProvider).lines.isNotEmpty;
+    final activeColor = ref.watch(_fullAccentColorProvider);
+    final useAccentColor = activeColor != Colors.white;
+    final onActiveColor =
+        ThemeData.estimateBrightnessForColor(activeColor) == Brightness.light
+        ? Colors.black
+        : Colors.white;
+    final accentFilter = useAccentColor
+        ? ColorFilter.mode(activeColor, BlendMode.srcIn)
+        : null;
     final lyrics = _mode == _StudioMode.lyrics && hasLines;
     final queue = _mode == _StudioMode.queue;
     final sub = lyrics || queue;
@@ -177,23 +183,23 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: AppDurations.short4,
               width: size,
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: active ? Colors.white : _studioCircle,
+                color: active ? activeColor : _studioCircle,
               ),
               alignment: Alignment.center,
               child: AnimatedOpacity(
                 opacity: opacity,
-                duration: const Duration(milliseconds: 200),
+                duration: AppDurations.short4,
                 child: SvgPicture.asset(
                   '$_icons/${icon.startsWith('vista_') ? icon : 'studio_$icon'}.svg',
                   height: _studioIconH[icon]! * s,
                   colorFilter: active
-                      ? const ColorFilter.mode(Colors.black, BlendMode.srcIn)
-                      : null,
+                      ? ColorFilter.mode(onActiveColor, BlendMode.srcIn)
+                      : accentFilter,
                 ),
               ),
             ),
@@ -301,7 +307,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       behavior: HitTestBehavior.opaque,
                       onTap: widget.onShowSongInfo,
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10 * s),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s10 * s,
+                        ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -389,6 +397,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
               child: SvgPicture.asset(
                 '$_icons/vista_$icon.svg',
                 height: 31.8 * s,
+                colorFilter: accentFilter,
               ),
             );
         final transportRow = v && !widget.landscape
@@ -417,9 +426,16 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                     s,
                     'Previous',
                     () => _playback.skipPrevious(force: true),
+                    colorFilter: accentFilter,
                   ),
                   _StudioPlayPause(scale: s),
-                  _studioButton('next', s, 'Next', () => _playback.skipNext()),
+                  _studioButton(
+                    'next',
+                    s,
+                    'Next',
+                    () => _playback.skipNext(),
+                    colorFilter: accentFilter,
+                  ),
                 ],
               );
         final tones = v
@@ -448,8 +464,8 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                 behavior: HitTestBehavior.opaque,
                 onTap: onTap,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  color: active ? Colors.white : Colors.transparent,
+                  duration: AppDurations.short4,
+                  color: active ? activeColor : Colors.transparent,
                   child: Stack(
                     children: [
                       Positioned(
@@ -463,10 +479,12 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                             height: ih * s,
                             colorFilter: active
                                 ? ColorFilter.mode(
-                                    tones?.$2 ?? Colors.black,
+                                    useAccentColor
+                                        ? onActiveColor
+                                        : (tones?.$2 ?? Colors.black),
                                     BlendMode.srcIn,
                                   )
-                                : null,
+                                : accentFilter,
                           ),
                         ),
                       ),
@@ -495,11 +513,11 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: AppDurations.short4,
               width: width * s,
               height: 41 * s,
               decoration: BoxDecoration(
-                color: active ? Colors.white : _studioCircle,
+                color: active ? activeColor : _studioCircle,
                 borderRadius: radius,
               ),
               child: SvgPicture.asset(
@@ -508,10 +526,12 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                 height: 41 * s,
                 colorFilter: active
                     ? ColorFilter.mode(
-                        tones?.$2 ?? Colors.black,
+                        useAccentColor
+                            ? onActiveColor
+                            : (tones?.$2 ?? Colors.black),
                         BlendMode.srcIn,
                       )
-                    : null,
+                    : accentFilter,
               ),
             ),
           ),
@@ -531,9 +551,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                         part(
                           (0, 49, 29.45, 12),
                           'quote',
-                          () => _toggleLyrics(hasLines),
+                          _toggleLyrics,
                           l10n.lyrics,
-                          lyrics,
+                          _mode == _StudioMode.lyrics,
                         ),
                         part(
                           (49, 91, 70.2, 12.2),
@@ -567,9 +587,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                         right: Radius.circular(4 * s),
                       ),
                       'quote',
-                      () => _toggleLyrics(hasLines),
+                      _toggleLyrics,
                       l10n.lyrics,
-                      lyrics,
+                      _mode == _StudioMode.lyrics,
                     ),
                     SizedBox(width: 3 * s),
                     seg(
@@ -609,13 +629,27 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
           FluidSectionMotion.backgroundFill,
         );
         final roundedArt = AnimatedScale(
-          scale: paused ? 0.92 : 1,
-          duration: const Duration(milliseconds: 450),
-          curve: Curves.easeOutBack,
+          scale: v && paused ? 0.92 : 1,
+          duration: AppDurations.long1,
+          curve: AppCurves.overshoot,
           child: widget.decorateArt(
-            ClipRRect(
-              borderRadius: BorderRadius.circular(artR),
-              child: widget.artImage,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(artR),
+                boxShadow: v
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          offset: Offset(0, 40 * s),
+                          blurRadius: 35 * s,
+                        ),
+                      ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(artR),
+                child: widget.artImage,
+              ),
             ),
           ),
         );
@@ -654,16 +688,16 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
               child: AnimatedScale(
                 scale: _menu ? 1 : 0.5,
                 alignment: const Alignment(0.7, 1),
-                duration: const Duration(milliseconds: 280),
+                duration: AppDurations.medium2,
                 curve: _studioCurve,
                 child: AnimatedOpacity(
                   opacity: _menu ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
+                  duration: AppDurations.short4,
                   child: _StudioMenu(
                     scale: s,
                     l10n: l10n,
                     onClose: () => _setMenu(false),
-                    onLyrics: () => _toggleLyrics(hasLines),
+                    onLyrics: _toggleLyrics,
                     onMoreOptions: widget.onShowOptions,
                   ),
                 ),
@@ -727,7 +761,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                       SizedBox(
                         height: 60 * s,
                         child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24 * s),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s24 * s,
+                          ),
                           child: transportRow,
                         ),
                       ),
@@ -757,10 +793,14 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
         // Portrait.
         final double rowTop = yb(rowY);
         final double artTop = yt(v ? 90 : 68);
-        final double side = math.min(
-          (v ? 344 : 347) * sx,
-          rowTop - (v ? 53 : 39) * s - artTop,
+        final double studioScaleFit = math.min(
+          1.0,
+          (rowTop - 24 * s - artTop) / (351 * s),
         );
+        final double artW = v
+            ? math.min(344 * sx, rowTop - 53 * s - artTop)
+            : 346.735 * s * studioScaleFit;
+        final double artH = v ? artW : 351 * s * studioScaleFit;
         final Widget art = immersive
             ? Positioned(
                 left: 0,
@@ -783,14 +823,15 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                         : (paused ? 1 : 1.03),
                     whole: v,
                     zoomAlignment: v ? Alignment.topCenter : Alignment.center,
+                    swipe: widget.coverSwipe,
                   ),
                 ),
               )
             : Positioned(
-                left: (w - side) / 2,
+                left: (w - artW) / 2,
                 top: artTop,
-                width: side,
-                height: side,
+                width: artW,
+                height: artH,
                 child: roundedArt,
               );
         // Lyrics: under the header, or in the art's place (immersive).
@@ -941,7 +982,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: Padding(
-                      padding: EdgeInsets.only(top: 12 * s),
+                      padding: EdgeInsets.only(top: AppSpacing.s12 * s),
                       child: Container(
                         width: 40 * s,
                         height: 5 * s,
@@ -994,9 +1035,7 @@ final _vistaTonesProvider = FutureProvider.autoDispose
       if (path.isEmpty) return null;
       try {
         final bytes = path.startsWith('http')
-            ? await (await DefaultCacheManager().getSingleFile(
-                path,
-              )).readAsBytes()
+            ? await (await artFile(path)).readAsBytes()
             : await File(path).readAsBytes();
         final codec = await ui.instantiateImageCodec(
           bytes,
@@ -1103,6 +1142,17 @@ class _VistaBackground extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final blur = ref.watch(settingsProvider.select((s) => s.playerStyleBlur));
+    final override = playerBlurOverride(ref, ArtBlurStyle.vista);
+    if (blur && override != null) {
+      return PlayerBackgroundSwitcher(
+        child: ArtBlurBackground(
+          key: ValueKey(override),
+          song: song,
+          style: override,
+          darkness: _musicDarkness(ref),
+        ),
+      );
+    }
     if (song.artPath == null) return const ColoredBox(color: Colors.black);
     // Kept baked while the blur is off and only faded: building it on the
     // switch showed black until the bake finished.
@@ -1112,39 +1162,50 @@ class _VistaBackground extends ConsumerWidget {
         opacity: blur ? 1 : 0,
         duration: kPlayerBackgroundFade,
         curve: kPlayerBackgroundCurve,
-        child: BlurredBackgroundArt(
-          song: song,
-          motion: false,
-          // Figma "iPhone 17 - 667": Gaussian 30 over the slice of the cover
-          // its fill shows on screen (its fill image, matched against the
-          // cover, is the cover's x 0.11-0.89 / y 0.01-0.91 crop).
-          sigma: 30,
-          resolution: MediaQuery.devicePixelRatioOf(context),
-          artCrop: const Rect.fromLTRB(0.219, 0.662, 0.783, 0.894),
-          placeholder: false,
-          crossfade: true,
-          adjust: const (
-            exposure: 0.01,
-            contrast: 0.15,
-            saturation: 0,
-            highlights: -0.6,
-            shadows: -0.6,
-          ),
-        ),
+        child: _vistaArt(context, song),
       ),
     );
   }
 }
 
-Widget _studioButton(String icon, double s, String label, VoidCallback onTap) =>
-    _IconTap(
-      semanticLabel: label,
-      onTap: () {
-        AppHaptics.light();
-        onTap();
-      },
-      child: SvgPicture.asset('$_icons/studio_$icon.svg', height: 31.41 * s),
-    );
+Widget _vistaArt(BuildContext context, Song song) => BlurredBackgroundArt(
+  song: song,
+  motion: false,
+  // Figma "iPhone 17 - 667": Gaussian 30 over the slice of the cover
+  // its fill shows on screen (its fill image, matched against the
+  // cover, is the cover's x 0.11-0.89 / y 0.01-0.91 crop).
+  sigma: 30,
+  resolution: MediaQuery.devicePixelRatioOf(context),
+  artCrop: const Rect.fromLTRB(0.219, 0.662, 0.783, 0.894),
+  placeholder: false,
+  crossfade: true,
+  adjust: const (
+    exposure: 0.01,
+    contrast: 0.15,
+    saturation: 0,
+    highlights: -0.6,
+    shadows: -0.6,
+  ),
+);
+
+Widget _studioButton(
+  String icon,
+  double s,
+  String label,
+  VoidCallback onTap, {
+  ColorFilter? colorFilter,
+}) => _IconTap(
+  semanticLabel: label,
+  onTap: () {
+    AppHaptics.light();
+    onTap();
+  },
+  child: SvgPicture.asset(
+    '$_icons/studio_$icon.svg',
+    height: 31.41 * s,
+    colorFilter: colorFilter,
+  ),
+);
 
 class _StudioPlayPause extends ConsumerWidget {
   final double scale;
@@ -1157,6 +1218,7 @@ class _StudioPlayPause extends ConsumerWidget {
     final isBuffering = ref.watch(
       playbackProvider.select((p) => p.isBuffering),
     );
+    final activeColor = ref.watch(_fullAccentColorProvider);
     final l10n = AppLocalizations.of(context)!;
     return _IconTap(
       semanticLabel: isPlaying ? l10n.pause : l10n.play,
@@ -1168,7 +1230,7 @@ class _StudioPlayPause extends ConsumerWidget {
         alignment: Alignment.center,
         children: [
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: AppDurations.short4,
             transitionBuilder: (child, a) => ScaleTransition(
               scale: a,
               child: FadeTransition(opacity: a, child: child),
@@ -1180,14 +1242,17 @@ class _StudioPlayPause extends ConsumerWidget {
                   : '$_icons/studio_${isPlaying ? 'pause' : 'play'}.svg',
               key: ValueKey(isPlaying),
               height: (vista ? 32.6 : 35) * scale,
+              colorFilter: activeColor == Colors.white
+                  ? null
+                  : ColorFilter.mode(activeColor, BlendMode.srcIn),
             ),
           ),
           if (isBuffering)
             SizedBox.square(
               dimension: 46 * scale,
-              child: const CircularProgressIndicator(
+              child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Colors.white54,
+                color: activeColor.withValues(alpha: 0.54),
               ),
             ),
         ],
@@ -1196,26 +1261,30 @@ class _StudioPlayPause extends ConsumerWidget {
   }
 }
 
-/// 8 px pill track (white 5%) with a white fill; thickens while dragged.
-Widget _studioTrack(double fraction, double s, {bool thick = false}) =>
-    AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      height: (thick ? 13 : 8) * s,
+/// 8 px pill track (white 5%) with a white (or accent) fill; thickens while dragged.
+Widget _studioTrack(
+  double fraction,
+  double s, {
+  bool thick = false,
+  Color fillColor = Colors.white,
+}) => AnimatedContainer(
+  duration: AppDurations.short3,
+  height: (thick ? 13 : 8) * s,
+  decoration: BoxDecoration(
+    color: _studioCircle,
+    borderRadius: BorderRadius.circular(8 * s),
+  ),
+  alignment: Alignment.centerLeft,
+  child: FractionallySizedBox(
+    widthFactor: math.max(fraction, 0.0001),
+    child: Container(
       decoration: BoxDecoration(
-        color: _studioCircle,
+        color: fillColor,
         borderRadius: BorderRadius.circular(8 * s),
       ),
-      alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: math.max(fraction, 0.0001),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8 * s),
-          ),
-        ),
-      ),
-    );
+    ),
+  ),
+);
 
 class _StudioSeek extends ConsumerStatefulWidget {
   final double scale;
@@ -1249,6 +1318,9 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
+    final showRemaining = ref.watch(
+      settingsProvider.select((s) => s.showRemainingTime ?? false),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1274,6 +1346,7 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
                         f,
                         s,
                         thick: _touching || dragFraction != null,
+                        fillColor: ref.watch(_fullAccentColorProvider),
                       ),
                     ),
                   ),
@@ -1283,12 +1356,19 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
           },
         ),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4 * s),
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4 * s),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(UiUtils.formatPlaybackDuration(shown), style: time),
-              Text(UiUtils.formatPlaybackDuration(duration), style: time),
+              Text(
+                UiUtils.formatTotalOrRemaining(
+                  shown,
+                  duration,
+                  showRemaining: showRemaining,
+                ),
+                style: time,
+              ),
             ],
           ),
         ),
@@ -1368,11 +1448,19 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
           : playback.setVolume(v);
     }
 
+    final activeColor = ref.watch(_fullAccentColorProvider);
+    final accentFilter = activeColor == Colors.white
+        ? null
+        : ColorFilter.mode(activeColor, BlendMode.srcIn);
     // Right speaker: its two waves light up with the live level.
     Widget wave(String name, double opacity) => AnimatedOpacity(
       opacity: opacity.clamp(0.2, 1.0),
-      duration: const Duration(milliseconds: 150),
-      child: SvgPicture.asset('$_icons/$name.svg', height: 18 * s),
+      duration: AppDurations.short3,
+      child: SvgPicture.asset(
+        '$_icons/$name.svg',
+        height: 18 * s,
+        colorFilter: accentFilter,
+      ),
     );
     return Row(
       children: [
@@ -1382,7 +1470,11 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
             _step = null;
             _lastAt = null;
           },
-          child: SvgPicture.asset('$_icons/studio_vol_lo.svg', height: 18 * s),
+          child: SvgPicture.asset(
+            '$_icons/studio_vol_lo.svg',
+            height: 18 * s,
+            colorFilter: accentFilter,
+          ),
         ),
         SizedBox(width: 14 * s),
         Expanded(
@@ -1406,7 +1498,12 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
                   child: SizedBox(
                     height: 30 * s,
                     child: Center(
-                      child: _studioTrack(volume, s, thick: _touching),
+                      child: _studioTrack(
+                        volume,
+                        s,
+                        thick: _touching,
+                        fillColor: activeColor,
+                      ),
                     ),
                   ),
                 ),
@@ -1423,9 +1520,15 @@ class _StudioVolumeState extends ConsumerState<_StudioVolume> {
           },
           child: Stack(
             children: [
-              SvgPicture.asset('$_icons/studio_vol_spk.svg', height: 18 * s),
-              wave('studio_vol_w1', volume / 0.4),
-              wave('studio_vol_w2', (volume - 0.4) / 0.4),
+              SvgPicture.asset(
+                '$_icons/studio_vol_spk.svg',
+                height: 18 * s,
+                colorFilter: accentFilter,
+              ),
+              // Three waves light up a third of the volume each.
+              wave('studio_vol_w1', volume / 0.33),
+              wave('studio_vol_w2', (volume - 0.33) / 0.33),
+              wave('studio_vol_w3', (volume - 0.66) / 0.34),
             ],
           ),
         ),
@@ -1457,6 +1560,11 @@ class _StudioQueue extends ConsumerWidget {
         ((cur + i) % queue.length, queue[(cur + i) % queue.length]),
     ];
 
+    final activeColor = ref.watch(_fullAccentColorProvider);
+    final onActiveColor =
+        ThemeData.estimateBrightnessForColor(activeColor) == Brightness.light
+        ? Colors.black
+        : Colors.white;
     Widget pill(IconData icon, bool on, String label, VoidCallback onTap) =>
         Expanded(
           child: Semantics(
@@ -1469,16 +1577,16 @@ class _StudioQueue extends ConsumerWidget {
                 onTap();
               },
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: AppDurations.short4,
                 height: 40 * s,
                 decoration: BoxDecoration(
-                  color: on ? Colors.white : _studioCircle,
+                  color: on ? activeColor : _studioCircle,
                   borderRadius: BorderRadius.circular(20 * s),
                 ),
                 child: Icon(
                   icon,
                   size: 18 * s,
-                  color: on ? Colors.black : Colors.white,
+                  color: on ? onActiveColor : activeColor,
                 ),
               ),
             ),
@@ -1557,73 +1665,78 @@ class _StudioQueue extends ConsumerWidget {
                     colors: [Colors.white, Colors.white, Colors.transparent],
                     stops: [0, 0.85, 1],
                   ).createShader(rect),
-                  child: ListView.builder(
-                    padding: EdgeInsets.only(bottom: 40 * s),
-                    itemCount: upcoming.length,
-                    itemBuilder: (context, i) {
-                      final (index, song) = upcoming[i];
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          AppHaptics.light();
-                          playback.playAtIndex(index);
-                        },
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8 * s),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(5 * s),
-                                child: SizedBox.square(
-                                  dimension: 44 * s,
-                                  child: _studioArt(song, 44 * s),
-                                ),
-                              ),
-                              SizedBox(width: 12 * s),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _studioText(
-                                      song.title,
-                                      15 * s,
-                                      Colors.white,
-                                      align: TextAlign.left,
-                                      headline: true,
-                                    ),
-                                    _studioText(
-                                      artistAlbumLabel(
-                                        song,
-                                        l10n,
-                                        showAlbum: false,
-                                      ),
-                                      13 * s,
-                                      _studioGrey,
-                                      align: TextAlign.left,
-                                      headline: true,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  AppHaptics.light();
-                                  playback.removeFromQueue(index);
-                                },
-                                child: Padding(
-                                  padding: EdgeInsets.all(6 * s),
-                                  child: Icon(
-                                    Icons.remove_circle_outline_rounded,
-                                    size: 18 * s,
-                                    color: _studioGrey,
+                  child: FluidScrollKeepsDown(
+                    child: ListView.builder(
+                      padding: EdgeInsets.only(bottom: AppSpacing.s40 * s),
+                      itemCount: upcoming.length,
+                      itemBuilder: (context, i) {
+                        final (index, song) = upcoming[i];
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            AppHaptics.light();
+                            playback.playAtIndex(index);
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              vertical: AppSpacing.s8 * s,
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(5 * s),
+                                  child: SizedBox.square(
+                                    dimension: 44 * s,
+                                    child: _studioArt(song, 44 * s),
                                   ),
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 12 * s),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _studioText(
+                                        song.title,
+                                        15 * s,
+                                        Colors.white,
+                                        align: TextAlign.left,
+                                        headline: true,
+                                      ),
+                                      _studioText(
+                                        artistAlbumLabel(
+                                          song,
+                                          l10n,
+                                          showAlbum: false,
+                                        ),
+                                        13 * s,
+                                        _studioGrey,
+                                        align: TextAlign.left,
+                                        headline: true,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () {
+                                    AppHaptics.light();
+                                    playback.removeFromQueue(index);
+                                  },
+                                  child: Padding(
+                                    padding: EdgeInsets.all(AppSpacing.s6 * s),
+                                    child: Icon(
+                                      Icons.remove_circle_outline_rounded,
+                                      size: 18 * s,
+                                      color: _studioGrey,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
         ),
@@ -1669,7 +1782,10 @@ class _StudioMenu extends ConsumerWidget {
         onTap();
       },
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 8 * s),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.s10 * s,
+          vertical: AppSpacing.s8 * s,
+        ),
         child: Row(
           children: [
             Container(
@@ -1677,7 +1793,7 @@ class _StudioMenu extends ConsumerWidget {
               height: 30 * s,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0x12FFFFFF),
+                color: AppColors.white7,
               ),
               child: Icon(icon, size: 15 * s, color: Colors.white),
             ),
@@ -1702,7 +1818,7 @@ class _StudioMenu extends ConsumerWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
         child: Container(
-          padding: EdgeInsets.all(6 * s),
+          padding: EdgeInsets.all(AppSpacing.s6 * s),
           color: const Color(0xDB26221E),
           child: Material(
             type: MaterialType.transparency,
@@ -1735,10 +1851,10 @@ class _StudioMenu extends ConsumerWidget {
                 Container(
                   height: 1,
                   margin: EdgeInsets.symmetric(
-                    horizontal: 8 * s,
-                    vertical: 4 * s,
+                    horizontal: AppSpacing.s8 * s,
+                    vertical: AppSpacing.s4 * s,
                   ),
-                  color: const Color(0x12FFFFFF),
+                  color: AppColors.white7,
                 ),
                 item(
                   Icons.contrast_rounded,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Rounded filter chip used above library lists (All / On Device / ...).
 class FilterPill extends StatelessWidget {
   const FilterPill({
@@ -20,19 +22,22 @@ class FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(40),
+      borderRadius: BorderRadius.circular(AppRadius.x7l),
       onTap: () {
         AppHaptics.selection();
         onTap();
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+        duration: AppDurations.short4,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s18,
+          vertical: AppSpacing.s9,
+        ),
         decoration: BoxDecoration(
           color: isSelected
               ? Colors.white.withValues(alpha: 0.92)
               : Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: BorderRadius.circular(AppRadius.x7l),
         ),
         child: Text(
           label,

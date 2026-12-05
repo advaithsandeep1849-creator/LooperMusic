@@ -13,6 +13,8 @@ class AppLinks {
       'https://api.github.com/repos/devvlooper/LooperMusic/contents/media';
   static const String githubMediaRaw =
       'https://raw.githubusercontent.com/devvlooper/LooperMusic/main/media';
+  static const String remoteSupportConfig = '$githubMediaRaw/support.json';
+  static const String remoteMessages = '$githubMediaRaw/messages.json';
   static const String githubMediaBuildsWeb =
       'https://github.com/devvlooper/LooperMusic/tree/main/media';
 

@@ -278,8 +278,20 @@
   "appIconDark": "Dark",
   "appIconHeadphones": "{color} headphones",
   "appIconPlay": "{color} play",
-  "@appIconPlay": {"placeholders": {"color": {"type": "String"}}},
-  "@appIconHeadphones": {"placeholders": {"color": {"type": "String"}}},
+  "@appIconPlay": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "@appIconHeadphones": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
   "queue": "Queue",
   "queueIsEmpty": "Queue is empty",
   "quickPicks": "Quick Picks",
@@ -316,6 +328,20 @@
   "rescanLibrary": "Rescan Library",
   "rescanStorage": "RESCAN STORAGE",
   "reset": "Reset",
+  "sliderLow": "Low",
+  "enableBlur": "Enable blur",
+  "playerBlurIntensityShort": "Blur intensity",
+  "playerBackgroundIntensity": "Background intensity",
+  "sliderMax": "Max",
+  "playerBackground": "Background",
+  "playerBackgroundBlack": "Black",
+  "playerBackgroundBlur": "Blur",
+  "playerBackgroundAccent": "Accent",
+  "lyricsBackground": "Background",
+  "lyricsBgPlain": "Plain",
+  "lyricsBgAccentGradient": "Accent gradient",
+  "lyricsBgArtworkColors": "Artwork colours",
+  "lyricsBgBlurredArtwork": "Blurred artwork",
   "resetLibrary": "Reset & Rescan",
   "resetLibraryConfirm": "This will clear all songs, albums, and artists and perform a full rescan of your folders.",
   "resetLibraryConfirmNew": "This will remove all songs from your library. Your music files will not be deleted.",
@@ -542,6 +568,11 @@
   "supportUsDesc": "Help keep Looper Music alive & open-source",
   "supportDevelopment": "Support the Development",
   "supportDevelopmentDesc": "Looper Music is 100% free and open-source. If you enjoy using it, please consider supporting the creator with a donation. Every contribution helps keep the project active!",
+  "supportSheetBackdrop": "Support This Project",
+  "supportSheetTitle": "Support Looper's development!",
+  "supportSheetStarGithub": "Star on GitHub",
+  "supportSheetNoThanks": "No, thanks",
+  "supportSheetDontShowAgain": "Don't show again",
   "useCustomFont": "Use Custom Font",
   "useCustomFontDesc": "Use Jost or other custom fonts. Otherwise, DM Sans is used.",
   "selectFontFamily": "Select Font Family",
@@ -2002,7 +2033,7 @@
   "catBehavior": "Behavior",
   "catBehaviorDesc": "Gestures, haptics, language",
   "catNetwork": "Network & Internet",
-  "catNetworkDesc": "Internet mode, online music, lyrics sources",
+  "catNetworkDesc": "Internet mode, online music and streaming",
   "catAbout": "About",
   "catAboutDesc": "App info, version and credits",
   "settingsGroupTitle": "Settings",
@@ -2152,6 +2183,7 @@
   "navbarStyleClassic": "Classic",
   "navbarStyleCapsule": "Floating Capsule",
   "navbarStyleMinimal": "Minimal Line",
+  "navbarStyleDock": "Dock",
   "sectionBlurIntensity": "Blur Intensity",
   "blurIntensityTopBar": "Top Bar Blur",
   "blurIntensityTopBarDesc": "Intensity of the blur under the Home status bar",
@@ -2176,5 +2208,20 @@
   "artworkMotionOff": "Off",
   "sortTrackNumber": "Track number",
   "likeCelebrationAnimation": "Like celebration animation",
-  "likeCelebrationAnimationDesc": "Animate the star to screen center with wavy ripples when liking a song"
+  "likeCelebrationAnimationDesc": "Animate the star to screen center with wavy ripples when liking a song",
+  "showRemainingTime": "Show Remaining Time",
+  "showRemainingTimeDesc": "Display time left instead of total song duration",
+  "fullAccentColors": "Full Accent",
+  "fullAccentColorsDesc": "Replace all white controls, progress bar, and volume with the accent color",
+  "appBackgroundPureBlack": "Pure Black",
+  "appBackgroundDark": "Dark",
+  "appBackgroundBlur": "Blur",
+  "appBackgroundGradient": "Gradient",
+  "blurStyle": "Blur Style",
+  "blurStyleDesc": "Which player's blur fills the background",
+  "blurStyleDefault": "Style default",
+  "blurStyleClassic": "Classic",
+  "blurStyleStudio": "Studio",
+  "blurStyleVista": "Vista",
+  "blurStyleExpressive": "Expressive"
 }

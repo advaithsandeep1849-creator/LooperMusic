@@ -21,6 +21,8 @@ import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 
 import 'package:looper_player/ui/widgets/common/home_design_kit.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 // Design frame: 402 wide, status bar 44, artwork fades out by y = 405.
 const double _heroBelowStatusBar = 405 - 44;
 
@@ -153,8 +155,8 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
     final next = (_pages.page?.round() ?? 0) + 1;
     _pages.animateToPage(
       next,
-      duration: const Duration(milliseconds: 700),
-      curve: Curves.easeInOutCubic,
+      duration: AppDurations.extraLong1,
+      curve: AppCurves.inOutCubic,
     );
   }
 
@@ -271,9 +273,9 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
         // Like Surprise Me!: one sharp cover, the next of the week's top
         // songs fading in each time the card comes round.
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 600),
-          switchInCurve: Curves.easeOut,
-          switchOutCurve: Curves.easeIn,
+          duration: AppDurations.long4,
+          switchInCurve: AppCurves.easeOut,
+          switchOutCurve: AppCurves.easeIn,
           layoutBuilder: (current, previous) =>
               Stack(fit: StackFit.expand, children: [...previous, ?current]),
           child: _CoverBackground(
@@ -284,9 +286,9 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
       if (_hasSurprise)
         // A new roll of the dice fades the next cover in.
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 600),
-          switchInCurve: Curves.easeOut,
-          switchOutCurve: Curves.easeIn,
+          duration: AppDurations.long4,
+          switchInCurve: AppCurves.easeOut,
+          switchOutCurve: AppCurves.easeIn,
           layoutBuilder: (current, previous) =>
               Stack(fit: StackFit.expand, children: [...previous, ?current]),
           child: _CoverBackground(
@@ -412,9 +414,9 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
                         colors: [
                           Colors.white,
                           Color(0xE6FFFFFF),
-                          Color(0x80FFFFFF),
-                          Color(0x1FFFFFFF),
-                          Color(0x00FFFFFF),
+                          AppColors.white50,
+                          AppColors.white12,
+                          AppColors.whiteClear,
                         ],
                       ).createShader(r),
                       child: AnimatedBuilder(
@@ -572,24 +574,24 @@ class _DiceButtonState extends State<_DiceButton>
   );
   late final _press = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 120),
-    reverseDuration: const Duration(milliseconds: 260),
+    duration: AppDurations.short2,
+    reverseDuration: AppDurations.medium1,
   );
-  late final _turn = CurvedAnimation(parent: _roll, curve: Curves.easeOutBack);
+  late final _turn = CurvedAnimation(parent: _roll, curve: AppCurves.overshoot);
   late final _hop = TweenSequence([
     TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.18), weight: 35),
     TweenSequenceItem(
       tween: Tween(
         begin: 1.18,
         end: 1.0,
-      ).chain(CurveTween(curve: Curves.easeOutBack)),
+      ).chain(CurveTween(curve: AppCurves.overshoot)),
       weight: 65,
     ),
   ]).animate(_roll);
   late final _squeeze = Tween(
     begin: 1.0,
     end: 0.9,
-  ).animate(CurvedAnimation(parent: _press, curve: Curves.easeOut));
+  ).animate(CurvedAnimation(parent: _press, curve: AppCurves.easeOut));
 
   @override
   void dispose() {
@@ -682,7 +684,7 @@ class HomeTopBar extends ConsumerWidget {
       valueListenable: scrolled ?? _noStretch,
       child: row,
       builder: (context, offset, row) {
-        final t = Curves.easeOut.transform(
+        final t = AppCurves.easeOut.transform(
           (offset / tuckDistance).clamp(0.0, 1.0),
         );
         final rowTop = top + 16 - _tuckShift * t;
@@ -722,17 +724,13 @@ class HomeTopBar extends ConsumerWidget {
                                 end: Alignment.bottomCenter,
                                 stops: const [0, 0.7, 1],
                                 colors: [
-                                  Color.lerp(
-                                    const Color(0x59000000),
-                                    _frostTint,
-                                    t,
-                                  )!,
+                                  Color.lerp(AppColors.black35, _frostTint, t)!,
                                   Color.lerp(
                                     const Color(0x1A000000),
                                     _frostTint,
                                     t,
                                   )!,
-                                  const Color(0x00FFFFFF),
+                                  AppColors.whiteClear,
                                 ],
                               )
                             // No blur to hide the page behind the buttons:
@@ -744,7 +742,7 @@ class HomeTopBar extends ConsumerWidget {
                                 stops: const [0, 0.6, 1],
                                 colors: [
                                   Color.lerp(
-                                    const Color(0x59000000),
+                                    AppColors.black35,
                                     const Color(0xF2000000),
                                     t,
                                   )!,
@@ -771,7 +769,7 @@ class HomeTopBar extends ConsumerWidget {
 
   // The Frosted Music Bar's frost (PremiumMusicBarState.frostBarColor):
   // an even, light tint over the single BackdropFilter pass.
-  static const _frostTint = Color(0x0DFFFFFF);
+  static const _frostTint = AppColors.white5;
 }
 
 class _HeaderRow extends ConsumerWidget {
@@ -779,7 +777,7 @@ class _HeaderRow extends ConsumerWidget {
 
   final VoidCallback onProfile;
 
-  static const _fill = Color(0x33000000); // black 20%
+  static const _fill = AppColors.black20; // black 20%
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -824,7 +822,7 @@ class _HeaderRow extends ConsumerWidget {
             },
             child: HomeIcons.search(),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
         ],
         HomeRoundButton(
           size: 42,
@@ -893,7 +891,7 @@ class _HeroPage extends StatelessWidget {
                         height: 1.15,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.s6),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 230),
                       child: Text(
@@ -910,7 +908,7 @@ class _HeroPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               action,
             ],
           ),
@@ -936,13 +934,13 @@ class _PlayPill extends StatelessWidget {
       child: Container(
         height: 49,
         constraints: const BoxConstraints(minWidth: 114),
-        padding: const EdgeInsets.symmetric(horizontal: 28),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s28),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             HomeIcons.play(),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.s10),
             Text(
               label,
               style: homeDisplay(
@@ -976,7 +974,7 @@ class _CoverBackground extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             stops: [0.49, 1],
-            colors: [Colors.white, Color(0x00FFFFFF)],
+            colors: [Colors.white, AppColors.whiteClear],
           ).createShader(r),
           child: OverflowBox(
             alignment: Alignment.topCenter,
@@ -1049,14 +1047,14 @@ class _MixBackground extends StatelessWidget {
                       width: tile,
                       height: tile,
                       foregroundDecoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: const Color(0x0DFFFFFF)),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                        border: Border.all(color: AppColors.white5),
                       ),
                       child: OptimizedImage(
                         imagePath: covers[i % covers.length].artPath,
                         width: tile,
                         height: tile,
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
                         cacheWidth: 180,
                         cacheHeight: 180,
                       ),
@@ -1068,7 +1066,7 @@ class _MixBackground extends StatelessWidget {
         ),
         // The design keeps the wall in the background: dimmed, with a grey
         // wash at the top.
-        const ColoredBox(color: Color(0x8C000000)),
+        const ColoredBox(color: Color(0x66000000)),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

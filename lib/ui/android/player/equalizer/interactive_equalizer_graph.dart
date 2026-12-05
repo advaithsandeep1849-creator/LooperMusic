@@ -8,6 +8,8 @@ import 'package:looper_player/features/playback/presentation/providers/equalizer
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'equalizer_curve_math.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class InteractiveEqualizerGraph extends ConsumerStatefulWidget {
   final EqualizerState eqState;
   final Equalizer eqNotifier;
@@ -87,7 +89,7 @@ class _InteractiveEqualizerGraphState
             height: graphHeight,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.02),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppRadius.xxxl),
               border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
             ),
             child: CustomPaint(

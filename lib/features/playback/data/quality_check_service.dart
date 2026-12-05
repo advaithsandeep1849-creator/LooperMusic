@@ -50,10 +50,7 @@ class QualityCheckService {
     return null;
   }
 
-  static Future<QualityReport> check(
-    String path, {
-    bool full = false,
-  }) async {
+  static Future<QualityReport> check(String path, {bool full = false}) async {
     if (!isCheckableFlac(path)) return QualityReport.inconclusive;
     final key = await _cacheKey(path);
     if (key == null) return QualityReport.inconclusive;

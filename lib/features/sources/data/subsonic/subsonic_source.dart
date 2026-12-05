@@ -7,10 +7,7 @@ import 'package:looper_player/features/sources/domain/stream_format.dart';
 
 /// Subsonic / OpenSubsonic `MusicSource` implementation (`docs/lossless/04`).
 class SubsonicSource implements MusicSource {
-  SubsonicSource({
-    required this.config,
-    required SubsonicApi api,
-  }) : _api = api;
+  SubsonicSource({required this.config, required SubsonicApi api}) : _api = api;
 
   final SourceConfig config;
   final SubsonicApi _api;
@@ -77,27 +74,23 @@ class SubsonicSource implements MusicSource {
 
     return switch (request) {
       LosslessRequest() => SourceStream(
-          _api.streamUrl(trackId, format: 'raw'),
-          format: cached.format,
-          durationSec: cached.durationSec,
-          seekable: true,
-        ),
+        _api.streamUrl(trackId, format: 'raw'),
+        format: cached.format,
+        durationSec: cached.durationSec,
+        seekable: true,
+      ),
       BestRequest() => SourceStream(
-          _api.streamUrl(trackId, format: 'raw'),
-          format: cached.format,
-          durationSec: cached.durationSec,
-          seekable: true,
-        ),
+        _api.streamUrl(trackId, format: 'raw'),
+        format: cached.format,
+        durationSec: cached.durationSec,
+        seekable: true,
+      ),
       CappedRequest(:final maxKbps) => SourceStream(
-          _api.streamUrl(trackId, format: 'opus', maxBitRateKbps: maxKbps),
-          format: StreamFormat(
-            codec: 'opus',
-            kbps: maxKbps,
-            verified: false,
-          ),
-          durationSec: cached.durationSec,
-          seekable: false,
-        ),
+        _api.streamUrl(trackId, format: 'opus', maxBitRateKbps: maxKbps),
+        format: StreamFormat(codec: 'opus', kbps: maxKbps, verified: false),
+        durationSec: cached.durationSec,
+        seekable: false,
+      ),
     };
   }
 

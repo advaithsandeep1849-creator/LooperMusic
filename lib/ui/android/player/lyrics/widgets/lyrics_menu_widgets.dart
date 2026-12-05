@@ -11,10 +11,10 @@ class _MenuSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
-        borderRadius: BorderRadius.circular(22),
+        color: AppColors.grey18,
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -25,7 +25,9 @@ class _MenuSection extends StatelessWidget {
               if (i > 0)
                 Container(
                   height: 1,
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s16,
+                  ),
                   color: Colors.white.withValues(alpha: 0.06),
                 ),
               children[i],
@@ -87,11 +89,14 @@ class _MenuActionTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s14,
+        ),
         child: Row(
           children: [
             _MenuIcon(icon, color: iconColor),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +110,7 @@ class _MenuActionTile extends StatelessWidget {
                     ),
                   ),
                   if (subtitle != null) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       subtitle!,
                       style: AppFonts.jostStyle(
@@ -156,7 +161,12 @@ class _MenuSwitchTile extends StatelessWidget {
     return InkWell(
       onTap: () => toggle(!value),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          AppSpacing.s12,
+          AppSpacing.s12,
+          AppSpacing.s12,
+        ),
         child: Row(
           children: [
             Expanded(
@@ -171,7 +181,7 @@ class _MenuSwitchTile extends StatelessWidget {
                       fontSize: 16,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     subtitle,
                     style: AppFonts.jostStyle(
@@ -182,7 +192,7 @@ class _MenuSwitchTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Switch(value: value, onChanged: toggle),
           ],
         ),
@@ -233,16 +243,16 @@ class _MenuPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 13, color: Colors.white),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           Text(
             label,
             style: AppFonts.jostStyle(
@@ -279,13 +289,13 @@ class _MenuChip extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected ? Colors.white : Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onSelected,
           child: Container(
             height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
             alignment: Alignment.center,
             child: Text(
               label,
@@ -331,7 +341,7 @@ class _LyricsOffsetControl extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () {
@@ -339,7 +349,7 @@ class _LyricsOffsetControl extends StatelessWidget {
             onChanged(offsetMs + delta);
           },
           child: SizedBox(
-            width: 36,
+            width: AppSpacing.s36,
             height: 36,
             child: Icon(icon, size: 18, color: Colors.white),
           ),
@@ -361,7 +371,7 @@ class _LyricsOffsetControl extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.s2),
               Text(
                 l10n.lyricsTimingDesc,
                 style: AppFonts.jostStyle(
@@ -376,7 +386,7 @@ class _LyricsOffsetControl extends StatelessWidget {
                     onChanged(defaultMs);
                   },
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: AppSpacing.s6),
                     child: Text(
                       l10n.lyricsTimingReset,
                       style: AppFonts.jostStyle(
@@ -392,12 +402,12 @@ class _LyricsOffsetControl extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.s12),
         Container(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(AppSpacing.s3),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

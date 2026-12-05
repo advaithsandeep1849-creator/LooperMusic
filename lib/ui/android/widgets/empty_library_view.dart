@@ -8,6 +8,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/folder_picker_helper.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class EmptyLibraryView extends ConsumerWidget {
   final String title;
   const EmptyLibraryView({super.key, required this.title});
@@ -20,13 +22,16 @@ class EmptyLibraryView extends ConsumerWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s24),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF282828),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.grey28,
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 40.0, horizontal: 24.0),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.s40,
+            horizontal: AppSpacing.s24,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -35,7 +40,7 @@ class EmptyLibraryView extends ConsumerWidget {
               // Icon or scanning animation
               if (isScanning)
                 Container(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpacing.s24),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white.withValues(alpha: 0.06),
@@ -44,7 +49,7 @@ class EmptyLibraryView extends ConsumerWidget {
                 )
               else
                 Container(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpacing.s24),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white.withValues(alpha: 0.06),
@@ -55,7 +60,7 @@ class EmptyLibraryView extends ConsumerWidget {
                     color: Colors.white70,
                   ),
                 ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.s24),
 
               // Title
               Text(
@@ -68,7 +73,7 @@ class EmptyLibraryView extends ConsumerWidget {
                   letterSpacing: 2,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s12),
 
               // Subtitle
               Text(
@@ -80,7 +85,7 @@ class EmptyLibraryView extends ConsumerWidget {
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: AppSpacing.s36),
 
               // Actions
               if (!isScanning) ...[
@@ -94,7 +99,7 @@ class EmptyLibraryView extends ConsumerWidget {
                   icon: LucideIcons.searchCode,
                   isPrimary: true,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 // Secondary Action: Select Folder
                 _EmptyActionButton(
                   onPressed: () async {
@@ -143,14 +148,14 @@ class _EmptyActionButton extends StatelessWidget {
       width: double.infinity,
       height: 48,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         color: isPrimary ? Colors.white : Colors.white.withValues(alpha: 0.08),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -159,7 +164,7 @@ class _EmptyActionButton extends StatelessWidget {
                 color: isPrimary ? Colors.black : Colors.white70,
                 size: 18,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 label,
                 style: AppFonts.jostStyle(

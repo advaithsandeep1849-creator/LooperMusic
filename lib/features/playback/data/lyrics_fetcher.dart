@@ -430,14 +430,10 @@ class LyricsFetcher {
     if (!network || _failedThisRun.contains(key) || isCoolingDown(provider)) {
       return (lrc: null, known: false);
     }
-    return _asking[key] ??= _ask(
-      song,
-      provider,
-      key,
-      cancelToken: cancelToken,
-    ).whenComplete(() {
-      _asking.remove(key);
-    });
+    return _asking[key] ??= _ask(song, provider, key, cancelToken: cancelToken)
+        .whenComplete(() {
+          _asking.remove(key);
+        });
   }
 
   static Future<_Answer> _ask(
@@ -474,7 +470,8 @@ class LyricsFetcher {
         report.failed = true;
       }
     }
-    if (cancelToken?.isCancelled == true && (raw == null || raw.trim().isEmpty)) {
+    if (cancelToken?.isCancelled == true &&
+        (raw == null || raw.trim().isEmpty)) {
       return (lrc: null, known: false);
     }
     if (raw != null && raw.trim().isNotEmpty) {
@@ -581,12 +578,12 @@ class LyricsFetcher {
   static Future<String?> fetchLyrics(
     Song song, {
     bool includeInstrumental = false,
-  }) => _fetching[_songKey(song)] ??= _fetchLyrics(
-    song,
-    includeInstrumental: includeInstrumental,
-  ).whenComplete(() {
-    _fetching.remove(_songKey(song));
-  });
+  }) => _fetching[_songKey(song)] ??=
+      _fetchLyrics(song, includeInstrumental: includeInstrumental).whenComplete(
+        () {
+          _fetching.remove(_songKey(song));
+        },
+      );
 
   static Future<String?> _fetchLyrics(
     Song song, {
@@ -794,7 +791,8 @@ class LyricsFetcher {
 
     final sw = Stopwatch()..start();
     final cancelToken = LyricsCancelToken();
-    final candidates = <({int index, String provider, String lrc, int level})>[];
+    final candidates =
+        <({int index, String provider, String lrc, int level})>[];
     var known = true;
     Timer? graceTimer;
     final done = Completer<void>();
@@ -816,29 +814,30 @@ class LyricsFetcher {
       for (var i = offset; i < end; i++) {
         final idx = i;
         final provider = onlineProviders[idx];
-        final fut = _fromProvider(
-          song,
-          provider,
-          network: online,
-          cancelToken: cancelToken,
-        ).then((answer) {
-          if (done.isCompleted) return;
-          if (answer.lrc != null) {
-            final level = levelOf(answer.lrc);
-            candidates.add((
-              index: idx,
-              provider: provider,
-              lrc: answer.lrc!,
-              level: level,
-            ));
-            graceTimer ??= Timer(
-              level >= levelWord ? graceWord : graceDefault,
-              finish,
-            );
-          } else if (!answer.known) {
-            known = false;
-          }
-        });
+        final fut =
+            _fromProvider(
+              song,
+              provider,
+              network: online,
+              cancelToken: cancelToken,
+            ).then((answer) {
+              if (done.isCompleted) return;
+              if (answer.lrc != null) {
+                final level = levelOf(answer.lrc);
+                candidates.add((
+                  index: idx,
+                  provider: provider,
+                  lrc: answer.lrc!,
+                  level: level,
+                ));
+                graceTimer ??= Timer(
+                  level >= levelWord ? graceWord : graceDefault,
+                  finish,
+                );
+              } else if (!answer.known) {
+                known = false;
+              }
+            });
         waveFutures.add(fut);
       }
 

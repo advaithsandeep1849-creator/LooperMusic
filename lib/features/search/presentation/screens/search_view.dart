@@ -28,6 +28,7 @@ import 'package:looper_player/features/search/domain/lyric_snippet.dart'
 import 'package:looper_player/ui/widgets/common/highlighted_text.dart';
 import '../providers/search_providers.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 export '../providers/search_providers.dart';
 
 part 'search_view.g.dart';
@@ -202,7 +203,7 @@ class SearchView extends ConsumerWidget {
               size: 64,
               color: Colors.grey.withValues(alpha: 0.2),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Text(
               l10n.searchLibraryHint,
               style: AppFonts.jostStyle(color: Colors.grey),
@@ -213,7 +214,10 @@ class SearchView extends ConsumerWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s8,
+      ),
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -270,7 +274,7 @@ class SearchView extends ConsumerWidget {
     if (results.isEmpty) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
           child: Text(l10n.noResultsFound),
         ),
       );
@@ -286,19 +290,26 @@ class SearchView extends ConsumerWidget {
         if (results.songs.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s16,
+              ),
               child: _buildTopResult(results, ref, context),
             ),
           )
         else
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s16)),
         if (results.artists.isNotEmpty)
           SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s16,
+                  ),
                   child: Text(
                     l10n.artists,
                     style: AppFonts.jostStyle(
@@ -307,18 +318,20 @@ class SearchView extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 SizedBox(
                   height: 140,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                    ),
                     itemCount: results.artists.length,
                     itemBuilder: (context, index) =>
                         _ArtistResultCard(artist: results.artists[index]),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
               ],
             ),
           ),
@@ -328,7 +341,9 @@ class SearchView extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s16,
+                  ),
                   child: Text(
                     l10n.albums,
                     style: AppFonts.jostStyle(
@@ -337,18 +352,20 @@ class SearchView extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 SizedBox(
                   height: 180,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                    ),
                     itemCount: results.albums.length,
                     itemBuilder: (context, index) =>
                         _AlbumResultCard(album: results.albums[index]),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
               ],
             ),
           ),
@@ -414,7 +431,7 @@ class SearchView extends ConsumerWidget {
             fontWeight: FontWeight.normal,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         _SongResultCard(
           song: topSong,
           searchQuery: ref.read(searchQueryProvider),

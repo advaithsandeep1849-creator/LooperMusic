@@ -24,7 +24,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
         }) => Material(
           color: Colors.white.withValues(alpha: 0.05),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.ml),
             side: border is Border ? border.top : BorderSide.none,
           ),
           clipBehavior: Clip.antiAlias,
@@ -39,12 +39,17 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
               height: 69,
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(13, 15, 8, 14),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s13,
+                  AppSpacing.s15,
+                  AppSpacing.s8,
+                  AppSpacing.s14,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    SizedBox(height: 12, child: icon),
+                    SizedBox(height: AppSpacing.s12, child: icon),
                     Text(
                       label,
                       maxLines: 1,
@@ -73,9 +78,9 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
           border: border,
           child: Row(
             children: [
-              const SizedBox(width: 20),
+              const SizedBox(width: AppSpacing.s20),
               SizedBox.square(dimension: 18, child: Center(child: icon)),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Text(
                   label,
@@ -96,34 +101,32 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
 
         Widget body = Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF080808),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            color: AppColors.grey08,
+            borderRadius: AppRadius.sheetTop,
           ),
           child: SafeArea(
             top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 10),
-                Container(
-                  width: 53,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
+                const SizedBox(height: AppSpacing.s15),
+                const SheetDragHandle(),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 21, 36, 20),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s22,
+                    AppSpacing.s21,
+                    AppSpacing.s36,
+                    AppSpacing.s20,
+                  ),
                   child: Row(
                     children: [
                       PlaylistArtwork(
                         songPaths: playlist.songPaths,
                         coverPath: playlist.coverPath,
                         size: 52,
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
                       ),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: AppSpacing.s20),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,13 +165,20 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                 ),
                 Container(
                   height: 1,
-                  margin: const EdgeInsets.symmetric(horizontal: 30),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s30,
+                  ),
                   color: Colors.white.withValues(alpha: 0.02),
                 ),
                 Flexible(
                   child: SingleChildScrollView(
                     physics: const LooperScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(22, 16, 22, 37),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s22,
+                      AppSpacing.s16,
+                      AppSpacing.s22,
+                      37,
+                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -189,7 +199,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                                 },
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: AppSpacing.s10),
                             Expanded(
                               child: gridTile(
                                 const Icon(
@@ -205,7 +215,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                                 },
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: AppSpacing.s10),
                             Expanded(
                               child: gridTile(
                                 const Icon(
@@ -228,7 +238,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                           ],
                         ),
                         if (playlist.coverPath != null) ...[
-                          const SizedBox(height: 13),
+                          const SizedBox(height: AppSpacing.s13),
                           rowTile(
                             const Icon(
                               LucideIcons.imageOff,
@@ -243,7 +253,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                             },
                           ),
                         ],
-                        const SizedBox(height: 13),
+                        const SizedBox(height: AppSpacing.s13),
                         () {
                           final key = 'playlist:${playlist.id}';
                           final pinned = ref
@@ -266,7 +276,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                             },
                           );
                         }(),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpacing.s16),
                         rowTile(
                           SvgPicture.asset(
                             'assets/icons/player_styles/menu_delete.svg',
@@ -283,7 +293,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                             Navigator.pop(context);
                             _showDeleteDialog(context, ref, playlist);
                           },
-                          border: Border.all(color: const Color(0x05FFAAAA)),
+                          border: Border.all(color: AppColors.pinkGlow),
                         ),
                       ],
                     ),

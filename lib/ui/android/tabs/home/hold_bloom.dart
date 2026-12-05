@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Damped wobble for the settle: 0 at t=0, rings twice, dies out.
 double holdJelly(double t) => math.exp(-4.5 * t) * math.sin(t * math.pi * 4.5);
 
@@ -10,7 +12,7 @@ double holdPageScale(double hold, double bloom) => bloom > 0
     ? 1 -
           0.012 * (1 - (bloom / 0.15).clamp(0.0, 1.0)) +
           0.006 * holdJelly(bloom)
-    : 1 - 0.012 * Curves.easeOutCubic.transform(hold);
+    : 1 - 0.012 * AppCurves.standard.transform(hold);
 
 /// The finger's thin ring for the 5 s reorder hold, then a water-drop
 /// ripple.
@@ -74,7 +76,7 @@ class _DropPainter extends CustomPainter {
   void _paintHoldRing(Canvas canvas) {
     final appear = (hold / 0.1).clamp(0.0, 1.0);
     // Tightens a little as it fills, like a drop gathering.
-    final r = ringRadius - 4 * Curves.easeIn.transform(hold);
+    final r = ringRadius - 4 * AppCurves.easeIn.transform(hold);
     final rect = Rect.fromCircle(center: origin, radius: r);
     canvas.drawCircle(
       origin,
@@ -133,7 +135,7 @@ class _DropPainter extends CustomPainter {
       final reach = far * (1 - 0.12 * i);
       final r =
           (ringRadius - 4) +
-          (reach - ringRadius) * Curves.easeOutCubic.transform(t);
+          (reach - ringRadius) * AppCurves.standard.transform(t);
       final strength = (1 - i * 0.2) * math.pow(1 - t, 1.4).toDouble();
       final width = 2.2 - 1.2 * t;
       // A bright crest with a soft trough just inside it.

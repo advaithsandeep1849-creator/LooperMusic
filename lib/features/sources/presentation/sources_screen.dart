@@ -9,6 +9,8 @@ import 'package:looper_player/features/sources/presentation/source_editor.dart';
 import 'package:looper_player/features/sources/presentation/sources_providers.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class SourcesScreen extends ConsumerWidget {
   const SourcesScreen({super.key});
 
@@ -16,12 +18,12 @@ class SourcesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final configs = ref.watch(sourceRegistryProvider);
     final settings = ref.watch(sourceSettingsProvider);
-    final hasLosslessAbove = SourceRegistry.instance.hasLosslessAboveYouTube;
+    final hasLosslessAbove = SourceRegistry.instance.hasBetterAboveYouTube;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: AppColors.grey0A,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0A),
+        backgroundColor: AppColors.grey0A,
         title: Text(
           'Sources',
           style: AppFonts.settingsStyle(
@@ -32,13 +34,21 @@ class SourcesScreen extends ConsumerWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: AppSpacing.s32),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s8,
+              AppSpacing.s16,
+              AppSpacing.s8,
+            ),
             child: Text(
               'Tried in this order. Drag to reorder.',
-              style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+              style: AppFonts.settingsStyle(
+                color: Colors.white54,
+                fontSize: 12,
+              ),
             ),
           ),
           ReorderableListView.builder(
@@ -46,7 +56,9 @@ class SourcesScreen extends ConsumerWidget {
             physics: const NeverScrollableScrollPhysics(),
             itemCount: configs.length,
             onReorder: (oldIndex, newIndex) {
-              ref.read(sourceRegistryProvider.notifier).reorder(oldIndex, newIndex);
+              ref
+                  .read(sourceRegistryProvider.notifier)
+                  .reorder(oldIndex, newIndex);
             },
             itemBuilder: (context, index) {
               final cfg = configs[index];
@@ -54,7 +66,12 @@ class SourcesScreen extends ConsumerWidget {
             },
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s12,
+              AppSpacing.s16,
+              AppSpacing.s20,
+            ),
             child: OutlinedButton.icon(
               icon: const Icon(LucideIcons.plus, size: 18),
               label: const Text('Add a source'),
@@ -68,7 +85,12 @@ class SourcesScreen extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s8,
+              AppSpacing.s16,
+              AppSpacing.s4,
+            ),
             child: Text(
               'Lossless streaming',
               style: AppFonts.settingsStyle(
@@ -102,7 +124,10 @@ class SourcesScreen extends ConsumerWidget {
             ),
             subtitle: Text(
               'Skip FLAC over the speaker and plain Bluetooth',
-              style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+              style: AppFonts.settingsStyle(
+                color: Colors.white54,
+                fontSize: 12,
+              ),
             ),
             value: settings.losslessOnlyOnLosslessOutputs,
             onChanged: (v) => ref
@@ -116,7 +141,7 @@ class SourcesScreen extends ConsumerWidget {
                 style: AppFonts.settingsStyle(color: Colors.white),
               ),
               subtitle: Text(
-                'When a source above YouTube has the same recording',
+                'When a source above YouTube has the same recording in better quality',
                 style: AppFonts.settingsStyle(
                   color: Colors.white54,
                   fontSize: 12,
@@ -144,6 +169,8 @@ class _SourceRow extends ConsumerWidget {
     final host = Uri.tryParse(config.baseUrl)?.host ?? '';
     final subtitle = config.isYouTube
         ? 'Built in'
+        : config.kind == SourceKind.jiosaavn
+        ? 'Built in · up to 320 kbps AAC'
         : [
             if (host.isNotEmpty) host,
             config.kind.name,
@@ -169,18 +196,12 @@ class _SourceRow extends ConsumerWidget {
           healthAsync.when(
             data: (h) {
               final (color, text) = switch (h) {
-                HealthOk(:final detail) => (
-                    Colors.greenAccent,
-                    detail ?? 'OK',
-                  ),
+                HealthOk(:final detail) => (Colors.greenAccent, detail ?? 'OK'),
                 HealthUnreachable(:final reason) => (
-                    Colors.grey,
-                    'Down (will retry): $reason',
-                  ),
-                HealthRejected(:final reason) => (
-                    Colors.redAccent,
-                    reason,
-                  ),
+                  Colors.grey,
+                  'Down (will retry): $reason',
+                ),
+                HealthRejected(:final reason) => (Colors.redAccent, reason),
               };
               return Text(
                 text,
@@ -191,7 +212,10 @@ class _SourceRow extends ConsumerWidget {
             },
             loading: () => Text(
               'Checking…',
-              style: AppFonts.settingsStyle(color: Colors.white38, fontSize: 11),
+              style: AppFonts.settingsStyle(
+                color: Colors.white38,
+                fontSize: 11,
+              ),
             ),
             error: (_, _) => const SizedBox.shrink(),
           ),
@@ -207,7 +231,7 @@ class _SourceRow extends ConsumerWidget {
                     .update(config.copyWith(enabled: v));
               },
             ),
-      onTap: config.isYouTube
+      onTap: config.isBuiltIn
           ? null
           : () {
               Navigator.of(context).push(
@@ -234,10 +258,10 @@ class _QualityPickerTile extends StatelessWidget {
   final ValueChanged<SourceQuality> onChanged;
 
   static String _label(SourceQuality q) => switch (q) {
-        SourceQuality.lossless => 'Lossless',
-        SourceQuality.high => 'High',
-        SourceQuality.low => 'Low',
-      };
+    SourceQuality.lossless => 'Lossless',
+    SourceQuality.high => 'High',
+    SourceQuality.low => 'Low',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -247,11 +271,14 @@ class _QualityPickerTile extends StatelessWidget {
           ? null
           : Text(
               subtitle!,
-              style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
+              style: AppFonts.settingsStyle(
+                color: Colors.white54,
+                fontSize: 12,
+              ),
             ),
       trailing: DropdownButton<SourceQuality>(
         value: value,
-        dropdownColor: const Color(0xFF1A1A1A),
+        dropdownColor: AppColors.grey1A,
         style: AppFonts.settingsStyle(color: Colors.white70),
         underline: const SizedBox.shrink(),
         items: [

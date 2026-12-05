@@ -31,12 +31,17 @@ class _SearchHeader extends StatelessWidget {
           titleChild: _TypingTitle(query: controller),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            0,
+            AppSpacing.s16,
+            AppSpacing.s10,
+          ),
           child: Container(
             height: 58,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.055),
-              borderRadius: BorderRadius.circular(29), // a full pill
+              borderRadius: BorderRadius.circular(AppRadius.x4l), // a full pill
             ),
             child: TextField(
               controller: controller,
@@ -69,7 +74,9 @@ class _SearchHeader extends StatelessWidget {
                         ),
                 ),
                 border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.s18,
+                ),
               ),
             ),
           ),
@@ -267,10 +274,10 @@ class _TypingTitleState extends ConsumerState<_TypingTitle> {
         Container(
           width: 3,
           height: 28,
-          margin: const EdgeInsets.only(left: 3),
+          margin: const EdgeInsets.only(left: AppSpacing.s3),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.primary,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(AppRadius.xxs),
           ),
         ),
       ],
@@ -301,7 +308,7 @@ class _Pill extends StatelessWidget {
         : Colors.white.withValues(alpha: 0.85);
     return Material(
       color: accent ? accentColor : Colors.white.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.xxl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap == null
@@ -311,7 +318,10 @@ class _Pill extends StatelessWidget {
                 onTap!();
               },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s14,
+            vertical: AppSpacing.s8,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -324,7 +334,7 @@ class _Pill extends StatelessWidget {
                 ),
               ),
               if (icon != null) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: AppSpacing.s4),
                 Icon(icon, size: 14, color: foreground),
               ],
             ],
@@ -354,7 +364,12 @@ class _SelectionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s10,
+      ),
       child: SizedBox(
         height: 48,
         child: Row(
@@ -374,7 +389,7 @@ class _SelectionBar extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s14),
             Expanded(
               child: Text(
                 l10n.selectedCount(count),
@@ -389,7 +404,7 @@ class _SelectionBar extends StatelessWidget {
               ),
             ),
             _Pill(label: l10n.selectAll, onTap: onSelectAll),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             // Short label so the selection count keeps its room; the
             // tooltip carries the full name.
             Tooltip(
@@ -438,9 +453,14 @@ class _KindChips extends StatelessWidget {
       height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          AppSpacing.s2,
+          AppSpacing.s16,
+          AppSpacing.s8,
+        ),
         itemCount: kinds.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s6),
         itemBuilder: (context, index) {
           final kind = kinds[index];
           final isSelected = kind == selected;
@@ -450,15 +470,15 @@ class _KindChips extends StatelessWidget {
           return GestureDetector(
             onTap: isSelected ? null : () => onSelected(kind),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              duration: AppDurations.short4,
+              curve: AppCurves.easeOut,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected
                     ? colorScheme.primary
                     : Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.xxl),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -472,7 +492,7 @@ class _KindChips extends StatelessWidget {
                     ),
                   ),
                   if (kind != _SearchKind.all) ...[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     Text(
                       '${counts[kind]}',
                       style: AppFonts.jostStyle(

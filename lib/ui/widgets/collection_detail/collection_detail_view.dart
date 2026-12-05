@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/list_wave.dart';
 import 'package:looper_player/core/motion/scroll_stage.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
@@ -42,6 +43,7 @@ import 'package:looper_player/features/online/presentation/online_providers.dart
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
 import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'collection_header.dart';
 part 'sort_sheet.dart';
 part 'playlist_options.dart';
@@ -376,10 +378,10 @@ class CollectionDetailView extends ConsumerWidget {
                                 ? _AlbumGroupHeader(
                                     group: item,
                                     padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      20,
-                                      8,
-                                      8,
+                                      AppSpacing.s16,
+                                      AppSpacing.s20,
+                                      AppSpacing.s8,
+                                      AppSpacing.s8,
                                     ),
                                   )
                                 : songRow(item as int);
@@ -422,7 +424,12 @@ class CollectionDetailView extends ConsumerWidget {
                       if (isArtist && ref.watch(onlineActiveProvider))
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.s16,
+                              AppSpacing.s12,
+                              AppSpacing.s16,
+                              AppSpacing.s8,
+                            ),
                             child: _ExploreOnlineArtistCard(
                               artistName: titleToRender,
                               thumbnail: thumbnail,
@@ -505,8 +512,11 @@ class _ExploreOnlineArtistCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return PremiumSection(
       useExpanded: false,
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s14,
+      ),
       onTap: () => openArtistOnline(context, artistName),
       child: Row(
         children: [
@@ -525,7 +535,7 @@ class _ExploreOnlineArtistCard extends ConsumerWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.s14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,7 +550,7 @@ class _ExploreOnlineArtistCard extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   l10n.onlineEnabledDesc,
                   style: AppFonts.jostStyle(
@@ -553,7 +563,7 @@ class _ExploreOnlineArtistCard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Icon(
             LucideIcons.chevronRight,
             size: 18,

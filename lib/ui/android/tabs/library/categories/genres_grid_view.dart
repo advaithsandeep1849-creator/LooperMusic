@@ -8,6 +8,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/ui/android/widgets/genre_card.dart';
 import 'library_categories_views.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class GenresGridView extends ConsumerWidget {
   const GenresGridView({super.key});
 
@@ -39,9 +41,9 @@ class GenresGridView extends ConsumerWidget {
     return ListWave(
       child: GridView.builder(
         padding: const EdgeInsets.only(
-          left: 24,
-          right: 24,
-          top: 24,
+          left: AppSpacing.s24,
+          right: AppSpacing.s24,
+          top: AppSpacing.s24,
           bottom: 200,
         ),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(

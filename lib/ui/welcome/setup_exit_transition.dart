@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:looper_player/ui/widgets/common/setup_kit.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Brings [child] in after setup: it fades up from the setup's dark
 /// background while settling from a slight zoom-out. Plays once when [play]
 /// is true; otherwise (and afterwards) it is a pass-through that keeps
@@ -19,14 +21,14 @@ class _HomeRevealState extends State<HomeReveal>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 560),
+    duration: AppDurations.long3,
     value: 1,
   );
-  late final _fade = CurvedAnimation(parent: _c, curve: Curves.easeOut);
+  late final _fade = CurvedAnimation(parent: _c, curve: AppCurves.easeOut);
   late final _zoom = Tween(
     begin: 0.96,
     end: 1.0,
-  ).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutCubic));
+  ).animate(CurvedAnimation(parent: _c, curve: AppCurves.standard));
 
   @override
   void initState() {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/ai/data/ai_client.dart';
 import 'package:looper_player/features/ai/data/ai_settings_store.dart';
 import 'package:looper_player/features/analyze/data/rewind_capsule_service.dart';
@@ -199,7 +200,7 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
     return AppBottomSheetContainer(
       useBlurBG: true,
       overrideUseBlur: true,
-      showDragHandle: false,
+      showDragHandle: true,
       height: height,
       padding: EdgeInsets.zero,
       child: Container(
@@ -215,32 +216,28 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
         ),
         child: Column(
         children: [
-          const SizedBox(height: 10),
-          Container(
-            width: 38,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
           // Story progress bars (pill segments)
           if (slides.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                0,
+                AppSpacing.s20,
+                AppSpacing.s4,
+              ),
               child: Row(
                 children: [
                   for (var i = 0; i < slides.length; i++)
                     Expanded(
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
+                        duration: AppDurations.medium1,
                         height: 3.5,
                         margin: EdgeInsets.only(
                           right: i == slides.length - 1 ? 0 : 5,
                         ),
                         decoration: BoxDecoration(
                           color: i <= _pageIndex ? accent : Colors.white24,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                       ),
                     ),
@@ -250,7 +247,12 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet> {
 
           // Header: Rewind Capsule + Pill Period Selector
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              AppSpacing.s10,
+              AppSpacing.s16,
+              AppSpacing.s8,
+            ),
             child: Row(
               children: [
                 Container(

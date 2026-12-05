@@ -5,6 +5,8 @@ import 'package:looper_player/ui/widgets/common/momentum_scroll_controller.dart'
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Which way the floating jump button points.
 enum _Jump { end, top }
 
@@ -87,8 +89,8 @@ class _CollectionScrollToEndState extends State<CollectionScrollToEnd> {
     try {
       await _controller.animateTo(
         to,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
+        duration: AppDurations.long1,
+        curve: AppCurves.standard,
       );
     } finally {
       _jumping = false;
@@ -113,7 +115,7 @@ class _CollectionScrollToEndState extends State<CollectionScrollToEnd> {
                             ? context.l10n.scrollToEnd
                             : context.l10n.scrollToTop,
                         style: IconButton.styleFrom(
-                          backgroundColor: const Color(0xFF181818),
+                          backgroundColor: AppColors.grey18,
                           foregroundColor: Colors.white.withValues(alpha: 0.5),
                           side: BorderSide(
                             color: Colors.white.withValues(alpha: 0.08),

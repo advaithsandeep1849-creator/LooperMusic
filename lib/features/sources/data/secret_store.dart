@@ -21,7 +21,9 @@ abstract final class SecretStore {
   static Future<void> save(String ref, String secret) async {
     final file = await _file(ref);
     if (Platform.isAndroid) {
-      final sealed = await _channel.invokeMethod<String>('seal', {'text': secret});
+      final sealed = await _channel.invokeMethod<String>('seal', {
+        'text': secret,
+      });
       await file.writeAsString(sealed!, flush: true);
       return;
     }

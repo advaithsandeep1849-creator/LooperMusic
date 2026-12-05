@@ -1,3 +1,5 @@
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,8 @@ import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'now_playing_gestures_tutorial_sheet.dart';
+
+import 'package:looper_player/core/theme/app_tokens.dart';
 
 /// Opens the small song sheet from the now playing title or artist.
 Future<void> showNowPlayingSongSheet({
@@ -142,8 +146,10 @@ class NowPlayingSongSheet extends StatelessWidget {
   final Widget Function(double size, BorderRadius radius)? artworkBuilder;
 
   // Translucent so the cards read on both sheet colors.
-  static const Color _card = Color(0x1AFFFFFF);
-  static const BorderRadius _cardRadius = BorderRadius.all(Radius.circular(10));
+  static const Color _card = AppColors.white10;
+  static const BorderRadius _cardRadius = BorderRadius.all(
+    Radius.circular(AppRadius.ml),
+  );
 
   static TextStyle _text(double size, {double alpha = 1}) => TextStyle(
     fontFamily: 'Space Grotesk',
@@ -185,22 +191,30 @@ class NowPlayingSongSheet extends StatelessWidget {
     final bool http = image?.startsWith('http') ?? false;
     return _tappable(
       onTap: () => onViewArtist(artist.name),
-      padding: const EdgeInsets.fromLTRB(10, 11, 16, 11),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s10,
+        AppSpacing.s11,
+        AppSpacing.s16,
+        AppSpacing.s11,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           image == null
-              ? _art(46, BorderRadius.circular(23))
+              ? _art(46, BorderRadius.circular(AppRadius.xxxl))
               : ClipOval(
                   child: OptimizedImage(
                     imageUrl: http ? image : null,
                     imagePath: http ? null : image,
                     width: 46,
                     height: 46,
-                    placeholder: _art(46, BorderRadius.circular(23)),
+                    placeholder: _art(
+                      46,
+                      BorderRadius.circular(AppRadius.xxxl),
+                    ),
                   ),
                 ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 110),
             child: Text(
@@ -221,14 +235,14 @@ class NowPlayingSongSheet extends StatelessWidget {
     required String label,
     required VoidCallback onTap,
   }) => Padding(
-    padding: const EdgeInsets.only(top: 13),
+    padding: const EdgeInsets.only(top: AppSpacing.s13),
     child: _tappable(
       onTap: onTap,
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(AppSpacing.s10),
       child: Row(
         children: [
           SizedBox.square(dimension: 46, child: leading),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,9 +266,24 @@ class NowPlayingSongSheet extends StatelessWidget {
   Widget _iconTile(IconData icon) => DecoratedBox(
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
     ),
     child: Icon(icon, size: 20, color: Colors.white70),
+  );
+
+  /// [_iconTile] with an assets/icons/app SVG.
+  Widget _svgTile(String name) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+    ),
+    child: Center(
+      child: SvgPicture.asset(
+        'assets/icons/app/$name.svg',
+        height: 17,
+        colorFilter: const ColorFilter.mode(Colors.white70, BlendMode.srcIn),
+      ),
+    ),
   );
 
   @override
@@ -267,34 +296,32 @@ class NowPlayingSongSheet extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 480),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: pureBlack ? Colors.black : const Color(0xFF1E1E1E),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            color: pureBlack ? Colors.black : AppColors.grey1E,
+            borderRadius: AppRadius.sheetTop,
           ),
           child: SafeArea(
             top: false,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(23, 14, 23, 20),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s23,
+                AppSpacing.s15,
+                AppSpacing.s23,
+                AppSpacing.s20,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 72,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
+                  const SheetDragHandle(),
+                  const SizedBox(height: AppSpacing.s18),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s6,
+                    ),
                     child: Row(
                       children: [
-                        _art(46, BorderRadius.circular(8)),
-                        const SizedBox(width: 13),
+                        _art(46, BorderRadius.circular(AppRadius.md)),
+                        const SizedBox(width: AppSpacing.s13),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,38 +344,38 @@ class NowPlayingSongSheet extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 17),
+                  const SizedBox(height: AppSpacing.s17),
                   const Divider(height: 1, thickness: 1.5, color: _card),
                   if (artists.isNotEmpty) ...[
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpacing.s20),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       clipBehavior: Clip.none,
                       child: Row(
                         children: [
                           for (int i = 0; i < artists.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 13),
+                            if (i > 0) const SizedBox(width: AppSpacing.s13),
                             _artistChip(artists[i]),
                           ],
                         ],
                       ),
                     ),
                   ] else
-                    const SizedBox(height: 7),
+                    const SizedBox(height: AppSpacing.s7),
                   if (onViewAlbum != null && album.isNotEmpty)
                     _row(
-                      leading: _art(46, BorderRadius.circular(6)),
+                      leading: _art(46, BorderRadius.circular(AppRadius.sm)),
                       overline: l10n.album,
                       label: album,
                       onTap: onViewAlbum!,
                     ),
                   _row(
-                    leading: _iconTile(LucideIcons.info),
+                    leading: _svgTile('info'),
                     label: l10n.aboutSong,
                     onTap: onAbout,
                   ),
                   _row(
-                    leading: _iconTile(LucideIcons.audioLines),
+                    leading: _svgTile('stream'),
                     label: l10n.streamInfo,
                     onTap: onStreamInfo,
                   ),

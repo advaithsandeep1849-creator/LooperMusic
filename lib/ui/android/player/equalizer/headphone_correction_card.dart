@@ -64,11 +64,11 @@ class _HeadphoneCorrectionCardState
     final activeTilt = _isDraggingTilt ? _dragTilt : widget.eqState.autoEqTilt;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 22),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: AppSpacing.s22),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       decoration: BoxDecoration(
         color: _kEqCard,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xxxl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,7 +89,7 @@ class _HeadphoneCorrectionCardState
                   size: 18,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,7 +104,7 @@ class _HeadphoneCorrectionCardState
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       widget.eqState.autoEqSelectedProfile ??
                           l10n.autoEqNoProfile,
@@ -136,7 +136,7 @@ class _HeadphoneCorrectionCardState
           ),
 
           if (isSpeaker) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               l10n.autoEqSpeakerDisabled,
               style: AppFonts.jostStyle(
@@ -148,9 +148,9 @@ class _HeadphoneCorrectionCardState
           ],
 
           if (widget.eqState.autoEqEnabled && !isSpeaker) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             const Divider(color: Colors.white10, height: 1),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
 
             // Bass Slider (-12 .. +12 dB)
             Row(
@@ -259,12 +259,12 @@ class _HeadphoneCorrectionCardState
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+                    horizontal: AppSpacing.s8,
+                    vertical: AppSpacing.s3,
                   ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Text(
                     widget.eqState.currentSongHasCustom
@@ -279,7 +279,7 @@ class _HeadphoneCorrectionCardState
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
 
             // Actions row: "Choose headphones…", "Use for this device", "Saved devices"
             Wrap(
@@ -306,11 +306,11 @@ class _HeadphoneCorrectionCardState
                       color: widget.accentColor.withValues(alpha: 0.4),
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                      horizontal: AppSpacing.s12,
+                      vertical: AppSpacing.s8,
                     ),
                   ),
                 ),
@@ -351,11 +351,11 @@ class _HeadphoneCorrectionCardState
                     style: TextButton.styleFrom(
                       backgroundColor: Colors.white.withValues(alpha: 0.04),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
+                        horizontal: AppSpacing.s10,
+                        vertical: AppSpacing.s8,
                       ),
                     ),
                   ),
@@ -377,17 +377,17 @@ class _HeadphoneCorrectionCardState
                   style: TextButton.styleFrom(
                     backgroundColor: Colors.white.withValues(alpha: 0.04),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
+                      horizontal: AppSpacing.s10,
+                      vertical: AppSpacing.s8,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
 
             // Credit footer
             Text(
@@ -447,9 +447,9 @@ class _HeadphoneCorrectionCardState
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
-            backgroundColor: const Color(0xFF1E1E1E),
+            backgroundColor: AppColors.grey1E,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xxl),
             ),
             title: Text(
               l10n.autoEqSavedDevices,
@@ -462,7 +462,9 @@ class _HeadphoneCorrectionCardState
               width: double.maxFinite,
               child: devices.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.s20,
+                      ),
                       child: Text(
                         l10n.autoEqNoSavedDevices,
                         style: AppFonts.jostStyle(color: Colors.white54),
@@ -598,7 +600,7 @@ class _AutoEqSearchSheetContentState extends State<_AutoEqSearchSheetContent> {
     final l10n = AppLocalizations.of(context)!;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       child: Column(
         children: [
           TextField(
@@ -629,16 +631,16 @@ class _AutoEqSearchSheetContentState extends State<_AutoEqSearchSheetContent> {
               filled: true,
               fillColor: Colors.white.withValues(alpha: 0.05),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 borderSide: BorderSide.none,
               ),
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s12,
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Expanded(
             child: _isLoading
                 ? Center(
@@ -649,7 +651,7 @@ class _AutoEqSearchSheetContentState extends State<_AutoEqSearchSheetContent> {
                           color: widget.accentColor,
                           strokeWidth: 2.5,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpacing.s12),
                         Text(
                           l10n.autoEqIndexDownloading,
                           style: AppFonts.jostStyle(
@@ -696,7 +698,7 @@ class _AutoEqSearchSheetContentState extends State<_AutoEqSearchSheetContent> {
                         ),
                         trailing: isFetching
                             ? SizedBox(
-                                width: 18,
+                                width: AppSpacing.s18,
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   color: widget.accentColor,

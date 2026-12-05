@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Fades and slides [child] in shortly after it mounts. Wrapping each report
 /// section in one with an increasing [delay] gives the whole screen a
 /// staggered entrance without needing a single shared AnimationController.
@@ -32,12 +34,12 @@ class _StaggeredRevealState extends State<StaggeredReveal> {
   Widget build(BuildContext context) {
     return AnimatedSlide(
       offset: _visible ? Offset.zero : const Offset(0, 0.08),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeOutCubic,
+      duration: AppDurations.long2,
+      curve: AppCurves.standard,
       child: AnimatedOpacity(
         opacity: _visible ? 1 : 0,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOut,
+        duration: AppDurations.long1,
+        curve: AppCurves.easeOut,
         child: widget.child,
       ),
     );

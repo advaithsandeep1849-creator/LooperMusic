@@ -11,7 +11,7 @@ class _Pin {
 }
 
 Widget _pinIcon(IconData icon) => SizedBox(
-  width: 40,
+  width: AppSpacing.s40,
   height: 40,
   child: Icon(icon, color: Colors.white.withValues(alpha: 0.9), size: 20),
 );
@@ -47,7 +47,7 @@ Map<String, _Pin> _pinCandidates(WidgetRef ref, AppLocalizations l10n) {
           songPaths: p.songPaths,
           coverPath: p.coverPath,
           size: 40,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         (context, ref) {
           AppHaptics.light();
@@ -73,7 +73,7 @@ class _PinnedPanel extends ConsumerWidget {
     ];
     if (pins.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.only(bottom: AppSpacing.s22),
       child: _Panel(
         padding: EdgeInsets.zero,
         child: Column(
@@ -84,13 +84,13 @@ class _PinnedPanel extends ConsumerWidget {
                 onLongPress: () => _showCustomizeLibrary(context),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: AppSpacing.s12,
+                    vertical: AppSpacing.s8,
                   ),
                   child: Row(
                     children: [
                       pin.leading,
-                      const SizedBox(width: 14),
+                      const SizedBox(width: AppSpacing.s14),
                       Expanded(
                         child: Text(
                           pin.title,
@@ -125,10 +125,8 @@ void _showCustomizeLibrary(BuildContext context) {
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFF141414),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    backgroundColor: AppColors.grey14,
+    shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
     builder: (_) => const _CustomizeLibrarySheet(),
   );
 }
@@ -157,7 +155,7 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
       final pin = candidates[key]!;
       return ListTile(
         key: ValueKey(key),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
         leading: pin.leading,
         title: Text(
           pin.title,
@@ -184,7 +182,7 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
               ReorderableDragStartListener(
                 index: index,
                 child: const Padding(
-                  padding: EdgeInsets.all(8),
+                  padding: EdgeInsets.all(AppSpacing.s8),
                   child: Icon(
                     LucideIcons.gripVertical,
                     size: 18,
@@ -198,7 +196,12 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
     }
 
     Widget header(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s16,
+        AppSpacing.s20,
+        AppSpacing.s4,
+      ),
       child: Text(
         text.toUpperCase(),
         style: AppFonts.jostStyle(
@@ -219,7 +222,12 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s20,
+                AppSpacing.s20,
+                AppSpacing.s4,
+              ),
               child: Text(
                 l10n.customizeLibrary,
                 style: AppFonts.jostStyle(
@@ -232,7 +240,7 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
               child: Text(
                 l10n.customizeLibraryDesc,
                 style: AppFonts.jostStyle(color: Colors.white54, fontSize: 13),
@@ -262,7 +270,7 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
               children: [for (final key in unpinned) row(key, pinned: false)],
             ),
           ],
-          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s32)),
         ],
       ),
     );

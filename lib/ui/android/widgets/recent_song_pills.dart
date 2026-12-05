@@ -9,6 +9,8 @@ import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 
 import 'premium_section.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Recently played songs as tappable pills, in one horizontally scrolling
 /// strip of up to two rows (songs alternate between the rows). Tapping a
 /// pill plays [songs] from that song. Shared by the home and library tabs,
@@ -39,9 +41,7 @@ class RecentSongPills extends ConsumerWidget {
 
     Widget row(List<(int, Song)> rowSongs) => Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (index, song) in rowSongs) _pill(ref, song, index),
-      ],
+      children: [for (final (index, song) in rowSongs) _pill(ref, song, index)],
     );
 
     return SizedBox(
@@ -55,7 +55,10 @@ class RecentSongPills extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             row(row1Songs),
-            if (hasTwoRows) ...[const SizedBox(height: 8), row(row2Songs)],
+            if (hasTwoRows) ...[
+              const SizedBox(height: AppSpacing.s8),
+              row(row2Songs),
+            ],
           ],
         ),
       ),
@@ -64,9 +67,9 @@ class RecentSongPills extends ConsumerWidget {
 
   Widget _pill(WidgetRef ref, Song song, int index) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
+      padding: const EdgeInsets.only(right: AppSpacing.s8),
       child: PremiumSection(
-        borderRadius: BorderRadius.circular(36),
+        borderRadius: BorderRadius.circular(AppRadius.x6l),
         useExpanded: false,
         onTap: () {
           AppHaptics.light();
@@ -74,17 +77,20 @@ class RecentSongPills extends ConsumerWidget {
               .read(playbackProvider.notifier)
               .setPlaylist(songs, initialIndex: index);
         },
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s8,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SongArtwork(
               song: song,
               size: 24,
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               indicatorSize: 16,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Text(
               song.title,
               style: AppFonts.jostStyle(

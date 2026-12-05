@@ -5,6 +5,8 @@ import 'package:looper_player/features/analyze/domain/analyze_models.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// The headline numbers as a bento: one large listening-time tile (with
 /// total plays under it) beside two stacked streak tiles. Values count up
 /// from 0 on first build.
@@ -27,13 +29,18 @@ class AnalyzeOverview extends StatelessWidget {
           Expanded(
             flex: 11,
             child: AnalyzeCard(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s14,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _IconChip(icon: LucideIcons.clock, accent: accent),
                   const Spacer(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.s16),
                   _CountUp(
                     value: snapshot.totalListenedMs,
                     format: (v) => formatListeningTime(context, v),
@@ -51,17 +58,17 @@ class AnalyzeOverview extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: _labelStyle,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   Divider(
                     height: 1,
                     thickness: 0.8,
                     color: Colors.white.withValues(alpha: 0.08),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.s10),
                   Row(
                     children: [
                       Icon(LucideIcons.play, color: accent, size: 13),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                       _CountUp(
                         value: snapshot.totalPlays,
                         format: (v) => formatCount(context, v),
@@ -71,7 +78,7 @@ class AnalyzeOverview extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                       Expanded(
                         child: Text(
                           context.l10n.totalPlays,
@@ -86,7 +93,7 @@ class AnalyzeOverview extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             flex: 9,
             child: Column(
@@ -100,7 +107,7 @@ class AnalyzeOverview extends StatelessWidget {
                     highlighted: snapshot.streak.current > 0,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Expanded(
                   child: _StreakTile(
                     icon: LucideIcons.award,
@@ -142,7 +149,12 @@ class _StreakTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnalyzeCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s14,
+        AppSpacing.s12,
+        AppSpacing.s14,
+        AppSpacing.s12,
+      ),
       gradient: highlighted
           ? LinearGradient(
               begin: Alignment.topLeft,
@@ -160,7 +172,7 @@ class _StreakTile extends StatelessWidget {
           Row(
             children: [
               Icon(icon, color: accent, size: 15),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
               Expanded(
                 child: Text(
                   label,
@@ -171,7 +183,7 @@ class _StreakTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           _CountUp(
             value: days,
             format: (v) => context.l10n.daysCount(v),
@@ -200,7 +212,7 @@ class _IconChip extends StatelessWidget {
       height: 34,
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(AppRadius.ml),
       ),
       child: Icon(icon, color: accent, size: 18),
     );
@@ -222,8 +234,8 @@ class _CountUp extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<int>(
       tween: IntTween(begin: 0, end: value),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
+      duration: AppDurations.extraLong3,
+      curve: AppCurves.standard,
       builder: (context, v, _) => FittedBox(
         fit: BoxFit.scaleDown,
         alignment: AlignmentDirectional.centerStart,

@@ -7,6 +7,8 @@ import 'package:looper_player/features/microg/data/microg_platform.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Engine B. Android shows Google's own sign-in page in a WebView and keeps
 /// the music.youtube.com cookies once Google lands there. Desktop has no
 /// WebView, so the user pastes the Cookie header of a music.youtube.com
@@ -140,7 +142,7 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
           ? _webError != null
                 ? Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(AppSpacing.s24),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -149,7 +151,7 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                             textAlign: TextAlign.center,
                             style: AppFonts.jostStyle(color: Colors.white70),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.s16),
                           FilledButton(
                             onPressed: _startWeb,
                             child: Text(l10n.retry),
@@ -162,13 +164,13 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : WebViewWidget(controller: web)
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               children: [
                 Text(
                   l10n.accountPasteHelp,
                   style: AppFonts.jostStyle(color: Colors.white70),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 TextField(
                   controller: _paste,
                   minLines: 4,
@@ -180,7 +182,7 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton(

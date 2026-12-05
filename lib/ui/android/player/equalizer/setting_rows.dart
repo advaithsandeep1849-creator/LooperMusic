@@ -38,7 +38,7 @@ extension _EqualizerSettingRows on AndroidEqualizerScreen {
     required ValueChanged<double> onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8.0, bottom: 8.0),
+      padding: const EdgeInsets.only(top: AppSpacing.s8, bottom: AppSpacing.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

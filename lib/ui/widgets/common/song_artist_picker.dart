@@ -7,6 +7,8 @@ import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Which of [song]'s artists to open. A song with one artist returns it
 /// straight away; with several, the user picks one (a bottom sheet on
 /// Android, a dialog on desktop). Null when the picker is dismissed.
@@ -29,7 +31,7 @@ Future<String?> pickSongArtist(BuildContext context, Song song) async {
             style: const TextStyle(color: Colors.white),
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           onTap: () => Navigator.of(context).pop(name),
         ),
@@ -58,7 +60,10 @@ Future<String?> pickSongArtist(BuildContext context, Song song) async {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(left: 8, bottom: 8),
+              padding: const EdgeInsets.only(
+                left: AppSpacing.s8,
+                bottom: AppSpacing.s8,
+              ),
               child: title,
             ),
             Flexible(child: SingleChildScrollView(child: list(context))),

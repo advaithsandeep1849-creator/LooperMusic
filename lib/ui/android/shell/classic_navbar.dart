@@ -10,6 +10,8 @@ import 'package:looper_player/core/utils/responsive.dart';
 import '../widgets/premium_section.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// The old (2.x) root tab bar: three pill sections (Home, Songs, Library),
 /// the selected tab in its own. Settings > Classic Navbar.
 class ClassicNavbar extends ConsumerWidget {
@@ -37,7 +39,7 @@ class ClassicNavbar extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final accentColor = settings.accent;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final useBlur = settings.enableDynamicTheming;
+    final useBlur = settings.navbarShouldBlur;
     final blurAmount = settings.navbarBlurSigma;
     final l10n = AppLocalizations.of(context)!;
 
@@ -96,16 +98,16 @@ class ClassicNavbar extends ConsumerWidget {
             );
 
             const leftEnd = BorderRadius.only(
-              topLeft: Radius.circular(36),
-              bottomLeft: Radius.circular(36),
-              topRight: Radius.circular(12),
-              bottomRight: Radius.circular(12),
+              topLeft: Radius.circular(AppRadius.x6l),
+              bottomLeft: Radius.circular(AppRadius.x6l),
+              topRight: Radius.circular(AppRadius.lg),
+              bottomRight: Radius.circular(AppRadius.lg),
             );
             const rightEnd = BorderRadius.only(
-              topLeft: Radius.circular(12),
-              bottomLeft: Radius.circular(12),
-              topRight: Radius.circular(36),
-              bottomRight: Radius.circular(36),
+              topLeft: Radius.circular(AppRadius.lg),
+              bottomLeft: Radius.circular(AppRadius.lg),
+              topRight: Radius.circular(AppRadius.x6l),
+              bottomRight: Radius.circular(AppRadius.x6l),
             );
 
             VoidCallback tap(int index) => () {
@@ -114,8 +116,8 @@ class ClassicNavbar extends ConsumerWidget {
             };
 
             Widget gap() => AnimatedContainer(
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeOutCubic,
+              duration: AppDurations.medium4,
+              curve: AppCurves.standard,
               width: gapSize,
             );
 
@@ -185,7 +187,7 @@ class ClassicNavbar extends ConsumerWidget {
                   keepSurfaceOnDisableBlur: true,
                   blurAmount: blurAmount,
                   onTap: tap(1),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   child: songs,
                 ),
                 gap(),
@@ -266,15 +268,15 @@ class _NavItem extends StatelessWidget {
       children: [
         AnimatedScale(
           scale: isSelected ? 1.05 : 1.0,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
+          duration: AppDurations.medium2,
+          curve: AppCurves.standard,
           child: TweenAnimationBuilder<Color?>(
             tween: ColorTween(end: targetColor),
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
+            duration: AppDurations.medium2,
+            curve: AppCurves.standard,
             builder: (context, color, child) {
               return SvgPicture.asset(
-                iconPath,
+                isSelected ? AppIcons.active(iconPath) : iconPath,
                 colorFilter: ColorFilter.mode(
                   color ?? inactiveColor,
                   BlendMode.srcIn,
@@ -285,11 +287,11 @@ class _NavItem extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         Flexible(
           child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
+            duration: AppDurations.medium2,
+            curve: AppCurves.standard,
             style: AppFonts.jostStyle(
               textStyle: const TextStyle(inherit: false),
               color: targetColor,

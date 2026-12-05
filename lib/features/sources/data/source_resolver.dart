@@ -15,9 +15,13 @@ import 'package:looper_player/features/sources/domain/source_config.dart';
 import 'package:looper_player/features/sources/domain/stream_format.dart';
 
 class _ChosenStream {
-  _ChosenStream(this.stream, this.at);
+  _ChosenStream(this.stream, this.at, this.tierKey);
   final SourceStream stream;
   final DateTime at;
+
+  /// The request tier it was picked for: a Wi-Fi FLAC pick is stale on
+  /// mobile data, and a 128 kbps pick is stale once back on Wi-Fi.
+  final String tierKey;
 }
 
 class AlternativeSourceHit {
@@ -71,7 +75,9 @@ class SourceResolver {
   }
 
   /// Decides the [StreamRequest] for the current network connection.
-  static Future<StreamRequest> requestForNow({bool isLosslessOutput = true}) async {
+  static Future<StreamRequest> requestForNow({
+    bool isLosslessOutput = true,
+  }) async {
     final s = SourceSettingsNotifier.current;
     final metered = await isNetworkMetered();
     var q = metered ? s.qualityMobile : s.qualityWifi;
@@ -105,20 +111,27 @@ class SourceResolver {
     );
   }
 
-  /// Resolves a `yt:` song: checks lossless sources ranked above YouTube
-  /// (when enabled and song is not a video), else delegates to `OnlinePlayback`.
+  /// Resolves a `yt:` song: checks sources ranked above YouTube that can beat
+  /// it (lossless, or JioSaavn 320 kbps) when enabled and the song is not a
+  /// video, else delegates to `OnlinePlayback`. Lossless and lossy candidates
+  /// race in one pass; `StreamFormat.isBetter` ranks a lossless hit first.
   Future<PlayableSource> forYouTube(
     Song song, {
     bool allowNetwork = true,
     bool isVideo = false,
   }) async {
     final s = SourceSettingsNotifier.current;
-    if (s.substituteYoutube &&
-        !isVideo &&
-        SourceRegistry.instance.hasLosslessAboveYouTube) {
-      final req = await requestForNow();
+    final req =
+        s.substituteYoutube &&
+            !isVideo &&
+            SourceRegistry.instance.hasBetterAboveYouTube
+        ? await requestForNow()
+        : null;
+    // Under a mobile cap nothing clears `_beatsYouTube`, so don't ask.
+    if (req != null && req is! CappedRequest) {
       final cachedChoice = _choices[song.path];
       if (cachedChoice != null &&
+          cachedChoice.tierKey == req.tierKey &&
           DateTime.now().difference(cachedChoice.at) < _choiceTtl &&
           !_failed.contains((song.path, cachedChoice.stream.configId ?? ''))) {
         _activeConfigForSong[song.path] =
@@ -146,11 +159,15 @@ class SourceResolver {
 
       if (allowNetwork) {
         final active = await SourceRegistry.instance.activeSources();
-        final ytIdx = active.indexWhere((src) => src.configId == SourceConfig.youtubeId);
+        final ytIdx = active.indexWhere(
+          (src) => src.configId == SourceConfig.youtubeId,
+        );
         final above = (ytIdx == -1 ? active : active.sublist(0, ytIdx))
-            .where((src) =>
-                src.kind.canServeLossless &&
-                !_failed.contains((song.path, src.configId)))
+            .where(
+              (src) =>
+                  SourceRegistry.canBeatYouTube(src.kind) &&
+                  !_failed.contains((song.path, src.configId)),
+            )
             .toList();
 
         if (above.isNotEmpty) {
@@ -162,7 +179,11 @@ class SourceResolver {
             songPathForAlternatives: song.path,
           );
           if (pick != null && _beatsYouTube(pick.format)) {
-            _choices[song.path] = _ChosenStream(pick, DateTime.now());
+            _choices[song.path] = _ChosenStream(
+              pick,
+              DateTime.now(),
+              req.tierKey,
+            );
             _activeConfigForSong[song.path] =
                 pick.configId ?? SourceConfig.youtubeId;
             _maybeCache(song.path, req, pick);
@@ -215,6 +236,7 @@ class SourceResolver {
 
     final cachedChoice = _choices[song.path];
     if (cachedChoice != null &&
+        cachedChoice.tierKey == req.tierKey &&
         DateTime.now().difference(cachedChoice.at) < _choiceTtl &&
         !_failed.contains((song.path, cachedChoice.stream.configId ?? ''))) {
       _activeConfigForSong[song.path] =
@@ -224,9 +246,11 @@ class SourceResolver {
 
     final active = await SourceRegistry.instance.activeSources();
     final pinned = active
-        .where((s) =>
-            s.configId == parsed.configId &&
-            !_failed.contains((song.path, s.configId)))
+        .where(
+          (s) =>
+              s.configId == parsed.configId &&
+              !_failed.contains((song.path, s.configId)),
+        )
         .firstOrNull;
 
     final target = MatchTarget.fromSong(song);
@@ -238,14 +262,16 @@ class SourceResolver {
       final pinnedIdx = active.indexOf(pinned);
       final above = active
           .sublist(0, pinnedIdx)
-          .where((s) =>
-              s.kind.canServeLossless &&
-              !_failed.contains((song.path, s.configId)))
+          .where(
+            (s) =>
+                s.kind.canServeLossless &&
+                !_failed.contains((song.path, s.configId)),
+          )
           .toList();
       for (final s in above) {
         final hit = await matchAndStream(s, target, req);
         if (hit != null && hit.format.isLossless == true) {
-          _choices[song.path] = _ChosenStream(hit, DateTime.now());
+          _choices[song.path] = _ChosenStream(hit, DateTime.now(), req.tierKey);
           _activeConfigForSong[song.path] = s.configId;
           _maybeCache(song.path, req, hit);
           return _toPlayable(song, hit);
@@ -259,21 +285,30 @@ class SourceResolver {
         final stream = await pinned.stream(parsed.trackId, req);
         if (stream != null) {
           final tagged = stream.copyWith(configId: pinned.configId);
-          _choices[song.path] = _ChosenStream(tagged, DateTime.now());
+          _choices[song.path] = _ChosenStream(
+            tagged,
+            DateTime.now(),
+            req.tierKey,
+          );
           _activeConfigForSong[song.path] = pinned.configId;
           _maybeCache(song.path, req, tagged);
           return _toPlayable(song, tagged);
         }
       } catch (e) {
-        LoggerHelper.write('${pinned.displayName}: stream failed for ${song.path}', e);
+        LoggerHelper.write(
+          '${pinned.displayName}: stream failed for ${song.path}',
+          e,
+        );
       }
     }
 
     // Step 5: Failover across remaining active sources (including YouTube).
     final others = active
-        .where((s) =>
-            s.configId != parsed.configId &&
-            !_failed.contains((song.path, s.configId)))
+        .where(
+          (s) =>
+              s.configId != parsed.configId &&
+              !_failed.contains((song.path, s.configId)),
+        )
         .toList();
     if (others.isNotEmpty) {
       final hit = await bestAcross(
@@ -284,8 +319,9 @@ class SourceResolver {
         songPathForAlternatives: song.path,
       );
       if (hit != null) {
-        _choices[song.path] = _ChosenStream(hit, DateTime.now());
-        _activeConfigForSong[song.path] = hit.configId ?? SourceConfig.youtubeId;
+        _choices[song.path] = _ChosenStream(hit, DateTime.now(), req.tierKey);
+        _activeConfigForSong[song.path] =
+            hit.configId ?? SourceConfig.youtubeId;
         _maybeCache(song.path, req, hit);
         return _toPlayable(song, hit);
       }
@@ -299,7 +335,12 @@ class SourceResolver {
     if (!os.cachePlayed) return;
     unawaited(() async {
       if (!os.cachePlayedOnMobile && await isNetworkMetered()) return;
-      await SourceCache.instance.download(songPath, req.tierKey, stream);
+      // A lossy pick for a lossless ask is filed as 'high', so the next
+      // lossless play still looks for a real lossless copy.
+      final tier = req is LosslessRequest && stream.format.isLossless != true
+          ? const BestRequest().tierKey
+          : req.tierKey;
+      await SourceCache.instance.download(songPath, tier, stream);
     }());
   }
 
@@ -312,7 +353,12 @@ class SourceResolver {
     for (final q in queries.take(3)) {
       List<Song> rows;
       try {
-        rows = await source.search(q, limit: 15, request: request, target: target);
+        rows = await source.search(
+          q,
+          limit: 15,
+          request: request,
+          target: target,
+        );
       } catch (e) {
         LoggerHelper.write('${source.displayName}: search failed', e);
         return null;
@@ -380,7 +426,8 @@ class SourceResolver {
       for (var i = 0; i < sources.length; i++) {
         final h = hits[i];
         if (h == null) continue;
-        if (best == null || StreamFormat.isBetter(h.stream.format, best.stream.format)) {
+        if (best == null ||
+            StreamFormat.isBetter(h.stream.format, best.stream.format)) {
           best = h;
         }
       }
@@ -401,7 +448,8 @@ class SourceResolver {
               label: src.displayName,
               stream: stream,
             );
-            if (request is LosslessRequest && stream.format.isLossless == true) {
+            if (request is LosslessRequest &&
+                stream.format.isLossless == true) {
               timer.cancel();
               finish();
               return;

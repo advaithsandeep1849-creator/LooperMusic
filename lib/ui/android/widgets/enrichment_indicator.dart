@@ -6,6 +6,8 @@ import 'package:looper_player/features/library/presentation/providers/library/li
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/looper_loader.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Pill shown while LibraryScanner.enrichPendingSongs (the scanner's
 /// background "Pass 2") is still filling in tags/art/lyrics for songs the
 /// quick first pass already inserted. Meant to sit centered in the Home
@@ -44,9 +46,9 @@ class _EnrichmentIndicatorState extends ConsumerState<EnrichmentIndicator> {
     return RepaintBoundary(
       child: IgnorePointer(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 320),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
+          duration: AppDurations.medium2,
+          switchInCurve: AppCurves.standard,
+          switchOutCurve: AppCurves.exit,
           transitionBuilder: (child, animation) => FadeTransition(
             opacity: animation,
             child: reduced
@@ -91,7 +93,7 @@ class _Pill extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF0E0E10).withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(AppRadius.x5l),
         border: Border.all(color: accent.withValues(alpha: 0.22)),
         boxShadow: [
           BoxShadow(
@@ -105,15 +107,20 @@ class _Pill extends StatelessWidget {
       child: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 13, 8),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s10,
+              AppSpacing.s7,
+              AppSpacing.s13,
+              AppSpacing.s8,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 LooperLoader(size: 13, color: accent),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 // The count rolls up as it changes instead of snapping.
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
+                  duration: AppDurations.medium1,
                   transitionBuilder: (child, animation) => ClipRect(
                     child: SlideTransition(
                       position: Tween<Offset>(
@@ -154,8 +161,8 @@ class _Pill extends StatelessWidget {
                   ),
                   TweenAnimationBuilder<double>(
                     tween: Tween(end: progress),
-                    duration: const Duration(milliseconds: 400),
-                    curve: Curves.easeOutCubic,
+                    duration: AppDurations.medium4,
+                    curve: AppCurves.standard,
                     builder: (context, value, _) => FractionallySizedBox(
                       widthFactor: value,
                       alignment: Alignment.centerLeft,

@@ -12,6 +12,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class TasteProfilesScreen extends ConsumerStatefulWidget {
   const TasteProfilesScreen({super.key});
 
@@ -65,13 +67,16 @@ class _TasteProfilesScreenState extends ConsumerState<TasteProfilesScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s8,
+              ),
               children: [
                 // Taste setup section
                 Card(
                   color: Colors.white.withValues(alpha: 0.05),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                   ),
                   child: ListTile(
                     leading: Icon(LucideIcons.sparkles, color: accent),
@@ -96,11 +101,13 @@ class _TasteProfilesScreenState extends ConsumerState<TasteProfilesScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
 
                 // Detected mix shelves
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s8,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -112,15 +119,15 @@ class _TasteProfilesScreenState extends ConsumerState<TasteProfilesScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.s4),
                       Text(l10n.detectedProfilesDesc, style: _sub()),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 if (_snapshot == null || _snapshot!.profiles.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpacing.s16),
                     child: Text(
                       'Listen to more songs to automatically detect your taste mixes.',
                       style: _sub(),
@@ -154,11 +161,13 @@ class _TasteProfilesScreenState extends ConsumerState<TasteProfilesScreen> {
                       },
                     ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
 
                 // Hidden & Blocked items (NotInterestedStore)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s8,
+                  ),
                   child: Text(
                     '${l10n.hiddenSongs} & ${l10n.blockedArtists}',
                     style: AppFonts.jostStyle(
@@ -168,12 +177,12 @@ class _TasteProfilesScreenState extends ConsumerState<TasteProfilesScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
 
                 if (NotInterestedStore.blockedArtists.isEmpty &&
                     NotInterestedStore.hiddenSongIds.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpacing.s16),
                     child: Text(l10n.noHiddenItems, style: _sub()),
                   )
                 else ...[

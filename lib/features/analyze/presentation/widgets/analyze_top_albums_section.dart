@@ -12,6 +12,8 @@ import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Ranked "Top Albums" carousel — a horizontally scrolling row of cards
 /// rather than a plain list, so the report card doesn't read as one long
 /// column of identical rows. Tapping a card opens the album.
@@ -59,7 +61,7 @@ class AnalyzeTopAlbumsSection extends ConsumerWidget {
             clipBehavior: Clip.none,
             physics: const LooperScrollPhysics(),
             itemCount: topAlbums.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
             itemBuilder: (context, i) => _AlbumCard(
               stat: topAlbums[i],
               accent: accent,
@@ -87,21 +89,21 @@ class _AlbumCard extends StatelessWidget {
     return Material(
       color: Colors.white.withValues(alpha: 0.055),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           width: 140,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(AppSpacing.s10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Stack(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     child: SizedBox(
                       width: 120,
                       height: 120,
@@ -113,12 +115,12 @@ class _AlbumCard extends StatelessWidget {
                     left: 6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
+                        horizontal: AppSpacing.s7,
+                        vertical: AppSpacing.s3,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.55),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Text(
                         '#${stat.rank}',
@@ -132,7 +134,7 @@ class _AlbumCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 stat.name,
                 maxLines: 1,
@@ -152,11 +154,11 @@ class _AlbumCard extends StatelessWidget {
                   fontSize: 11.5,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Row(
                 children: [
                   Icon(Icons.play_arrow_rounded, color: accent, size: 14),
-                  const SizedBox(width: 2),
+                  const SizedBox(width: AppSpacing.s2),
                   Text(
                     context.l10n.playsCount(stat.totalPlays),
                     style: AppFonts.jostStyle(

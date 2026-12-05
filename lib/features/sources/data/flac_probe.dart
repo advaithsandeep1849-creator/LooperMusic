@@ -32,7 +32,8 @@ FlacInfo? parseStreamInfo(Uint8List b) {
   final rate = (b[s + 10] << 12) | (b[s + 11] << 4) | (b[s + 12] >> 4);
   final channels = ((b[s + 12] >> 1) & 0x07) + 1;
   final bits = (((b[s + 12] & 0x01) << 4) | (b[s + 13] >> 4)) + 1;
-  final samples = (b[s + 13] & 0x0F) * 0x100000000 +
+  final samples =
+      (b[s + 13] & 0x0F) * 0x100000000 +
       (b[s + 14] << 24 | b[s + 15] << 16 | b[s + 16] << 8 | b[s + 17]);
   if (rate == 0 || rate > 768000 || bits < 4 || bits > 32) return null;
   return FlacInfo(rate, channels, bits, samples);

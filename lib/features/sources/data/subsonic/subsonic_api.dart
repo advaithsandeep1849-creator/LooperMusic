@@ -223,10 +223,7 @@ class SubsonicApi {
     }
   }
 
-  Future<List<SubsonicSong>> search3(
-    String query, {
-    int songCount = 25,
-  }) async {
+  Future<List<SubsonicSong>> search3(String query, {int songCount = 25}) async {
     final root = await _get('search3', {
       'query': query,
       'songCount': '$songCount',

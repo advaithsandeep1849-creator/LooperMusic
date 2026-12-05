@@ -13,6 +13,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'timestamp_editing.dart';
 part 'lrc_export.dart';
 part 'editor_views.dart';
@@ -279,7 +280,9 @@ class _LyricsEditorBottomSheetState
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: Colors.grey[900],
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
         title: Text(
           l10n.lyricsSyncHelp,
           style: AppFonts.jostStyle(
@@ -299,7 +302,7 @@ class _LyricsEditorBottomSheetState
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 l10n.lyricsEditorSimpleSteps,
                 style: AppFonts.jostStyle(
@@ -308,7 +311,7 @@ class _LyricsEditorBottomSheetState
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Text(
                 l10n.advancedModeLabel,
                 style: AppFonts.jostStyle(
@@ -316,7 +319,7 @@ class _LyricsEditorBottomSheetState
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 l10n.lyricsEditorAdvancedSteps,
                 style: AppFonts.jostStyle(
@@ -325,7 +328,7 @@ class _LyricsEditorBottomSheetState
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               Text(
                 l10n.tips,
                 style: AppFonts.jostStyle(
@@ -333,7 +336,7 @@ class _LyricsEditorBottomSheetState
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 l10n.lyricsEditorTipsText,
                 style: AppFonts.jostStyle(
@@ -385,8 +388,8 @@ class _LyricsEditorBottomSheetState
       decoration: BoxDecoration(
         color: Colors.grey[950]!.withValues(alpha: 0.96),
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(28),
-          topRight: Radius.circular(28),
+          topLeft: Radius.circular(AppRadius.x4l),
+          topRight: Radius.circular(AppRadius.x4l),
         ),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -417,7 +420,7 @@ class _LyricsEditorBottomSheetState
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.s4),
                     Text(
                       widget.song.title,
                       style: AppFonts.jostStyle(
@@ -441,11 +444,11 @@ class _LyricsEditorBottomSheetState
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _buildModePicker(context),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           _buildStatusCards(context),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Expanded(
             child: SingleChildScrollView(
               physics: const LooperScrollPhysics(),
@@ -453,18 +456,18 @@ class _LyricsEditorBottomSheetState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildLyricsTextEditor(context),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   if (_viewMode == LyricsEditorViewMode.simple)
                     _buildSimpleSyncView(context)
                   else
                     _buildAdvancedSyncView(context),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   _buildSaveNotice(context),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Row(
             children: [
               Expanded(
@@ -475,9 +478,11 @@ class _LyricsEditorBottomSheetState
                       color: Colors.white.withValues(alpha: 0.15),
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s14,
+                    ),
                   ),
                   onPressed: _isSaving
                       ? null
@@ -488,21 +493,23 @@ class _LyricsEditorBottomSheetState
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: accentColor,
                     foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s14,
+                    ),
                   ),
                   onPressed: _isSaving ? null : _save,
                   icon: _isSaving
                       ? const SizedBox(
-                          width: 16,
+                          width: AppSpacing.s16,
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
@@ -528,10 +535,10 @@ class _LyricsEditorBottomSheetState
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(AppSpacing.s4),
       child: Row(
         children: LyricsEditorViewMode.values.map((mode) {
           final selected = mode == _viewMode;
@@ -547,9 +554,9 @@ class _LyricsEditorBottomSheetState
                   color: selected
                       ? Theme.of(context).colorScheme.primary
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
                 alignment: Alignment.center,
                 child: Text(
                   mode == LyricsEditorViewMode.simple
@@ -589,14 +596,14 @@ class _LyricsEditorBottomSheetState
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _buildPlaybackTools(context),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.s12),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.02),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Column(
@@ -627,7 +634,7 @@ class _LyricsEditorBottomSheetState
                             fontSize: 11,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.s4),
                         Text(
                           selectedLine?.text.trim().isNotEmpty == true
                               ? selectedLine!.text
@@ -640,7 +647,7 @@ class _LyricsEditorBottomSheetState
                           ),
                         ),
                         if (selectedLine?.timestamp != null) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.s4),
                           Text(
                             _formatTimestampText(selectedLine!.timestamp!),
                             style: AppFonts.jostStyle(
@@ -664,7 +671,7 @@ class _LyricsEditorBottomSheetState
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.s10),
               Row(
                 children: [
                   Expanded(
@@ -674,9 +681,11 @@ class _LyricsEditorBottomSheetState
                         backgroundColor: accentColor,
                         foregroundColor: Colors.black,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s12,
+                        ),
                       ),
                       onPressed: selectedLine?.text.trim().isNotEmpty == true
                           ? () => _stampSelectedLine(advance: _autoAdvance)
@@ -693,7 +702,7 @@ class _LyricsEditorBottomSheetState
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
@@ -702,9 +711,11 @@ class _LyricsEditorBottomSheetState
                           color: Colors.white.withValues(alpha: 0.1),
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s12,
+                        ),
                       ),
                       onPressed: selectedLine?.timestamp != null
                           ? _clearSelectedTimestamp
@@ -720,7 +731,7 @@ class _LyricsEditorBottomSheetState
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Row(
                 children: [
                   Expanded(
@@ -747,9 +758,9 @@ class _LyricsEditorBottomSheetState
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _buildShiftTools(context),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _buildLinePickerList(context, compact: false),
       ],
     );

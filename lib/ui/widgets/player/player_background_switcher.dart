@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:looper_player/core/utils/motion.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 const Duration kPlayerBackgroundFade = Duration(milliseconds: 900);
-const Curve kPlayerBackgroundCurve = Curves.easeInOut;
+const Curve kPlayerBackgroundCurve = AppCurves.inOut;
 
 /// Crossfades the now playing background when [child]'s key changes. The old
 /// layer stays solid under the incoming one, so the screen behind never shows

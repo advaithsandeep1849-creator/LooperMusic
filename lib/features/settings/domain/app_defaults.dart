@@ -160,7 +160,7 @@ abstract final class AppDefaults {
   static const bool frostedMusicBar = true;
   static const bool showCachedSongs = true;
   static const bool statusBarBlur = false;
-  static const bool playerDynamicBackground = false;
+  static const bool playerDynamicBackground = true;
   static const bool keepBackgroundGradient = false;
   static const bool animateBackgroundGradient = false;
   static const bool enablePlayerGradient = true;
@@ -168,7 +168,7 @@ abstract final class AppDefaults {
   static const bool segmentedUtilityButtons = false;
   static const bool playerLyricLine = true;
   static const String playerLyricLineTransition = 'cube';
-  static const String playerStyle = 'arc';
+  static const String playerStyle = 'immersive';
   static const bool playerStyleAccent = false;
   static const bool m3StyledIcons = false;
   static const bool cardBlackBackground = false;
@@ -320,7 +320,7 @@ abstract final class AppDefaults {
   // SECTION 10: ANIMATED ARTWORK DEFAULTS (LocalJsonStore)
   // ===========================================================================
   static const String animatedArtworkMode = 'always';
-  static const bool animatedArtworkImmersiveBackground = false;
+  static const bool animatedArtworkImmersiveBackground = true;
   static const bool animatedArtworkAnimateAlbumCover = true;
   static const bool animatedArtworkAmbientGlow = false;
   static const int animatedArtworkCacheLimitMB = 300;

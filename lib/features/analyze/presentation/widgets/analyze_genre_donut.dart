@@ -6,6 +6,8 @@ import 'package:looper_player/features/analyze/domain/analyze_models.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_common.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Genre breakdown: an animated donut ring (hand-painted, no chart
 /// dependency) that sweeps in on first build, paired with a legend.
 class AnalyzeGenreDonut extends StatelessWidget {
@@ -20,14 +22,14 @@ class AnalyzeGenreDonut extends StatelessWidget {
       children: [
         AnalyzeSectionHeader(title: context.l10n.genreBreakdown),
         AnalyzeCard(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(AppSpacing.s18),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOutCubic,
+                duration: AppDurations.extraLong3,
+                curve: AppCurves.standard,
                 builder: (context, progress, _) => SizedBox(
                   width: 116,
                   height: 116,
@@ -63,7 +65,7 @@ class AnalyzeGenreDonut extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: AppSpacing.s20),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -85,7 +87,7 @@ class _LegendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Column(
         children: [
           Row(
@@ -98,7 +100,7 @@ class _LegendRow extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   genreLabel(context, genre.name),
@@ -120,9 +122,9 @@ class _LegendRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           ClipRRect(
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(AppRadius.xxs),
             child: LinearProgressIndicator(
               value: genre.fraction.clamp(0.02, 1.0),
               minHeight: 2.5,

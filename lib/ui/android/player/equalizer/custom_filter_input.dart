@@ -49,14 +49,14 @@ class _CustomFilterInputState extends State<_CustomFilterInput> {
               filled: true,
               fillColor: Colors.white.withValues(alpha: 0.04),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 borderSide: BorderSide.none,
               ),
             ),
             onSubmitted: widget.onSubmitted,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         IconButton(
           onPressed: () {
             AppHaptics.medium();
@@ -66,7 +66,7 @@ class _CustomFilterInputState extends State<_CustomFilterInput> {
           style: IconButton.styleFrom(
             backgroundColor: Colors.white.withValues(alpha: 0.04),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
           ),
         ),

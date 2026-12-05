@@ -14,16 +14,18 @@ class _AudioInfoCard extends StatelessWidget {
 
     return Card(
       color: Colors.white.withValues(alpha: 0.04),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.s20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Icon(Icons.analytics_outlined, color: cs.primary, size: 20),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Expanded(
                   child: Text(
                     l10n.audioStreamDetails,
@@ -44,7 +46,7 @@ class _AudioInfoCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s12),
             Wrap(
               spacing: 16,
               runSpacing: 8,
@@ -116,9 +118,9 @@ class _AudioInfoCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Divider(color: Colors.white.withValues(alpha: 0.08)),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Wrap(
               spacing: 16,
               runSpacing: 8,
@@ -177,9 +179,9 @@ class _AudioInfoCard extends StatelessWidget {
               ],
             ),
             if (data.channelStats.length > 1) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Divider(color: Colors.white.withValues(alpha: 0.08)),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 l10n.perChannelMetrics,
                 style: AppFonts.jostStyle(
@@ -188,7 +190,7 @@ class _AudioInfoCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Wrap(
                 spacing: 12,
                 runSpacing: 8,
@@ -294,7 +296,7 @@ class _MetricChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: Colors.white54),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpacing.s4),
           Text(
             '$label: ',
             style: AppFonts.jostStyle(color: Colors.white54, fontSize: 12),

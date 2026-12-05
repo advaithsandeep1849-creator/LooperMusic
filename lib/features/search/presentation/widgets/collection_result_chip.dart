@@ -13,7 +13,7 @@ class _ChipResultSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
           child: Text(
             title,
             style: AppFonts.jostStyle(
@@ -22,18 +22,18 @@ class _ChipResultSection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         SizedBox(
           height: 56,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
             itemCount: children.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s10),
             itemBuilder: (context, index) => children[index],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.s24),
       ],
     );
   }
@@ -57,19 +57,19 @@ class _ResultChip extends StatelessWidget {
     final accentColor = Theme.of(context).colorScheme.primary;
     return Material(
       color: Colors.white.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 240),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(icon, size: 20, color: accentColor),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Flexible(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,

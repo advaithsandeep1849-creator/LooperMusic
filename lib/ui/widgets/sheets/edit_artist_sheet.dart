@@ -9,6 +9,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/sheets/edit_sheet_common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Changes an artist's picture: one from the phone, none at all, or a fresh
 /// online lookup. A picked or removed picture is kept from then on (the
 /// background fetch skips the artist); fetching unlocks it again. Same look
@@ -121,7 +123,7 @@ class _EditArtistSheetState extends ConsumerState<EditArtistSheet> {
           accentColor: accentColor,
           onTap: _pick,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         Center(
           child: Text(
             widget.artist.name,
@@ -134,7 +136,7 @@ class _EditArtistSheetState extends ConsumerState<EditArtistSheet> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         Center(
           child: Wrap(
             alignment: WrapAlignment.center,
@@ -143,7 +145,7 @@ class _EditArtistSheetState extends ConsumerState<EditArtistSheet> {
                 onPressed: _isFetching ? null : _fetchOnline,
                 icon: _isFetching
                     ? SizedBox(
-                        width: 14,
+                        width: AppSpacing.s14,
                         height: 14,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,

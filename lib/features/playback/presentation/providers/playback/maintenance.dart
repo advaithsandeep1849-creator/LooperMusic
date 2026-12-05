@@ -84,7 +84,9 @@ extension _PlaybackMaintenance on Playback {
         backgroundColor: Colors.redAccent.shade700,
         duration: const Duration(seconds: 4),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
       ),
     );
   }

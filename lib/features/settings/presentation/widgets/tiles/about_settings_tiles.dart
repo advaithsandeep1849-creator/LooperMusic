@@ -6,6 +6,7 @@ import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/motion/pause_when_offscreen.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:flutter/material.dart';
+import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -27,6 +28,8 @@ import 'package:looper_player/ui/widgets/sheets/apk_update_sheet.dart';
 import 'package:looper_player/features/settings/presentation/widgets/lyrics_services_sheet.dart';
 import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import 'package:looper_player/core/theme/app_tokens.dart';
 
 class LooperVersionTile extends ConsumerWidget {
   const LooperVersionTile({super.key});
@@ -71,7 +74,6 @@ class LyricsProviderTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return ListTile(
-      leading: const Icon(LucideIcons.music),
       title: Text(
         l10n.lyricsServices,
         style: AppFonts.settingsStyle(
@@ -85,11 +87,7 @@ class LyricsProviderTile extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
         style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
       ),
-      trailing: Icon(
-        LucideIcons.chevronRight,
-        color: Colors.white.withValues(alpha: 0.4),
-        size: 18,
-      ),
+      trailing: Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: () {
         AppHaptics.light();
         showLyricsServicesSheet(context);
@@ -122,11 +120,7 @@ class OpenSourceLicensesTile extends ConsumerWidget {
           style: AppFonts.settingsStyle(color: Colors.white54, fontSize: 12),
         ),
       ),
-      trailing: Icon(
-        LucideIcons.chevronRight,
-        color: Colors.white.withValues(alpha: 0.4),
-        size: 18,
-      ),
+      trailing: Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: () {
         AppHaptics.light();
         Navigator.of(context, rootNavigator: true).push(
@@ -150,7 +144,7 @@ class GitHubStarTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return ListTile(
       leading: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(AppSpacing.s8),
         decoration: BoxDecoration(
           color: Colors.amber.withValues(alpha: 0.15),
           shape: BoxShape.circle,
@@ -175,11 +169,7 @@ class GitHubStarTile extends StatelessWidget {
           ),
         ),
       ),
-      trailing: Icon(
-        LucideIcons.chevronRight,
-        color: Colors.white.withValues(alpha: 0.4),
-        size: 18,
-      ),
+      trailing: Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: () async {
         AppHaptics.light();
         final Uri uri = Uri.parse(AppLinks.githubRepo);
@@ -246,12 +236,12 @@ class _CheckForUpdatesTileState extends ConsumerState<CheckForUpdatesTile> {
           height: 32,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           alignment: Alignment.center,
           child: busy
               ? SizedBox(
-                  width: 12,
+                  width: AppSpacing.s12,
                   height: 12,
                   child: CircularProgressIndicator(
                     strokeWidth: 1.5,
@@ -270,7 +260,7 @@ class _CheckForUpdatesTileState extends ConsumerState<CheckForUpdatesTile> {
 
     return ListTile(
       leading: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(AppSpacing.s8),
         decoration: BoxDecoration(
           color: accentColor.withValues(alpha: 0.15),
           shape: BoxShape.circle,
@@ -296,7 +286,7 @@ class _CheckForUpdatesTileState extends ConsumerState<CheckForUpdatesTile> {
             ),
       trailing: _checking || update.phase == ApkUpdatePhase.downloading
           ? SizedBox(
-              width: 18,
+              width: AppSpacing.s18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
@@ -304,11 +294,7 @@ class _CheckForUpdatesTileState extends ConsumerState<CheckForUpdatesTile> {
                 value: _checking ? null : update.progress,
               ),
             )
-          : Icon(
-              LucideIcons.chevronRight,
-              color: Colors.white.withValues(alpha: 0.4),
-              size: 18,
-            ),
+          : Icon(LucideIcons.chevronRight, color: Colors.white, size: 18),
       onTap: _check,
     );
   }
@@ -332,7 +318,7 @@ class InfoSubTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 16.s, color: Colors.white60),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,7 +331,7 @@ class InfoSubTile extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               Text(
                 description,
                 style: AppFonts.settingsStyle(
@@ -376,13 +362,19 @@ class MaintainersRow extends ConsumerWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const LooperScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s20,
+          vertical: AppSpacing.s14,
+        ),
         itemCount: people.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
         itemBuilder: (context, index) {
           final person = people[index];
           final ImageProvider? image = person.avatarUrl != null
-              ? CachedNetworkImageProvider('${person.avatarUrl}&s=144')
+              ? CachedNetworkImageProvider(
+                  '${person.avatarUrl}&s=144',
+                  cacheManager: artCacheManager,
+                )
               : person.avatarAsset != null
               ? AssetImage(person.avatarAsset!)
               : null;
@@ -509,7 +501,10 @@ class LyricsCreditsSection extends StatelessWidget {
     final note =
         footnote ?? (credits == null ? l10n.lyricsCopyrightNote : null);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s20,
+        vertical: AppSpacing.s16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -521,10 +516,10 @@ class LyricsCreditsSection extends StatelessWidget {
               color: accentColor.withValues(alpha: 0.8),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           for (final credit in items)
             InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: () async {
                 AppHaptics.light();
                 try {
@@ -535,7 +530,7 @@ class LyricsCreditsSection extends StatelessWidget {
                 } catch (e) {}
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
                 child: Row(
                   children: [
                     Expanded(
@@ -545,7 +540,7 @@ class LyricsCreditsSection extends StatelessWidget {
                         description: credit.description,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     Icon(
                       LucideIcons.externalLink,
                       size: 14.s,
@@ -556,7 +551,7 @@ class LyricsCreditsSection extends StatelessWidget {
               ),
             ),
           if (note != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               note,
               style: AppFonts.settingsStyle(
@@ -597,7 +592,7 @@ Future<void> _openUrl(String url) async {
 }
 
 // Opaque: 5% white over #0A0A0A, so the animated backdrop stays behind it.
-const _aboutCardFill = Color(0xFF161616);
+const _aboutCardFill = AppColors.grey16;
 
 TextStyle _dmSans(double size, FontWeight weight, Color color) =>
     AppFonts.settingsStyle(fontSize: size, fontWeight: weight, color: color);
@@ -615,12 +610,12 @@ class AboutHeroCard extends ConsumerWidget {
         height: 212,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           gradient: const LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
             stops: [0.128, 0.496, 0.872],
-            colors: [Color(0xFF101010), Color(0xFF181818), Color(0xFF131313)],
+            colors: [AppColors.grey10, AppColors.grey18, Color(0xFF131313)],
           ),
         ),
         child: Stack(
@@ -660,13 +655,18 @@ class AboutHeroCard extends ConsumerWidget {
                 width: 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD9D9D9),
-                  borderRadius: BorderRadius.circular(5),
+                  color: AppColors.greyD9,
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(28, 29, 28, 26),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s28,
+                29,
+                AppSpacing.s28,
+                26,
+              ),
               child: _heroContent(version),
             ),
           ],
@@ -686,13 +686,13 @@ class AboutHeroCard extends ConsumerWidget {
           Container(
             width: 2,
             height: 12,
-            margin: const EdgeInsets.only(bottom: 3),
+            margin: const EdgeInsets.only(bottom: AppSpacing.s3),
             decoration: BoxDecoration(
-              color: const Color(0xFFC0E200),
+              color: AppColors.lime,
               borderRadius: BorderRadius.circular(0.4),
             ),
           ),
-          const SizedBox(width: 3),
+          const SizedBox(width: AppSpacing.s3),
           Text(
             'Looper Music',
             style: GoogleFonts.pixelifySans(
@@ -881,25 +881,25 @@ class _AboutStatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: _aboutCardFill,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.ml),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
           height: 115,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s15),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 Text(
                   '$title >',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _dmSans(14, FontWeight.w500, Colors.white30),
                 ),
-                const SizedBox(height: 15),
+                const SizedBox(height: AppSpacing.s15),
                 const Divider(height: 1, thickness: 1, color: kSettingsDivider),
                 Expanded(child: body),
               ],
@@ -962,10 +962,7 @@ class AboutMaintainersCard extends ConsumerWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: Colors.white10,
-                          border: Border.all(
-                            color: const Color(0xFF151515),
-                            width: 3,
-                          ),
+                          border: Border.all(color: AppColors.grey15, width: 3),
                           image: switch (_avatarImage(person, 96)) {
                             final image? => DecorationImage(
                               fit: BoxFit.cover,
@@ -988,14 +985,17 @@ class AboutMaintainersCard extends ConsumerWidget {
 
 ImageProvider? _avatarImage(GithubContributor person, int size) =>
     person.avatarUrl != null
-    ? CachedNetworkImageProvider('${person.avatarUrl}&s=$size')
+    ? CachedNetworkImageProvider(
+        '${person.avatarUrl}&s=$size',
+        cacheManager: artCacheManager,
+      )
     : person.avatarAsset != null
     ? AssetImage(person.avatarAsset!)
     : null;
 
 const _maintainersHeroTag = 'about-maintainers';
 const _socialsHeroTag = 'about-socials';
-const _dialogFill = Color(0xFF151515);
+const _dialogFill = AppColors.grey15;
 const double _dialogRadius = 20;
 
 /// Social channels shown on the Socials card and in its dialog.
@@ -1024,10 +1024,10 @@ class AboutSocialsCard extends StatelessWidget {
   // Bordered so overlapping icons stay separated, as in the design.
   static Widget _ringed(String asset) => Container(
     decoration: BoxDecoration(
-      color: const Color(0xFF151515),
-      borderRadius: BorderRadius.circular(11),
+      color: AppColors.grey15,
+      borderRadius: BorderRadius.circular(AppRadius.ml),
     ),
-    padding: const EdgeInsets.all(3),
+    padding: const EdgeInsets.all(AppSpacing.s3),
     child: SvgPicture.asset(asset, width: 32, height: 32),
   );
 
@@ -1087,8 +1087,8 @@ Future<void> _showAboutGridDialog(
       barrierDismissible: true,
       barrierColor: Colors.black54,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      transitionDuration: const Duration(milliseconds: 420),
-      reverseTransitionDuration: const Duration(milliseconds: 340),
+      transitionDuration: AppDurations.medium4,
+      reverseTransitionDuration: AppDurations.medium3,
       pageBuilder: (context, _, _) => _AboutGridDialog(
         heroTag: heroTag,
         cardRadius: cardRadius,
@@ -1119,7 +1119,10 @@ class _AboutGridDialog extends StatelessWidget {
     return SafeArea(
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 40),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s22,
+            vertical: AppSpacing.s40,
+          ),
           child: Hero(
             tag: heroTag,
             flightShuttleBuilder: _dialogShuttle(cardRadius),
@@ -1128,7 +1131,12 @@ class _AboutGridDialog extends StatelessWidget {
               borderRadius: BorderRadius.circular(_dialogRadius),
               clipBehavior: Clip.antiAlias,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s20,
+                  AppSpacing.s20,
+                  AppSpacing.s12,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1137,7 +1145,7 @@ class _AboutGridDialog extends StatelessWidget {
                       title,
                       style: _dmSans(16, FontWeight.w500, Colors.white),
                     ),
-                    const SizedBox(height: 15),
+                    const SizedBox(height: AppSpacing.s15),
                     const Divider(
                       height: 1,
                       thickness: 1,
@@ -1147,22 +1155,24 @@ class _AboutGridDialog extends StatelessWidget {
                       child: GridView.count(
                         shrinkWrap: true,
                         physics: const LooperScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s12,
+                        ),
                         crossAxisCount: 3,
                         childAspectRatio: 0.9,
                         children: [
                           for (final e in entries)
                             InkWell(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                               onTap: () => _openUrl(e.url),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   e.icon,
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: AppSpacing.s10),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
+                                      horizontal: AppSpacing.s4,
                                     ),
                                     child: Text(
                                       e.label,
@@ -1241,14 +1251,14 @@ class AboutStarsCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s6),
               child: SvgPicture.asset(
                 AppAssets.aboutStar,
                 width: 13,
                 height: 12,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.s4),
             Text(
               stars?.toString() ?? '—',
               style: _dmSans(
@@ -1310,15 +1320,20 @@ class AboutStarstruckCard extends ConsumerWidget {
           ? 1.0
           : ((stars - from) / (next.stars - from)).clamp(0.0, 1.0);
       card = Padding(
-        padding: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.only(top: AppSpacing.s14),
         child: Material(
           color: _aboutCardFill,
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _openUrl(AppLinks.githubStatsRepo),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(23, 16, 18, 18),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s23,
+                AppSpacing.s16,
+                AppSpacing.s18,
+                AppSpacing.s18,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1333,25 +1348,21 @@ class AboutStarstruckCard extends ConsumerWidget {
                       if (reached != null)
                         Text(
                           reached,
-                          style: _dmSans(
-                            14,
-                            FontWeight.w700,
-                            const Color(0xFFC0E200),
-                          ),
+                          style: _dmSans(14, FontWeight.w700, AppColors.lime),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.s12),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(AppRadius.xxs),
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 6,
                       backgroundColor: Colors.white10,
-                      color: const Color(0xFFC0E200),
+                      color: AppColors.lime,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.s10),
                   Text(
                     next == null
                         ? '$stars stars: every tier reached'
@@ -1367,8 +1378,8 @@ class AboutStarstruckCard extends ConsumerWidget {
       );
     }
     return AnimatedSize(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
+      duration: AppDurations.medium2,
+      curve: AppCurves.standard,
       alignment: Alignment.topCenter,
       child: card,
     );
@@ -1387,10 +1398,14 @@ class AboutKofiCard extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: const Color(0xFF29ABE0),
-          borderRadius: BorderRadius.circular(10),
+          color:  kSettingsCard,
+          borderRadius: BorderRadius.circular(AppRadius.ml),
         ),
-        child: const Icon(LucideIcons.coffee, size: 20, color: Colors.white),
+        child: SvgPicture.asset(
+          'assets/icons/app/coffee.svg',
+          height: 20,
+          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+        ),
       ),
       onTap: () => _openUrl(AppLinks.koFi),
     );
@@ -1414,14 +1429,17 @@ class AboutActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: _aboutCardFill,
-      borderRadius: BorderRadius.circular(15),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
           height: 66,
           child: Padding(
-            padding: const EdgeInsets.only(left: 23, right: 15),
+            padding: const EdgeInsets.only(
+              left: AppSpacing.s23,
+              right: AppSpacing.s15,
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -1466,7 +1484,12 @@ class AboutLicensesPrivacyCard extends StatelessWidget {
                   child: Column(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 12, 22, 8),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s22,
+                          AppSpacing.s12,
+                          AppSpacing.s22,
+                          AppSpacing.s8,
+                        ),
                         child: SettingsHeader(
                           title: 'Licenses & Privacy',
                           onBack: () => Navigator.of(context).pop(),
@@ -1475,11 +1498,16 @@ class AboutLicensesPrivacyCard extends StatelessWidget {
                       Expanded(
                         child: ListView(
                           physics: const LooperScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(22, 4, 22, 120),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s22,
+                            AppSpacing.s4,
+                            AppSpacing.s22,
+                            120,
+                          ),
                           children: [
                             Material(
                               color: kSettingsCard,
-                              borderRadius: BorderRadius.circular(15),
+                              borderRadius: BorderRadius.circular(AppRadius.xl),
                               clipBehavior: Clip.antiAlias,
                               child: Column(children: content),
                             ),

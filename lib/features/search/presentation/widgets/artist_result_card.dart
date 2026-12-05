@@ -21,7 +21,7 @@ class _ArtistResultCard extends ConsumerWidget {
       },
       child: Container(
         width: 100,
-        margin: const EdgeInsets.only(right: 16),
+        margin: const EdgeInsets.only(right: AppSpacing.s16),
         child: Column(
           children: [
             CircleAvatar(
@@ -39,7 +39,7 @@ class _ArtistResultCard extends ConsumerWidget {
                   ? const Icon(LucideIcons.user)
                   : null,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               artist.name,
               textAlign: TextAlign.center,

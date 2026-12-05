@@ -6,6 +6,8 @@ import 'package:looper_player/core/utils/ui_utils.dart';
 
 import '../../../../domain/lyric_models.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// The active lyric line when the source has real word timing (lrc.red,
 /// LyricsPlus, enhanced LRC). With [wipe] (the "character" style) each word
 /// fills with [activeColor] left to right at the singer's pace, a soft-edged
@@ -71,7 +73,7 @@ class WordSyncedLyricText extends StatefulWidget {
     final hue = Color.lerp(
       dim.withValues(alpha: 1),
       lit.withValues(alpha: 1),
-      Curves.easeOutCubic.transform(t),
+      AppCurves.standard.transform(t),
     )!;
     return hue.withValues(alpha: dim.a + (lit.a - dim.a) * t);
   }
@@ -342,7 +344,7 @@ class _WordWrap extends StatelessWidget {
     final since = position - group.last.endTime;
     if (since <= Duration.zero) return 0;
     final t = since.inMicroseconds / _glowFade.inMicroseconds;
-    return Curves.easeInOutCubic.transform(t.clamp(0.0, 1.0));
+    return AppCurves.inOutCubic.transform(t.clamp(0.0, 1.0));
   }
 
   @override
@@ -470,8 +472,8 @@ class _SungWord extends StatelessWidget {
       // would restart (and lag) on every frame while the line settles.
       word = TweenAnimationBuilder<double>(
         tween: Tween(end: fraction > 0 ? 1.0 : 0.0),
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOut,
+        duration: AppDurations.short3,
+        curve: AppCurves.easeOut,
         builder: (context, lit, _) => Text(
           text,
           textDirection: direction,
@@ -531,7 +533,7 @@ class _SungWord extends StatelessWidget {
       );
     }
 
-    final eased = Curves.easeOutCubic.transform(fraction.clamp(0.0, 1.0));
+    final eased = AppCurves.standard.transform(fraction.clamp(0.0, 1.0));
     // The word being sung swells slightly and settles back as it ends -
     // the "this word, now" cue, on top of the colour change. Capped to a
     // few pixels overall so a long word never grows over the space to

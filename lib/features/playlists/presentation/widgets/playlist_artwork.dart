@@ -8,6 +8,7 @@ import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'playlist_artwork.g.dart';
 
 @riverpod
@@ -40,7 +41,7 @@ class PlaylistArtwork extends ConsumerWidget {
     required this.songPaths,
     this.coverPath,
     this.size,
-    this.borderRadius = const BorderRadius.all(Radius.circular(12)),
+    this.borderRadius = const BorderRadius.all(Radius.circular(AppRadius.lg)),
   });
 
   @override

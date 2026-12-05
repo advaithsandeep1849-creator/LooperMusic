@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/ai/data/ai_client.dart';
 import 'package:looper_player/features/ai/data/ai_settings_store.dart';
 import 'package:looper_player/features/ai/domain/ai_models.dart';
@@ -209,7 +210,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 DropdownButtonFormField<AiProviderType>(
                   key: ValueKey(_provider),
                   initialValue: _provider,
-                  dropdownColor: const Color(0xFF1D1D1D),
+                  dropdownColor: AppColors.grey1D,
                   style: const TextStyle(color: Colors.white),
                   decoration: _fieldDecoration('Provider'),
                   items: [

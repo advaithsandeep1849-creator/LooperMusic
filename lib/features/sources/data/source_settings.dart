@@ -47,14 +47,14 @@ class SourceSettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'qualityWifi': qualityWifi.name,
-        'qualityMobile': qualityMobile.name,
-        'losslessOnlyOnLosslessOutputs': losslessOnlyOnLosslessOutputs,
-        'substituteYoutube': substituteYoutube,
-        'downloadQuality': downloadQuality.name,
-        'sourceCacheLimitMB': sourceCacheLimitMB,
-        'upgradeWhilePlaying': upgradeWhilePlaying,
-      };
+    'qualityWifi': qualityWifi.name,
+    'qualityMobile': qualityMobile.name,
+    'losslessOnlyOnLosslessOutputs': losslessOnlyOnLosslessOutputs,
+    'substituteYoutube': substituteYoutube,
+    'downloadQuality': downloadQuality.name,
+    'sourceCacheLimitMB': sourceCacheLimitMB,
+    'upgradeWhilePlaying': upgradeWhilePlaying,
+  };
 
   static SourceQuality _parseQ(Object? raw, SourceQuality fallback) =>
       SourceQuality.values.firstWhere(
@@ -63,16 +63,15 @@ class SourceSettings {
       );
 
   factory SourceSettings.fromJson(Map<String, dynamic> json) => SourceSettings(
-        qualityWifi: _parseQ(json['qualityWifi'], SourceQuality.lossless),
-        qualityMobile: _parseQ(json['qualityMobile'], SourceQuality.high),
-        losslessOnlyOnLosslessOutputs:
-            json['losslessOnlyOnLosslessOutputs'] as bool? ?? false,
-        substituteYoutube: json['substituteYoutube'] as bool? ?? true,
-        downloadQuality:
-            _parseQ(json['downloadQuality'], SourceQuality.lossless),
-        sourceCacheLimitMB: (json['sourceCacheLimitMB'] as num?)?.toInt() ?? 2048,
-        upgradeWhilePlaying: json['upgradeWhilePlaying'] as bool? ?? false,
-      );
+    qualityWifi: _parseQ(json['qualityWifi'], SourceQuality.lossless),
+    qualityMobile: _parseQ(json['qualityMobile'], SourceQuality.high),
+    losslessOnlyOnLosslessOutputs:
+        json['losslessOnlyOnLosslessOutputs'] as bool? ?? false,
+    substituteYoutube: json['substituteYoutube'] as bool? ?? true,
+    downloadQuality: _parseQ(json['downloadQuality'], SourceQuality.lossless),
+    sourceCacheLimitMB: (json['sourceCacheLimitMB'] as num?)?.toInt() ?? 2048,
+    upgradeWhilePlaying: json['upgradeWhilePlaying'] as bool? ?? false,
+  );
 }
 
 class SourceSettingsNotifier extends Notifier<SourceSettings> {
@@ -105,5 +104,5 @@ class SourceSettingsNotifier extends Notifier<SourceSettings> {
 
 final sourceSettingsProvider =
     NotifierProvider<SourceSettingsNotifier, SourceSettings>(
-  SourceSettingsNotifier.new,
-);
+      SourceSettingsNotifier.new,
+    );

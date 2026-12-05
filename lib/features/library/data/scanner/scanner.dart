@@ -488,7 +488,8 @@ class LibraryScanner {
       }
 
       await isar.songs.putAll(songsToPut);
-      if (albumsToPut.isNotEmpty) await isar.albums.putAll(albumsToPut.toList());
+      if (albumsToPut.isNotEmpty)
+        await isar.albums.putAll(albumsToPut.toList());
       if (artistsToPut.isNotEmpty) {
         await isar.artists.putAll(artistsToPut.toList());
       }

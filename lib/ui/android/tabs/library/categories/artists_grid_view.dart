@@ -19,6 +19,8 @@ import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'library_categories_views.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 enum _ArtistSourceFilter { all, onDevice, youtube }
 
 class ArtistsGridView extends ConsumerStatefulWidget {
@@ -132,7 +134,12 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
         // Filter pills + Grid/List toggle bar
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s18,
+              AppSpacing.s10,
+              AppSpacing.s18,
+              AppSpacing.s12,
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -150,7 +157,7 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
                                   () => _filter = _ArtistSourceFilter.all,
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               FilterPill(
                                 label: 'On Device (${sortedArtists.length})',
                                 isSelected:
@@ -160,7 +167,7 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
                                   () => _filter = _ArtistSourceFilter.onDevice,
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               FilterPill(
                                 label:
                                     'YouTube Music (${onlineArtists.length})',
@@ -183,7 +190,7 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
                           ),
                         ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Material(
                   color: Colors.white.withValues(alpha: 0.08),
                   shape: const CircleBorder(),
@@ -194,7 +201,7 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
                       setState(() => _listMode = !_listMode);
                     },
                     child: SizedBox(
-                      width: 40,
+                      width: AppSpacing.s40,
                       height: 40,
                       child: Icon(
                         _listMode ? LucideIcons.layoutGrid : LucideIcons.list,
@@ -213,7 +220,12 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
         if (topSpotlight.length >= 2) ...[
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s4,
+                AppSpacing.s20,
+                AppSpacing.s10,
+              ),
               child: Text(
                 l10n.mostPlayed.toUpperCase(),
                 style: AppFonts.jostStyle(
@@ -230,9 +242,10 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
               height: 68,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s18),
                 itemCount: topSpotlight.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppSpacing.s10),
                 itemBuilder: (context, i) {
                   final artist = topSpotlight[i];
                   final count =
@@ -246,14 +259,19 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
               ),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 18)),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s18)),
         ],
 
         // Section Label
         if (totalDisplayCount > 0)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                0,
+                AppSpacing.s20,
+                AppSpacing.s12,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -290,15 +308,15 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
         else if (_listMode)
           // Grouped List Mode (matching Looper's 16px translucent card)
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
             sliver: DecoratedSliver(
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.055),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
               ),
               sliver: SliverPadding(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(AppSpacing.s6),
                 sliver: ListWave(
                   child: SliverList.builder(
                     itemCount: totalDisplayCount,
@@ -335,7 +353,7 @@ class _ArtistsGridViewState extends ConsumerState<ArtistsGridView> {
         else
           // Redesigned 3-Column Ringed Grid Mode
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s18),
             sliver: ListWave(
               child: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -394,21 +412,21 @@ class _SpotlightArtistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white.withValues(alpha: 0.055),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           width: 168,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(AppSpacing.s10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
           ),
           child: Row(
             children: [
               _LocalArtistAvatar(artist: artist, size: 44),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s10),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -424,7 +442,7 @@ class _SpotlightArtistCard extends StatelessWidget {
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       subtitle,
                       maxLines: 1,
@@ -465,7 +483,7 @@ class _ArtistGridTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -483,7 +501,7 @@ class _ArtistGridTile extends StatelessWidget {
                       width: 1.5,
                     ),
                   ),
-                  padding: const EdgeInsets.all(2),
+                  padding: const EdgeInsets.all(AppSpacing.s2),
                   child: avatar,
                 ),
                 if (showSourceBadge)
@@ -511,7 +529,7 @@ class _ArtistGridTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             name,
             maxLines: 1,
@@ -523,7 +541,7 @@ class _ArtistGridTile extends StatelessWidget {
               color: Colors.white,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpacing.s2),
           Text(
             subtitle,
             maxLines: 1,
@@ -558,14 +576,17 @@ class _ArtistListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s10,
+          vertical: AppSpacing.s8,
+        ),
         child: Row(
           children: [
             avatar,
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -593,12 +614,15 @@ class _ArtistListRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s8,
+                vertical: AppSpacing.s3,
+              ),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppRadius.full),
               ),
               child: Text(
                 isOnline ? 'YT' : 'Local',
@@ -608,7 +632,7 @@ class _ArtistListRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             Icon(
               LucideIcons.chevronRight,
               size: 16,

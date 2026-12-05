@@ -9,14 +9,16 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/widgets/common/setup_logo_shapes.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Building blocks of the first-run setup flow (Figma "devvlooper" onboarding).
 /// The setup keeps one fixed accent on purpose, not the dynamic theme one.
-const kSetupAccent = Color(0xFFC0E200);
-const kSetupBg = Color(0xFF0A0A0A);
+const kSetupAccent = AppColors.lime;
+const kSetupBg = AppColors.grey0A;
 const kSetupCard = Color(0xFF161615);
-const kSetupInner = Color(0xFF232323); // rows / picked items inside a card
+const kSetupInner = AppColors.grey23; // rows / picked items inside a card
 const kSetupLine = Color(0xFF222222);
-const kSetupMuted = Color(0xFF4D4D4D);
+const kSetupMuted = AppColors.grey4D;
 
 TextStyle setupTitleStyle() => const TextStyle(
   fontFamily: 'Stack Sans Text',
@@ -127,7 +129,7 @@ class _FlowLinesPainter extends CustomPainter {
       // Figma: each outline fades #141414 (top) to #0E0E0E (bottom).
       for (final (top, bottom) in kSetupLogoSpans)
         ui.Gradient.linear(Offset(0, top * s), Offset(0, bottom * s), const [
-          Color(0xFF141414),
+          AppColors.grey14,
           Color(0xFF0E0E0E),
         ]),
     ];
@@ -167,7 +169,7 @@ class _FlowLinesPainter extends CustomPainter {
       _lit.shader = ui.Gradient.radial(
         c,
         86 * _s,
-        const [Color(0xFF262626), Color(0xCC262626), Color(0x00262626)],
+        const [AppColors.grey26, Color(0xCC262626), Color(0x00262626)],
         const [0, 0.38, 1],
       );
       _strokeInside(canvas, _shapes[logo * 2], _lit);
@@ -205,21 +207,27 @@ class SetupPage extends StatelessWidget {
     final header = [
       if (title != null)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
           child: Text(title!, style: setupTitleStyle()),
         ),
       if (description != null) ...[
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
           child: Text(description!, style: setupBody()),
         ),
       ],
-      if (title != null || description != null) const SizedBox(height: 24),
+      if (title != null || description != null)
+        const SizedBox(height: AppSpacing.s24),
     ];
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(21, 0, 21, 20),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s21,
+          0,
+          AppSpacing.s21,
+          AppSpacing.s20,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -239,7 +247,7 @@ class SetupPage extends StatelessWidget {
               ),
             ),
             if (expand) ...[
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSpacing.s28),
               ...header,
               Expanded(child: body),
             ] else
@@ -257,9 +265,9 @@ class SetupPage extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.s24),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
               child: bottom,
             ),
           ],
@@ -300,23 +308,23 @@ class SetupBottomBar extends StatelessWidget {
               height: 63,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0x1AFFFFFF),
+                color: AppColors.white10,
               ),
               child: Icon(leadingIcon, color: Colors.white, size: 22),
             ),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: AppSpacing.s9),
         ],
         if (onSkip != null && skipLabel != null) ...[
           SetupPressable(
             onTap: onSkip!,
             child: Container(
               height: 63,
-              padding: const EdgeInsets.symmetric(horizontal: 22),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s22),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(31.5),
-                color: const Color(0x1AFFFFFF),
+                color: AppColors.white10,
               ),
               child: Text(
                 skipLabel!,
@@ -324,13 +332,13 @@ class SetupBottomBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: AppSpacing.s9),
         ],
         Expanded(
           child: SetupPressable(
             onTap: onNext,
             child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
+              duration: AppDurations.short4,
               opacity: onNext == null ? 0.4 : 1,
               child: Container(
                 height: 63,
@@ -350,7 +358,7 @@ class SetupBottomBar extends StatelessWidget {
                         height: 1,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.s8),
                     const Icon(
                       Icons.arrow_forward_rounded,
                       color: Colors.black,
@@ -396,8 +404,8 @@ class _SetupPressableState extends State<SetupPressable> {
           : null,
       child: AnimatedScale(
         scale: _down ? 0.96 : 1,
-        duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOut,
+        duration: AppDurations.short3,
+        curve: AppCurves.easeOut,
         child: widget.child,
       ),
     );
@@ -413,16 +421,16 @@ class SetupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding ?? const EdgeInsets.all(11),
+      padding: padding ?? const EdgeInsets.all(AppSpacing.s11),
       decoration: BoxDecoration(
         color: kSetupCard,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const SizedBox(height: 9),
+            if (i > 0) const SizedBox(height: AppSpacing.s9),
             children[i],
           ],
         ],
@@ -456,12 +464,15 @@ class SetupRow extends StatelessWidget {
     return SetupPressable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        duration: AppDurations.medium1,
+        curve: AppCurves.standard,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s16,
+        ),
         decoration: BoxDecoration(
           color: filled ? kSetupInner : kSetupInner.withValues(alpha: 0),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.ml),
         ),
         child: Row(
           children: [
@@ -471,7 +482,10 @@ class SetupRow extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      if (icon != null) ...[icon!, const SizedBox(width: 8)],
+                      if (icon != null) ...[
+                        icon!,
+                        const SizedBox(width: AppSpacing.s8),
+                      ],
                       Flexible(
                         child: Text(
                           title,
@@ -480,7 +494,7 @@ class SetupRow extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.s6),
                   Text(
                     description,
                     style: setupBody(size: 13, height: 15 / 13),
@@ -488,7 +502,7 @@ class SetupRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 24),
+            const SizedBox(width: AppSpacing.s24),
             trailing,
           ],
         ),
@@ -506,18 +520,18 @@ class SetupCheck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
+      duration: AppDurations.medium1,
+      curve: AppCurves.standard,
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: on ? kSetupAccent : const Color(0xFF3A3A3A),
+        color: on ? kSetupAccent : AppColors.grey3A,
       ),
       child: Icon(
         Icons.check_rounded,
         size: size * 0.7,
-        color: on ? Colors.black : const Color(0xFF1A1A1A),
+        color: on ? Colors.black : AppColors.grey1A,
       ),
     );
   }
@@ -533,7 +547,7 @@ class SetupSwitcher extends StatelessWidget {
   Widget build(BuildContext context) {
     return PageTransitionSwitcher(
       reverse: reverse,
-      duration: const Duration(milliseconds: 520),
+      duration: AppDurations.long2,
       transitionBuilder: (child, primary, secondary) => SharedAxisTransition(
         animation: primary,
         secondaryAnimation: secondary,
@@ -558,7 +572,7 @@ class _SetupDoneBadgeState extends State<SetupDoneBadge>
     with TickerProviderStateMixin {
   late final _pop = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: AppDurations.extraLong3,
   )..forward();
   late final _spin = AnimationController(
     vsync: this,
@@ -615,7 +629,7 @@ class _SetupDoneBadgeState extends State<SetupDoneBadge>
                 child: const Icon(
                   Icons.check_rounded,
                   size: 46,
-                  color: Color(0xFF111111),
+                  color: AppColors.grey11,
                 ),
               ),
             ),

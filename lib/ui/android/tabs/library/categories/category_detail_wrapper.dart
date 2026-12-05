@@ -18,6 +18,8 @@ import 'package:looper_player/features/library/presentation/widgets/songs/songs_
     show showSongSortSheet;
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class CategoryDetailWrapper extends ConsumerWidget {
   final String title;
   final Widget child;
@@ -442,15 +444,15 @@ class _CategoryScaffoldState extends ConsumerState<_CategoryScaffold> {
               ref.read(appNavigationProvider.notifier).goBack();
             },
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           if (_searching) ...[
             Expanded(
               child: Container(
                 height: 42,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(21),
+                  borderRadius: BorderRadius.circular(AppRadius.xxl),
                 ),
                 alignment: Alignment.centerLeft,
                 child: TextField(
@@ -470,7 +472,7 @@ class _CategoryScaffoldState extends ConsumerState<_CategoryScaffold> {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             RoundIconButton(
               icon: Icons.close_rounded,
               tooltip: l10n.cancel,
@@ -502,14 +504,14 @@ class _CategoryScaffoldState extends ConsumerState<_CategoryScaffold> {
                   onTap: widget.onSort!,
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s6),
             ],
             RoundIconButton(
               icon: Icons.search_rounded,
               tooltip: l10n.search,
               onTap: () => _setSearching(true),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: AppSpacing.s6),
             RoundIconButton(
               icon: Icons.person_rounded,
               child: headerProfilePhoto(ref, 36),
@@ -572,7 +574,7 @@ class _CategoryScaffoldState extends ConsumerState<_CategoryScaffold> {
                 child: Icon(
                   _heroIcons[widget.title] ?? Icons.library_music_rounded,
                   size: 200,
-                  color: const Color(0xFF151515),
+                  color: AppColors.grey15,
                   shadows: const [
                     Shadow(color: Colors.black54, blurRadius: 30),
                   ],
@@ -615,7 +617,7 @@ class _CategoryScaffoldState extends ConsumerState<_CategoryScaffold> {
                               ),
                             ),
                             if (stats.isNotEmpty) ...[
-                              const SizedBox(height: 6),
+                              const SizedBox(height: AppSpacing.s6),
                               Text(
                                 stats,
                                 style: AppFonts.jostStyle(

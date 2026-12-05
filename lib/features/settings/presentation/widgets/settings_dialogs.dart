@@ -17,6 +17,8 @@ import 'package:looper_player/features/settings/domain/home_order.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 void showCustomColorPicker(
   BuildContext context,
   WidgetRef ref,
@@ -34,7 +36,12 @@ void showCustomColorPicker(
           final currentAccent = ref.watch(settingsProvider).accentColor;
           return AppBottomSheetContainer(
             height: 650,
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s24,
+              AppSpacing.s16,
+              AppSpacing.s24,
+              AppSpacing.s12,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -60,7 +67,7 @@ void showCustomColorPicker(
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.s20),
                 Flexible(
                   child: SingleChildScrollView(
                     child: ColorPicker(
@@ -75,7 +82,7 @@ void showCustomColorPicker(
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.s16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -192,7 +199,12 @@ class _ReorderDashboardSectionsSheetState
         children: [
           // Header
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              AppSpacing.s6,
+              AppSpacing.s20,
+              AppSpacing.s14,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -215,15 +227,15 @@ class _ReorderDashboardSectionsSheetState
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
+                              horizontal: AppSpacing.s8,
+                              vertical: AppSpacing.s2,
                             ),
                             decoration: BoxDecoration(
                               color: accent.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.ml),
                             ),
                             child: Text(
                               '${_currentOrder.length}',
@@ -236,7 +248,7 @@ class _ReorderDashboardSectionsSheetState
                           ),
                         ],
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.s3),
                       Text(
                         l10n.reorderDashboardSectionsDesc,
                         maxLines: 1,
@@ -252,16 +264,16 @@ class _ReorderDashboardSectionsSheetState
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: _resetToDefault,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                        horizontal: AppSpacing.s10,
+                        vertical: AppSpacing.s6,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: 0.08),
                           width: 0.8,
@@ -275,7 +287,7 @@ class _ReorderDashboardSectionsSheetState
                             color: Colors.white70,
                             size: 13,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: AppSpacing.s5),
                           Text(
                             l10n.reset,
                             style: AppFonts.jostStyle(
@@ -303,7 +315,12 @@ class _ReorderDashboardSectionsSheetState
           // Scrollable list
           Expanded(
             child: ReorderableListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s10,
+                AppSpacing.s16,
+                AppSpacing.s12,
+              ),
               physics: const LooperScrollPhysics(),
               buildDefaultDragHandles: false,
               itemCount: _currentOrder.length,
@@ -313,7 +330,7 @@ class _ReorderDashboardSectionsSheetState
               proxyDecorator: (child, index, animation) => AnimatedBuilder(
                 animation: animation,
                 builder: (context, _) {
-                  final t = Curves.easeInOut.transform(animation.value);
+                  final t = AppCurves.inOut.transform(animation.value);
                   final double scale = lerpDouble(1.0, 1.025, t)!;
                   final double elevation = lerpDouble(0, 14, t)!;
                   return Transform.scale(
@@ -322,14 +339,16 @@ class _ReorderDashboardSectionsSheetState
                       color: Colors.transparent,
                       elevation: elevation,
                       shadowColor: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppRadius.xxl),
                       child: Stack(
                         children: [
                           child,
                           Positioned.fill(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.xxl,
+                                ),
                                 border: Border.all(
                                   color: accent.withValues(alpha: 0.7 * t),
                                   width: 1.5,
@@ -370,7 +389,12 @@ class _ReorderDashboardSectionsSheetState
 
           // Pinned Footer (Done button)
           Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + mq.padding.bottom),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              AppSpacing.s12,
+              AppSpacing.s20,
+              AppSpacing.s12 + mq.padding.bottom,
+            ),
             child: SizedBox(
               width: double.infinity,
               height: 48,
@@ -378,7 +402,7 @@ class _ReorderDashboardSectionsSheetState
                 style: TextButton.styleFrom(
                   backgroundColor: accent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                   ),
                   elevation: 0,
                 ),
@@ -425,14 +449,17 @@ class _SectionReorderTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4.5),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.07),
           width: 0.8,
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s14,
+          vertical: AppSpacing.s10,
+        ),
         child: Row(
           children: [
             Container(
@@ -452,18 +479,18 @@ class _SectionReorderTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Container(
               width: 38,
               height: 38,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(AppRadius.ml),
               ),
               child: Icon(icon, color: accent, size: 19),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,7 +507,7 @@ class _SectionReorderTile extends StatelessWidget {
                     ),
                   ),
                   if (description.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       description,
                       maxLines: 1,
@@ -494,11 +521,14 @@ class _SectionReorderTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.s8),
             ReorderableDragStartListener(
               index: index,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s8,
+                  vertical: AppSpacing.s6,
+                ),
                 child: const Icon(
                   LucideIcons.gripVertical,
                   color: Colors.white38,
@@ -517,8 +547,10 @@ void showClearDialog(BuildContext context, AppLocalizations l10n) {
   showTaskDialog(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: const Color(0xFF1A1A1A),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: AppColors.grey1A,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+      ),
       title: Text(
         l10n.resetLibrary,
         style: AppFonts.settingsStyle(color: Colors.white),

@@ -4,6 +4,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/ui/android/widgets/premium_section.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Mochy text colours (docs/morchy-music/01 → Colour).
 /// Design adapted from Mochy Music, GPL-3.0, github.com/realidkroo/Mochy-Music.
 abstract final class MochyColors {
@@ -32,7 +34,7 @@ class MochyCardRow extends ConsumerWidget {
   final VoidCallback? onTap;
   final EdgeInsetsGeometry margin;
 
-  static const radius = BorderRadius.all(Radius.circular(20));
+  static const radius = BorderRadius.all(Radius.circular(AppRadius.xxl));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,7 +46,12 @@ class MochyCardRow extends ConsumerWidget {
         forceNoBlur: true,
         useExpanded: false,
         useCenter: false,
-        padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s14,
+          AppSpacing.s12,
+          AppSpacing.s16,
+          AppSpacing.s12,
+        ),
         onTap: onTap,
         child: Row(
           children: [
@@ -57,7 +64,7 @@ class MochyCardRow extends ConsumerWidget {
               ),
               child: Icon(icon, size: 19, color: accent),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s14),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -75,7 +82,7 @@ class MochyCardRow extends ConsumerWidget {
                     ),
                   ),
                   if (subtitle != null) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       subtitle!,
                       maxLines: 2,
@@ -92,7 +99,10 @@ class MochyCardRow extends ConsumerWidget {
                 ],
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpacing.s10),
+              trailing!,
+            ],
           ],
         ),
       ),

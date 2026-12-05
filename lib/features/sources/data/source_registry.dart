@@ -5,6 +5,7 @@ import 'package:looper_player/features/sources/data/addon/addon_client.dart';
 import 'package:looper_player/features/sources/data/addon/addon_source.dart';
 import 'package:looper_player/features/sources/data/jellyfin/jellyfin_api.dart';
 import 'package:looper_player/features/sources/data/jellyfin/jellyfin_source.dart';
+import 'package:looper_player/features/sources/data/jiosaavn/jiosaavn_source.dart';
 import 'package:looper_player/features/sources/data/secret_store.dart';
 import 'package:looper_player/features/sources/data/subsonic/subsonic_api.dart';
 import 'package:looper_player/features/sources/data/subsonic/subsonic_source.dart';
@@ -20,7 +21,12 @@ class SourceRegistry {
 
   static const _storeKey = 'sources';
 
-  List<SourceConfig> _configs = [SourceConfig.youtubeDefault];
+  static const _defaults = [
+    SourceConfig.jiosaavnDefault,
+    SourceConfig.youtubeDefault,
+  ];
+
+  List<SourceConfig> _configs = List.of(_defaults);
   final Map<String, MusicSource> _instances = {};
   final Set<String> _sessionRejected = {};
   final Set<String> _sessionDowngraded = {};
@@ -34,15 +40,20 @@ class SourceRegistry {
 
   List<SourceConfig> get configs => List.unmodifiable(_configs);
 
-  bool get hasLosslessAboveYouTube {
+  /// An enabled source above YouTube that can beat it: lossless, or
+  /// JioSaavn's 320 kbps AAC.
+  bool get hasBetterAboveYouTube {
     final ytIndex = _configs.indexWhere((c) => c.isYouTube);
     final limit = ytIndex == -1 ? _configs.length : ytIndex;
     for (var i = 0; i < limit; i++) {
       final c = _configs[i];
-      if (c.enabled && c.kind.canServeLossless) return true;
+      if (c.enabled && canBeatYouTube(c.kind)) return true;
     }
     return false;
   }
+
+  static bool canBeatYouTube(SourceKind kind) =>
+      kind.canServeLossless || kind == SourceKind.jiosaavn;
 
   /// Enabled configs in user priority order, excluding gated/rejected ones.
   List<SourceConfig> get activeConfigs {
@@ -90,9 +101,16 @@ class SourceRegistry {
       if (!parsed.any((c) => c.isYouTube)) {
         parsed.add(SourceConfig.youtubeDefault);
       }
+      // Older saves predate JioSaavn: slot it in just above YouTube, off.
+      if (!parsed.any((c) => c.id == SourceConfig.jiosaavnId)) {
+        parsed.insert(
+          parsed.indexWhere((c) => c.isYouTube),
+          SourceConfig.jiosaavnDefault,
+        );
+      }
       _configs = parsed;
     } else {
-      _configs = [SourceConfig.youtubeDefault];
+      _configs = List.of(_defaults);
     }
     _loaded = true;
     return configs;
@@ -136,7 +154,10 @@ class SourceRegistry {
   }
 
   Future<void> remove(String configId) async {
-    if (configId == SourceConfig.youtubeId) return;
+    if (configId == SourceConfig.youtubeId ||
+        configId == SourceConfig.jiosaavnId) {
+      return;
+    }
     await load();
     final target = _configs.where((c) => c.id == configId).firstOrNull;
     if (target?.secretRef != null) {
@@ -204,6 +225,9 @@ class SourceRegistry {
     final secret = cfg.secretRef != null
         ? await SecretStore.load(cfg.secretRef!)
         : null;
+    if (cfg.kind == SourceKind.jiosaavn) {
+      return JioSaavnSource(config: cfg);
+    }
     if (cfg.kind == SourceKind.subsonic) {
       return SubsonicSource(
         config: cfg,
@@ -222,8 +246,9 @@ class SourceRegistry {
       );
     }
     if (cfg.kind == SourceKind.addon) {
-      final effectiveUrl =
-          (secret != null && secret.isNotEmpty) ? secret : cfg.baseUrl;
+      final effectiveUrl = (secret != null && secret.isNotEmpty)
+          ? secret
+          : cfg.baseUrl;
       return AddonSource(
         config: cfg,
         client: AddonClient(baseUrl: effectiveUrl, sourceLabel: cfg.label),

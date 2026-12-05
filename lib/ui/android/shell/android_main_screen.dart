@@ -1,3 +1,5 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
+import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/welcome/setup_exit_transition.dart';
@@ -39,6 +41,7 @@ import 'bar_styles.dart';
 import 'capsule_navbar.dart';
 import 'classic_navbar.dart';
 import 'minimal_navbar.dart';
+import 'dock_navbar.dart';
 import 'premium_navbar.dart';
 import '../widgets/premium_section.dart';
 
@@ -48,12 +51,17 @@ import 'package:looper_player/features/analyze/presentation/screens/looper_analy
 import 'package:looper_player/ui/widgets/player/player_gradient/animated_player_gradient.dart';
 
 import 'blurred_background_art.dart';
+import 'package:looper_player/features/settings/domain/settings_visibility.dart';
+import 'package:looper_player/ui/android/player/expanded/styled_player_layout.dart'
+    show ArtBlurBackground, ArtBlurStyle;
 
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/support_prompt.dart';
+import 'package:looper_player/ui/widgets/sheets/support_us_sheet.dart';
 import 'package:looper_player/core/utils/app_links.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 export 'blurred_background_art.dart';
 
 part 'android_main_screen.g.dart';
@@ -183,7 +191,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     _tabFadeController =
         AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 500),
+          duration: AppDurations.long2,
           value: 1.0,
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed) {
@@ -199,42 +207,38 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
 
   bool _supportPromptPending = false;
 
-  /// Counts today as a day of use and, once a month after 10+ days of use
-  /// that month, asks for support on Ko-fi in a snackbar above the navbar and
-  /// mini player.
+  /// Opens the support sheet on first launch and then on SupportPrompt's
+  /// 3 / 5 / 7-day schedule.
   Future<void> _maybeShowSupportPrompt() async {
     if (_supportPromptPending) return;
     _supportPromptPending = true;
     try {
-      if (!await SupportPrompt.recordUseAndCheck()) return;
+      final allowInternet = ref.read(settingsProvider).enableInternet;
+      final remoteMessage = await RemoteMessagePrompt.checkDue(
+        allowInternet: allowInternet,
+      );
+      final supportSchedule = remoteMessage == null
+          ? await SupportPrompt.checkDue(allowInternet: allowInternet)
+          : SupportSchedule.skip;
+      if (remoteMessage == null && !supportSchedule.shouldShow) return;
       // Let startup (permissions, library refresh) settle first.
       await Future<void>.delayed(const Duration(seconds: 8));
       if (!mounted ||
           !ref.read(welcomeBypassedProvider) ||
+          ref.read(supportUsSheetVisibleProvider) ||
           ref.read(playerExpandProgressProvider).value > 0.01 ||
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return; // Try again on the next resume.
       }
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.supportPromptMessage,
-            style: AppFonts.jostStyle(color: Colors.white),
-          ),
-          duration: const Duration(seconds: 10),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: l10n.supportPromptAction,
-            textColor: const Color(0xFFFFDD00),
-            onPressed: () => launchUrl(
-              Uri.parse(AppLinks.koFi),
-              mode: LaunchMode.externalApplication,
-            ),
-          ),
-        ),
-      );
-      await SupportPrompt.markShown();
+      if (remoteMessage != null) {
+        await showRemoteMessageSheet(context, ref, message: remoteMessage);
+      } else {
+        await showSupportUsSheet(
+          context,
+          ref,
+          schedule: supportSchedule,
+        );
+      }
     } finally {
       _supportPromptPending = false;
     }
@@ -261,6 +265,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       NavbarStyle.capsule => CapsuleNavbar(currentIndex: index, onTap: onTap),
       NavbarStyle.minimal => MinimalNavbar(currentIndex: index, onTap: onTap),
       NavbarStyle.premium => PremiumNavbar(currentIndex: index, onTap: onTap),
+      NavbarStyle.dock => DockNavbar(currentIndex: index, onTap: onTap),
     };
   }
 
@@ -367,6 +372,9 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     // tab actually changes - kept separate from the sub-view Navigator
     // listener below since this is only about Home/Songs/Library, not the
     // full navigation stack.
+    ref.listen(welcomeBypassedProvider, (previous, next) {
+      if (next && previous != true) _maybeShowSupportPrompt();
+    });
     ref.listen(appNavigationProvider.select(rootOf), (previous, next) {
       final int newIndex = _navItemTabIndex(next);
       if (newIndex == _currentTabIndex) return;
@@ -528,6 +536,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
           NavbarStyle.premium => PremiumNavbar.heightFor(
             compact: isShortWindow,
           ),
+          NavbarStyle.dock => DockNavbar.heightFor(compact: isShortWindow),
         } +
         MediaQuery.of(context).padding.bottom;
 
@@ -642,7 +651,12 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
         child: Theme(
           data: baseTheme.copyWith(
             snackBarTheme: baseTheme.snackBarTheme.copyWith(
-              insetPadding: EdgeInsets.fromLTRB(16, 0, 16, snackBarInset),
+              insetPadding: EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                0,
+                AppSpacing.s16,
+                snackBarInset,
+              ),
             ),
           ),
           child: Scaffold(
@@ -652,189 +666,240 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
               data: baseTheme,
               child: Stack(
                 children: [
-                  // Dynamic Background / Gradient Layer
-                  if (settings.enableDynamicTheming ||
-                      settings.keepBackgroundGradient) ...[
-                    // One switcher for art and gradient, so going between a
-                    // song with a cover and one without fades instead of cutting.
-                    Positioned.fill(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 800),
-                        transitionBuilder: (child, animation) {
-                          return FadeTransition(
-                            opacity: animation,
-                            child: child,
-                          );
-                        },
-                        child:
-                            song?.artPath != null &&
-                                settings.enableDynamicTheming
-                            ? SizedBox.expand(
-                                key: ValueKey(('art', song!.artPath)),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    BlurredBackgroundArt(song: song),
-                                    // Dark overlay
-                                    ColoredBox(
-                                      color: Colors.black.withValues(
-                                        alpha: activeDarkness,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : settings.animateBackgroundGradient
-                            // Animated Background: the player's flowing
-                            // gradient, with the same per-screen darkness
-                            // sliders as its darkness layer.
-                            ? SizedBox.expand(
-                                key: const ValueKey('animatedGradient'),
-                                child: AnimatedPlayerGradient(
-                                  darkness: activeDarkness,
-                                  pauseUnderPlayer: true,
-                                ),
-                              )
-                            : SizedBox.expand(
-                                key: const ValueKey('gradient'),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 600,
-                                      ),
-                                      curve: Curves.easeInOut,
-                                      decoration: BoxDecoration(
-                                        gradient: RadialGradient(
-                                          center: Alignment.topRight,
-                                          radius: 1.5,
-                                          colors: [
-                                            Theme.of(context)
-                                                .colorScheme
-                                                .primary
-                                                .withValues(alpha: 0.18),
-                                            Theme.of(
-                                              context,
-                                            ).colorScheme.surface,
-                                          ],
-                                          stops: const [0.0, 1.0],
-                                        ),
-                                      ),
-                                    ),
-                                    // Dark overlay - same per-screen darkness
-                                    // sliders as the dynamic-art background, so
-                                    // they aren't dead controls in gradient mode.
-                                    ColoredBox(
-                                      color: Colors.black.withValues(
-                                        alpha: activeDarkness,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-
+                  // The page under the Fluid Player (background mode, tabs,
+                  // navbar fade) recedes like the page under a sheet as the
+                  // player expands, and is one still picture while it moves
+                  // so its blurs and animated backgrounds don't redraw.
                   Positioned.fill(
-                    // Not painted (and its tickers paused) while the Fluid
-                    // Player covers the whole screen: Home's list, images and
-                    // GIFs were still drawn under the opaque player every
-                    // frame.
-                    child: _HiddenUnderFluidPlayer(
-                      progress: expandProgress,
-                      enabled: settings.enableSlideGesture,
-                      child: Navigator(
-                        key: navigatorKey,
-                        observers: [_navDepthObserver, _activityObserver],
-                        onGenerateRoute: (settings) {
-                          return PageRouteBuilder(
-                            pageBuilder:
-                                (context, animation, secondaryAnimation) =>
-                                    // This page is built once, so it watches
-                                    // the setting itself: a captured value
-                                    // would keep the start-up tab set.
-                                    Consumer(
-                                      builder: (context, ref, _) =>
-                                          _buildTabStack(
-                                            ref.watch(
-                                              settingsProvider.select(
-                                                (s) =>
-                                                    NavbarStyle.fromSetting(
-                                                      s.navbarStyle,
-                                                    ) ==
-                                                    NavbarStyle.classic,
+                    child: RecedingPage(
+                      depth: settings.enableSlideGesture
+                          ? expandProgress
+                          : _noDepth,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // Dynamic Background / Gradient Layer
+                          if (settings.enableDynamicTheming ||
+                              settings.keepBackgroundGradient) ...[
+                            // One switcher for art and gradient, so going between a
+                            // song with a cover and one without fades instead of cutting.
+                            Positioned.fill(
+                              child: AnimatedSwitcher(
+                                duration: AppDurations.extraLong2,
+                                transitionBuilder: (child, animation) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  );
+                                },
+                                child:
+                                    song?.artPath != null &&
+                                        settings.enableDynamicTheming
+                                    ? SizedBox.expand(
+                                        key: ValueKey((
+                                          'art',
+                                          song!.artPath,
+                                          settings.appBlurStyle,
+                                        )),
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            // Fixed: Player blur is a Now Playing
+                                            // setting and must not change Home.
+                                            if (settings.appBlurStyle ==
+                                                ArtBlurStyle.classic)
+                                              BlurredBackgroundArt(
+                                                song: song,
+                                                sigma: AppDefaults
+                                                    .playerBlurIntensity,
+                                              )
+                                            else
+                                              ArtBlurBackground(
+                                                song: song,
+                                                style: settings.appBlurStyle,
+                                              ),
+                                            // Dark overlay
+                                            ColoredBox(
+                                              color: Colors.black.withValues(
+                                                alpha: activeDarkness,
                                               ),
                                             ),
-                                          ),
-                                    ),
-                            // The tab stack gets the same covered/uncovered parallax
-                            // as pushed pages, so popping back to it eases it in
-                            // instead of snapping it on in the last frame.
-                            transitionsBuilder:
-                                (
-                                  context,
-                                  animation,
-                                  secondaryAnimation,
-                                  child,
-                                ) => _coveredTransition(
-                                  secondaryAnimation,
-                                  child,
-                                ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  // Backdrop behind the navbar - always present and faded with it
-                  // (same duration) rather than popping in/out out of sync with it.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity:
-                            (_navAtRoot ||
-                                (song != null &&
-                                    barStyle == MusicBarStyle.bare))
-                            ? 1.0
-                            : 0.0,
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeInOut,
-                        // Starts behind the mini player's middle and is
-                        // near-solid under the tabs, which have no surface.
-                        // The Classic Navbar keeps its old, taller fade.
-                        child: Container(
-                          height: classicNavbar
-                              ? 180
-                              : barStyle == MusicBarStyle.bare
-                              ? navbarHeight + 90.0
-                              : navbarHeight + 4.0 + musicBarHeight / 2 + 8,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: classicNavbar
-                                  ? [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.45),
-                                      Colors.black.withValues(alpha: 0.8),
-                                      Colors.black,
-                                    ]
-                                  : [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.95),
-                                    ],
-                              stops: classicNavbar
-                                  ? const [0.0, 0.35, 0.7, 1.0]
-                                  : barStyle == MusicBarStyle.bare
-                                  ? const [0.0, 0.50]
-                                  : const [0.0, 0.61],
+                                          ],
+                                        ),
+                                      )
+                                    : settings.animateBackgroundGradient
+                                    // Animated Background: the player's flowing
+                                    // gradient, with the same per-screen darkness
+                                    // sliders as its darkness layer.
+                                    ? SizedBox.expand(
+                                        key: const ValueKey('animatedGradient'),
+                                        child: AnimatedPlayerGradient(
+                                          darkness: activeDarkness,
+                                          pauseUnderPlayer: true,
+                                        ),
+                                      )
+                                    : SizedBox.expand(
+                                        key: const ValueKey('gradient'),
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 600,
+                                              ),
+                                              curve: AppCurves.inOut,
+                                              decoration: BoxDecoration(
+                                                gradient: RadialGradient(
+                                                  center: Alignment.topRight,
+                                                  radius: 1.5,
+                                                  colors: [
+                                                    Theme.of(context)
+                                                        .colorScheme
+                                                        .primary
+                                                        .withValues(
+                                                          alpha: 0.18,
+                                                        ),
+                                                    Theme.of(
+                                                      context,
+                                                    ).colorScheme.surface,
+                                                  ],
+                                                  stops: const [0.0, 1.0],
+                                                ),
+                                              ),
+                                            ),
+                                            // Dark overlay - same per-screen darkness
+                                            // sliders as the dynamic-art background, so
+                                            // they aren't dead controls in gradient mode.
+                                            ColoredBox(
+                                              color: Colors.black.withValues(
+                                                alpha: activeDarkness,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ],
+
+                          Positioned.fill(
+                            // Not painted (and its tickers paused) while the Fluid
+                            // Player covers the whole screen: Home's list, images and
+                            // GIFs were still drawn under the opaque player every
+                            // frame.
+                            child: _HiddenUnderFluidPlayer(
+                              progress: expandProgress,
+                              enabled: settings.enableSlideGesture,
+                              child: Navigator(
+                                key: navigatorKey,
+                                observers: [
+                                  _navDepthObserver,
+                                  _activityObserver,
+                                ],
+                                onGenerateRoute: (settings) {
+                                  return PageRouteBuilder(
+                                    pageBuilder:
+                                        (
+                                          context,
+                                          animation,
+                                          secondaryAnimation,
+                                        ) =>
+                                            // This page is built once, so it watches
+                                            // the setting itself: a captured value
+                                            // would keep the start-up tab set.
+                                            Consumer(
+                                              builder: (context, ref, _) =>
+                                                  _buildTabStack(
+                                                    ref.watch(
+                                                      settingsProvider.select(
+                                                        (s) =>
+                                                            NavbarStyle.fromSetting(
+                                                              s.navbarStyle,
+                                                            ) ==
+                                                            NavbarStyle.classic,
+                                                      ),
+                                                    ),
+                                                  ),
+                                            ),
+                                    // The tab stack gets the same covered/uncovered parallax
+                                    // as pushed pages, so popping back to it eases it in
+                                    // instead of snapping it on in the last frame.
+                                    transitionsBuilder:
+                                        (
+                                          context,
+                                          animation,
+                                          secondaryAnimation,
+                                          child,
+                                        ) => _coveredTransition(
+                                          secondaryAnimation,
+                                          child,
+                                        ),
+                                  );
+                                },
+                              ),
                             ),
                           ),
-                        ),
+                          // Backdrop behind the navbar - always present and faded with it
+                          // (same duration) rather than popping in/out out of sync with it.
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: IgnorePointer(
+                              child: AnimatedOpacity(
+                                opacity:
+                                    (_navAtRoot ||
+                                        (song != null &&
+                                            barStyle == MusicBarStyle.bare))
+                                    ? 1.0
+                                    : 0.0,
+                                duration: AppDurations.medium1,
+                                curve: AppCurves.inOut,
+                                // Starts behind the mini player's middle and is
+                                // near-solid under the tabs, which have no surface.
+                                // The Classic Navbar keeps its old, taller fade.
+                                child: Container(
+                                  height: classicNavbar
+                                      ? 180
+                                      : barStyle == MusicBarStyle.bare
+                                      ? navbarHeight + 90.0
+                                      : navbarHeight +
+                                            4.0 +
+                                            musicBarHeight / 2 +
+                                            8,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: classicNavbar
+                                          ? [
+                                              Colors.transparent,
+                                              Colors.black.withValues(
+                                                alpha: 0.45,
+                                              ),
+                                              Colors.black.withValues(
+                                                alpha: 0.8,
+                                              ),
+                                              Colors.black,
+                                            ]
+                                          : [
+                                              Colors.transparent,
+                                              Colors.black.withValues(
+                                                alpha: 0.95,
+                                              ),
+                                            ],
+                                      stops: classicNavbar
+                                          ? const [0.0, 0.35, 0.7, 1.0]
+                                          : barStyle == MusicBarStyle.bare
+                                          ? const [0.0, 0.50]
+                                          : const [0.0, 0.61],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -870,8 +935,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                                               0
                                           ? 0.0
                                           : 1.0),
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut,
+                                duration: AppDurations.medium2,
+                                curve: AppCurves.inOut,
                                 child: AnimatedSlide(
                                   // Offset is a fraction of the navbar's own
                                   // size - 1.2 clears it fully off-screen
@@ -882,8 +947,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                                   offset: _navAtRoot
                                       ? Offset.zero
                                       : const Offset(0, 1.2),
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
+                                  duration: AppDurations.medium2,
+                                  curve: AppCurves.inOut,
                                   // Only this thin wrapper reruns per expand
                                   // frame; the navbar itself is built once.
                                   child: ValueListenableBuilder<double>(
@@ -961,8 +1026,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                         // this widget's last position instead of its own,
                         // producing a visible pop on dismiss).
                         key: const ValueKey('music_bar_slot'),
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
+                        duration: AppDurations.medium2,
+                        curve: AppCurves.inOut,
                         left: 0,
                         right: 0,
                         bottom: MediaQuery.of(context).viewInsets.bottom > 0
@@ -975,7 +1040,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                           opacity: MediaQuery.of(context).viewInsets.bottom > 0
                               ? 0.0
                               : 1.0,
-                          duration: const Duration(milliseconds: 200),
+                          duration: AppDurations.short4,
                           child: const PremiumMusicBar(
                             key: ValueKey('music_bar'),
                           ),
@@ -983,8 +1048,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                       ),
                     AnimatedPositioned(
                       key: const ValueKey('navbar_slot'),
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
+                      duration: AppDurations.medium2,
+                      curve: AppCurves.inOut,
                       left: 0,
                       right: 0,
                       bottom: MediaQuery.of(context).viewInsets.bottom > 0
@@ -996,11 +1061,11 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                           opacity: MediaQuery.of(context).viewInsets.bottom > 0
                               ? 0.0
                               : (_navAtRoot ? 1.0 : 0.0),
-                          duration: const Duration(milliseconds: 200),
+                          duration: AppDurations.short4,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpacing.s4),
                               _navbar(rootItem, navTabs, navbarStyle),
                             ],
                           ),
@@ -1027,8 +1092,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
   ) {
     final covered = CurvedAnimation(
       parent: secondaryAnimation,
-      curve: Curves.easeInCubic,
-      reverseCurve: const Interval(0.0, 0.6, curve: Curves.easeInCubic),
+      curve: AppCurves.exit,
+      reverseCurve: const Interval(0.0, 0.6, curve: AppCurves.exit),
     );
     return SlideTransition(
       position: Tween<Offset>(
@@ -1052,8 +1117,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       return PageRouteBuilder(
         settings: const RouteSettings(name: _navHistoryRoute),
         opaque: true,
-        transitionDuration: const Duration(milliseconds: 120),
-        reverseTransitionDuration: const Duration(milliseconds: 120),
+        transitionDuration: AppDurations.short2,
+        reverseTransitionDuration: AppDurations.short2,
         pageBuilder: (context, animation, secondaryAnimation) => page,
         transitionsBuilder: (context, animation, secondaryAnimation, child) =>
             FadeTransition(opacity: animation, child: child),
@@ -1062,13 +1127,13 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     return PageRouteBuilder(
       settings: const RouteSettings(name: _navHistoryRoute),
       opaque: true,
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 350),
+      transitionDuration: AppDurations.medium2,
+      reverseTransitionDuration: AppDurations.medium3,
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final enter = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
+          curve: AppCurves.standard,
         );
         // Forward curves are unchanged. Reverse used to keep the solid
         // backdrop until the route was removed: the page faded out onto
@@ -1079,12 +1144,12 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
         final backdrop = CurvedAnimation(
           parent: animation,
           curve: const Threshold(0.0),
-          reverseCurve: const Interval(0.5, 1.0, curve: Curves.easeOut),
+          reverseCurve: const Interval(0.5, 1.0, curve: AppCurves.easeOut),
         );
         final content = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: const Interval(0.4, 1.0, curve: Curves.easeOut),
+          curve: AppCurves.standard,
+          reverseCurve: const Interval(0.4, 1.0, curve: AppCurves.easeOut),
         );
         return Stack(
           children: [
@@ -1114,6 +1179,9 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
 /// Hides [child] - no paint, tickers paused - while the Fluid Player is
 /// fully open over it. Layout and state are kept, so collapsing shows it
 /// again on the next frame.
+/// Depth for [RecedingPage] when the player doesn't slide open.
+final ValueNotifier<double> _noDepth = ValueNotifier(0);
+
 class _HiddenUnderFluidPlayer extends StatelessWidget {
   const _HiddenUnderFluidPlayer({
     required this.progress,

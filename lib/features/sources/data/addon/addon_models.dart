@@ -39,7 +39,10 @@ AddonPolicy parseAddonManifest(Map<String, dynamic> json) {
     resources: resources,
     settings: settings,
     allowDownloads: asAddonFlag(json['allowDownloads'], fallback: true),
-    checkValidLossless: asAddonFlag(json['checkValidLossless'], fallback: false),
+    checkValidLossless: asAddonFlag(
+      json['checkValidLossless'],
+      fallback: false,
+    ),
     bitchordAuth: asAddonFlag(json['bitchordAuth'], fallback: false),
     hasManifest: true,
   );
@@ -187,8 +190,10 @@ AddonStreamAnswer parseAddonStreamAnswer(Map<String, dynamic> json) {
     encrypted = s.isNotEmpty && s != 'false' && s != 'none';
   }
 
-  final codecField =
-      (json['codec'] ?? json['fileCodec'])?.toString().trim().toLowerCase();
+  final codecField = (json['codec'] ?? json['fileCodec'])
+      ?.toString()
+      .trim()
+      .toLowerCase();
   final containerField = (json['container'] ?? json['containerFormat'])
       ?.toString()
       .trim()
@@ -228,8 +233,7 @@ AddonStreamAnswer parseAddonStreamAnswer(Map<String, dynamic> json) {
   int? sampleRateHz;
   final rawRate = json['sampleRate'];
   if (rawRate is num && rawRate > 0) {
-    sampleRateHz =
-        rawRate < 1000 ? (rawRate * 1000).round() : rawRate.round();
+    sampleRateHz = rawRate < 1000 ? (rawRate * 1000).round() : rawRate.round();
   } else {
     final m = _khzPattern.firstMatch(combinedLabels);
     if (m != null) {
@@ -278,9 +282,11 @@ AddonStreamAnswer parseAddonStreamAnswer(Map<String, dynamic> json) {
   }
 
   final validUrl =
-      rawUrl != null && rawUrl.isNotEmpty && UrlPolicy.isAllowedStreamUrl(rawUrl)
-          ? rawUrl
-          : null;
+      rawUrl != null &&
+          rawUrl.isNotEmpty &&
+          UrlPolicy.isAllowedStreamUrl(rawUrl)
+      ? rawUrl
+      : null;
 
   return AddonStreamAnswer(
     url: validUrl,

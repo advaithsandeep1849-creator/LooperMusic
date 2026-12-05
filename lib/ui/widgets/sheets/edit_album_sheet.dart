@@ -12,6 +12,8 @@ import 'package:looper_player/ui/widgets/sheets/edit_sheet_common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:metadata_god/metadata_god.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Edits an album's own metadata (name, artist, year, artwork). The name,
 /// artist and year cascade to every song currently tagged with this album
 /// (see [LibraryNotifier.editAlbumMetadata]) so the library's text metadata
@@ -174,7 +176,7 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
           accentColor: accentColor,
           onTap: _pickArtwork,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         Center(
           child: Wrap(
             alignment: WrapAlignment.center,
@@ -183,7 +185,7 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
                 onPressed: _isResettingArt ? null : _resetArtworkToDefault,
                 icon: _isResettingArt
                     ? SizedBox(
-                        width: 14,
+                        width: AppSpacing.s14,
                         height: 14,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
@@ -205,7 +207,7 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
         EditSheetField(
           controller: _nameCtrl,
           label: l10n.album,
@@ -213,14 +215,14 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
           accentColor: accentColor,
           required: true,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         EditSheetField(
           controller: _artistCtrl,
           label: l10n.artist,
           icon: LucideIcons.mic2,
           accentColor: accentColor,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.s12),
         EditSheetField(
           controller: _yearCtrl,
           label: l10n.year,

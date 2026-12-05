@@ -10,6 +10,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 // Hero layout, bottom-anchored: [title, 8, meta ~20, 24, actions 48, 16].
 const double collectionHeroHeight = 440;
 const double _heroActionsTop = collectionHeroHeight - 16 - 48;
@@ -126,7 +128,7 @@ class CollectionHero extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: EdgeInsets.only(left: isArtist ? 0 : 4),
+                  padding: EdgeInsets.only(left: isArtist ? 0 : AppSpacing.s4),
                   child: Text(
                     title,
                     maxLines: 2,
@@ -145,10 +147,12 @@ class CollectionHero extends ConsumerWidget {
                           ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s8),
                 if (meta.isNotEmpty)
                   Padding(
-                    padding: EdgeInsets.only(left: isArtist ? 0 : 4),
+                    padding: EdgeInsets.only(
+                      left: isArtist ? 0 : AppSpacing.s4,
+                    ),
                     child: Text(
                       meta,
                       maxLines: 1,
@@ -162,7 +166,7 @@ class CollectionHero extends ConsumerWidget {
                       ),
                     ),
                   ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.s24),
                 SizedBox(
                   height: 48,
                   child: isArtist ? _LightHeroButtons(child: actions) : actions,
@@ -274,16 +278,21 @@ class CollectionHeroBar extends StatelessWidget {
         final offset = controller.hasClients ? controller.offset : 0.0;
         final titleStart = _heroTitleBottom - barHeight - 20;
         final background = ramp(offset, titleStart - 80, 80);
-        final reveal = Curves.easeOutCubic.transform(
+        final reveal = AppCurves.standard.transform(
           ramp(offset, titleStart, 40),
         );
-        final follow = Curves.easeOutCubic.transform(
+        final follow = AppCurves.standard.transform(
           ramp(offset, _heroActionsTop + 48 - barHeight - 24, 32),
         );
         return HeaderBackdrop(
           progress: background,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(20, top + 8, 20, 8),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              top + AppSpacing.s8,
+              AppSpacing.s20,
+              AppSpacing.s8,
+            ),
             child: SizedBox(
               height: 48,
               child: Row(
@@ -293,12 +302,12 @@ class CollectionHeroBar extends StatelessWidget {
                     size: 40,
                     onTap: onBack,
                     fill: Color.lerp(
-                      const Color(0x33000000),
+                      AppColors.black20,
                       _buttonFill,
                       background,
                     )!,
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: AppSpacing.s16),
                   Expanded(
                     child: IgnorePointer(
                       child: Opacity(
@@ -308,7 +317,7 @@ class CollectionHeroBar extends StatelessWidget {
                           child: Row(
                             children: [
                               cover,
-                              const SizedBox(width: 16),
+                              const SizedBox(width: AppSpacing.s16),
                               Expanded(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
@@ -357,14 +366,19 @@ class CollectionHeroBar extends StatelessWidget {
                           child: Opacity(
                             opacity: follow,
                             child: Padding(
-                              padding: const EdgeInsets.only(left: 8),
+                              padding: const EdgeInsets.only(
+                                left: AppSpacing.s8,
+                              ),
                               child: trailing,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  if (action != null) ...[const SizedBox(width: 8), action!],
+                  if (action != null) ...[
+                    const SizedBox(width: AppSpacing.s8),
+                    action!,
+                  ],
                 ],
               ),
             ),
@@ -391,7 +405,7 @@ class HeaderBackdrop extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (progress <= 0) return child;
-    final blur = ref.watch(settingsProvider.select((s) => s.sheetShouldBlur));
+    final blur = ref.watch(settingsProvider.select((s) => s.pageHeaderBlur));
     final blurSigma = ref.watch(
       settingsProvider.select((s) => s.headerBlurSigma),
     );
@@ -443,12 +457,12 @@ class HeaderBackdrop extends ConsumerWidget {
   }
 }
 
-const _buttonFill = Color(0x17FFFFFF);
+const _buttonFill = AppColors.white9;
 
 // Artist hero buttons in the design: light grey with near-black content.
-const _lightFill = Color(0xFFE9E9E9);
+const _lightFill = AppColors.greyE9;
 const _lightFillOn = Color(0xFFBDBDBD);
-const _lightContent = Color(0xFF1D1D1D);
+const _lightContent = AppColors.grey1D;
 
 /// Turns the [HeroRoundButton]s and [HeroPillButton]s below it light.
 class _LightHeroButtons extends InheritedWidget {
@@ -527,10 +541,10 @@ class HeroPillButton extends StatelessWidget {
         // icon and label swap in.
         child: AnimatedSize(
           duration: _swap,
-          curve: Curves.easeOutCubic,
+          curve: AppCurves.standard,
           child: Container(
             height: height,
-            padding: EdgeInsets.symmetric(horizontal: height / 2),
+            padding: EdgeInsets.symmetric(horizontal: height / AppSpacing.s2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -547,7 +561,7 @@ class HeroPillButton extends StatelessWidget {
                     size: height * 0.5,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Flexible(
                   child: AnimatedSwitcher(
                     duration: _swap,

@@ -8,6 +8,8 @@ import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/theme/app_assets.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// A shareable "lyrics card" image — album art + title/artist header
 /// followed by the selected lyric lines in the song's accent color, in the
 /// same compact chat-bubble style Spotify/Apple Music use for lyric shares.
@@ -39,10 +41,15 @@ class LyricsShareCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       width: width,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s20,
+        AppSpacing.s20,
+        AppSpacing.s22,
+      ),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,7 +59,7 @@ class LyricsShareCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 child: OptimizedImage(
                   imagePath: song.artPath,
                   width: 44,
@@ -60,7 +67,7 @@ class LyricsShareCard extends ConsumerWidget {
                   fit: BoxFit.cover,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +83,7 @@ class LyricsShareCard extends ConsumerWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       artistAlbumLabel(
                         song,
@@ -94,7 +101,7 @@ class LyricsShareCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               // App watermark — the only branding mark on the card, top-right
               // of the header, same spot as the "now playing" glyph on the
               // reference card this design is matched against.
@@ -106,10 +113,10 @@ class LyricsShareCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.s22),
           for (final line in lines)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s10),
               child: Text(
                 line.text.trim().isEmpty ? '♫' : line.fullText,
                 style: AppFonts.familyStyle(

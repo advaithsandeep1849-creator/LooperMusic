@@ -9,6 +9,8 @@ import 'package:looper_player/features/library/presentation/providers/library/li
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class FolderPickerHelper {
   /// Reports what scanning a newly-added folder actually found - shared by
   /// the native picker and the manual-path dialog, since both call
@@ -44,9 +46,9 @@ class FolderPickerHelper {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF1F1F1F),
+          backgroundColor: AppColors.grey1F,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xxl),
           ),
           title: Text(
             l10n.enterFolderPathManually,
@@ -63,7 +65,7 @@ class FolderPickerHelper {
                 l10n.folderPickerManualHint,
                 style: const TextStyle(color: Colors.white70, fontSize: 13),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               TextField(
                 controller: controller,
                 style: const TextStyle(color: Colors.white),
@@ -73,7 +75,7 @@ class FolderPickerHelper {
                   filled: true,
                   fillColor: Colors.white.withValues(alpha: 0.05),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -93,7 +95,7 @@ class FolderPickerHelper {
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.ml),
                 ),
               ),
               onPressed: () async {

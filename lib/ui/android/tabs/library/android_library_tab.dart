@@ -25,6 +25,7 @@ import 'package:looper_player/features/playlists/presentation/screens/playlist_v
     show openPlaylist;
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'library_pins.dart';
 
 // Panel = the dark rounded group; tile = the lighter card inside it.
@@ -84,16 +85,21 @@ class AndroidLibraryTab extends ConsumerWidget {
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: LooperScrollPhysics(),
                   ),
-                  padding: const EdgeInsets.fromLTRB(17, 8, 17, 200),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s17,
+                    AppSpacing.s8,
+                    AppSpacing.s17,
+                    200,
+                  ),
                   children: [
                     const _PinnedPanel(),
                     _Panel(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.s10),
                       child: _RecentlyPlayed(
                         onOpen: () => _go(ref, NavItem.recentlyPlayed),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: AppSpacing.s22),
                     _Panel(
                       child: Column(
                         children: [
@@ -110,7 +116,7 @@ class AndroidLibraryTab extends ConsumerWidget {
                                 onTap: () => _go(ref, NavItem.favorites),
                                 bottom: _ArtStrip(paths: favoriteArt),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               _CategoryTile(
                                 title: l10n.playlists,
                                 icon: Icons.queue_music_rounded,
@@ -124,7 +130,7 @@ class AndroidLibraryTab extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.s8),
                           Row(
                             children: [
                               _CategoryTile(
@@ -143,7 +149,7 @@ class AndroidLibraryTab extends ConsumerWidget {
                                   alignEnd: true,
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpacing.s8),
                               _CategoryTile(
                                 title: l10n.albums,
                                 icon: Icons.album_rounded,
@@ -157,7 +163,7 @@ class AndroidLibraryTab extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: AppSpacing.s22),
                     _Panel(
                       child: Row(
                         children: [
@@ -168,7 +174,7 @@ class AndroidLibraryTab extends ConsumerWidget {
                             onTap: () => _go(ref, NavItem.folders),
                             count: folderCount,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           _CategoryTile(
                             title: l10n.genres,
                             icon: Icons.apps_rounded,
@@ -179,7 +185,7 @@ class AndroidLibraryTab extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: AppSpacing.s22),
                     _Panel(
                       padding: EdgeInsets.zero,
                       child: Column(
@@ -224,7 +230,10 @@ class _Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
 
-  const _Panel({required this.child, this.padding = const EdgeInsets.all(8)});
+  const _Panel({
+    required this.child,
+    this.padding = const EdgeInsets.all(AppSpacing.s8),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +241,7 @@ class _Panel extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: _panelColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       clipBehavior: Clip.antiAlias,
       child: child,
@@ -268,7 +277,12 @@ class _RecentlyPlayed extends ConsumerWidget {
                 child: SvgPicture.asset('assets/icons/library/recent.svg'),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(17, 16, 17, 16),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s17,
+                  AppSpacing.s16,
+                  AppSpacing.s17,
+                  AppSpacing.s16,
+                ),
                 child: Row(
                   children: [
                     Text(
@@ -279,7 +293,7 @@ class _RecentlyPlayed extends ConsumerWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.s4),
                     Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
@@ -298,7 +312,7 @@ class _RecentlyPlayed extends ConsumerWidget {
           endIndent: 12,
           color: Colors.white.withValues(alpha: 0.1),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         if (songs.isEmpty)
           SizedBox(
             height: 50,
@@ -318,9 +332,9 @@ class _RecentlyPlayed extends ConsumerWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const LooperScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
               itemCount: songs.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 7),
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s7),
               itemBuilder: (context, i) => _RecentCard(
                 song: songs[i],
                 onTap: () {
@@ -347,23 +361,23 @@ class _RecentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: _tileColor,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
           width: 164,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s11),
             child: Row(
               children: [
                 SongArtwork(
                   song: song,
                   size: 34,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                   indicatorSize: 18,
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: AppSpacing.s9),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -432,7 +446,7 @@ class _CategoryTile extends StatelessWidget {
     return Expanded(
       child: Material(
         color: _tileColor,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -534,7 +548,9 @@ class _ArtStrip extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       shape: circle ? BoxShape.circle : BoxShape.rectangle,
-                      borderRadius: circle ? null : BorderRadius.circular(4),
+                      borderRadius: circle
+                          ? null
+                          : BorderRadius.circular(AppRadius.xs),
                       boxShadow: const [
                         BoxShadow(color: Colors.black38, blurRadius: 6),
                       ],
@@ -576,11 +592,14 @@ class _LinkRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s18,
+          vertical: AppSpacing.s16,
+        ),
         child: Row(
           children: [
             Icon(icon, color: Colors.white.withValues(alpha: 0.9), size: 20),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s14),
             Expanded(
               child: Text(
                 title,

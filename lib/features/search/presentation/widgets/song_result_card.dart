@@ -24,7 +24,7 @@ class _SongResultCard extends ConsumerWidget {
         Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: OptimizedImage(
                 imagePath: song.artPath,
                 width: 80,
@@ -32,7 +32,7 @@ class _SongResultCard extends ConsumerWidget {
                 fit: BoxFit.cover,
               ),
             ),
-            const SizedBox(width: 20),
+            const SizedBox(width: AppSpacing.s20),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,13 +46,13 @@ class _SongResultCard extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     song.artist ?? l10n.unknownArtist,
                     style: AppFonts.jostStyle(fontSize: 13, color: Colors.grey),
                   ),
                   if (lyricSnippet == null) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.s2),
                     Text(
                       song.album ?? l10n.unknownAlbum,
                       style: AppFonts.jostStyle(
@@ -65,7 +65,7 @@ class _SongResultCard extends ConsumerWidget {
               ),
             ),
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpacing.s8),
               decoration: BoxDecoration(
                 color: colorScheme.primary,
                 shape: BoxShape.circle,
@@ -75,13 +75,16 @@ class _SongResultCard extends ConsumerWidget {
           ],
         ),
         if (lyricSnippet != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s14,
+              vertical: AppSpacing.s10,
+            ),
             decoration: BoxDecoration(
               color: colorScheme.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(
                 color: colorScheme.primary.withValues(alpha: 0.15),
                 width: 1,
@@ -97,7 +100,7 @@ class _SongResultCard extends ConsumerWidget {
                       size: 11,
                       color: colorScheme.primary,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.s6),
                     Text(
                       l10n.matchingLyrics,
                       style: AppFonts.jostStyle(
@@ -109,7 +112,7 @@ class _SongResultCard extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
                 highlightedText(
                   text: lyricSnippet,
                   query: searchQuery ?? '',
@@ -146,16 +149,16 @@ class _SongResultCard extends ConsumerWidget {
           ref.read(playbackProvider.notifier).play(song);
         }
       },
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: isCurrent
           ? AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
+              duration: AppDurations.medium2,
+              curve: AppCurves.standard,
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               decoration: BoxDecoration(
                 color: colorScheme.primary.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: colorScheme.primary.withValues(alpha: 0.2),
                 ),
@@ -164,10 +167,10 @@ class _SongResultCard extends ConsumerWidget {
             )
           : Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.s16),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.02),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: Colors.white10.withValues(alpha: 0.05),
                 ),

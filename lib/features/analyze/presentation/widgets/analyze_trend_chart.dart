@@ -5,6 +5,8 @@ import 'package:looper_player/features/analyze/domain/analyze_models.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_common.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Last-30-days listening trend — a hand-painted animated bar chart built
 /// from the play-event log, headed by the window's total and daily average.
 /// Bars grow in from the baseline on first build; the busiest day and today
@@ -38,7 +40,12 @@ class AnalyzeTrendChart extends StatelessWidget {
           subtitle: context.l10n.last30Days,
         ),
         AnalyzeCard(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s18,
+            AppSpacing.s16,
+            AppSpacing.s18,
+            AppSpacing.s12,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -63,14 +70,14 @@ class AnalyzeTrendChart extends StatelessWidget {
                   fontSize: 12,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.s16),
               SizedBox(
                 height: 110,
                 width: double.infinity,
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
+                  duration: AppDurations.extraLong3,
+                  curve: AppCurves.standard,
                   builder: (context, progress, _) => CustomPaint(
                     painter: _TrendPainter(
                       counts: dailyCounts,
@@ -81,7 +88,7 @@ class AnalyzeTrendChart extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               if (dailyCounts.isNotEmpty)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -158,8 +165,8 @@ class _TrendPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndCorners(
             Rect.fromLTRB(left, size.height - 3, right, size.height),
-            topLeft: const Radius.circular(2),
-            topRight: const Radius.circular(2),
+            topLeft: const Radius.circular(AppRadius.xxs),
+            topRight: const Radius.circular(AppRadius.xxs),
           ),
           paint,
         );
@@ -172,8 +179,8 @@ class _TrendPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndCorners(
           Rect.fromLTRB(left, size.height - barHeight, right, size.height),
-          topLeft: const Radius.circular(3),
-          topRight: const Radius.circular(3),
+          topLeft: const Radius.circular(AppRadius.xxs),
+          topRight: const Radius.circular(AppRadius.xxs),
         ),
         paint,
       );

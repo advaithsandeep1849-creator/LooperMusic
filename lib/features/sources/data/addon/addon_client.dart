@@ -113,8 +113,10 @@ class AddonClient {
 
     if (atmosSetting != null && atmosSetting.options.isNotEmpty) {
       final off = atmosSetting.options.firstWhere(
-        (o) => RegExp(r'^(off|stereo|0|no|never)$', caseSensitive: false)
-            .hasMatch(o.value),
+        (o) => RegExp(
+          r'^(off|stereo|0|no|never)$',
+          caseSensitive: false,
+        ).hasMatch(o.value),
         orElse: () => const AddonOption(value: '0', label: 'Off'),
       );
       params['atmos'] = off.value;
@@ -138,27 +140,28 @@ class AddonClient {
 
       final q = switch (request) {
         LosslessRequest() => () {
-            if (pickedQuality != null &&
-                (options.isEmpty ||
-                    options.any((o) => o.value == pickedQuality))) {
-              return pickedQuality;
-            }
-            if (options.isNotEmpty) return options.first.value;
-            return 'LOSSLESS';
-          }(),
+          if (pickedQuality != null &&
+              (options.isEmpty ||
+                  options.any((o) => o.value == pickedQuality))) {
+            return pickedQuality;
+          }
+          if (options.isNotEmpty) return options.first.value;
+          return 'LOSSLESS';
+        }(),
         BestRequest() => pickOption(
-            'HIGH',
-            RegExp(r'high|320|normal|standard', caseSensitive: false),
-          ),
-        CappedRequest(:final maxKbps) => maxKbps <= 128
-            ? pickOption(
-                'LOW',
-                RegExp(r'low|96|128|min|data', caseSensitive: false),
-              )
-            : pickOption(
-                'HIGH',
-                RegExp(r'high|320|normal|standard', caseSensitive: false),
-              ),
+          'HIGH',
+          RegExp(r'high|320|normal|standard', caseSensitive: false),
+        ),
+        CappedRequest(:final maxKbps) =>
+          maxKbps <= 128
+              ? pickOption(
+                  'LOW',
+                  RegExp(r'low|96|128|min|data', caseSensitive: false),
+                )
+              : pickOption(
+                  'HIGH',
+                  RegExp(r'high|320|normal|standard', caseSensitive: false),
+                ),
       };
       params['quality'] = q;
     }
@@ -384,7 +387,9 @@ class AddonClient {
     if (json == null) return null;
     final answer = parseAddonStreamAnswer(json);
     if (answer.url == null && answer.error != null) {
-      LoggerHelper.write('$sourceLabel (${UrlPolicy.redact(baseUrl)}): ${answer.error}');
+      LoggerHelper.write(
+        '$sourceLabel (${UrlPolicy.redact(baseUrl)}): ${answer.error}',
+      );
     }
     _streamCache[cacheKey] = _Cached(answer, now);
     if (_streamCache.length > 128) {

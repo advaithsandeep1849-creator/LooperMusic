@@ -57,7 +57,8 @@ extension _MiniPlayerContent on PremiumMusicBarState {
                   tag: 'album_art',
                   child: OptimizedImage(
                     imagePath:
-                        song.artPath != null && !song.artPath!.startsWith('http')
+                        song.artPath != null &&
+                            !song.artPath!.startsWith('http')
                         ? song.artPath
                         : null,
                     imageUrl:
@@ -203,15 +204,25 @@ extension _MiniPlayerContent on PremiumMusicBarState {
           child: child,
         );
         if (!useBlur) return box;
-        return ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(
-              sigmaX: cardBlurAmount,
-              sigmaY: cardBlurAmount,
-            ),
-            child: box,
-          ),
+        // Skip BackdropFilter while the Fluid Player is moving (0.01 < p < 1):
+        // miniContent sits inside Opacity during fade-out, and BackdropFilter
+        // under Opacity forces an extra offscreen saveLayer per section.
+        return ValueListenableBuilder<bool>(
+          valueListenable: _isFluidMoving,
+          builder: (context, moving, child) {
+            if (moving) return child!;
+            return ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: cardBlurAmount,
+                  sigmaY: cardBlurAmount,
+                ),
+                child: child,
+              ),
+            );
+          },
+          child: box,
         );
       }
 
@@ -221,27 +232,27 @@ extension _MiniPlayerContent on PremiumMusicBarState {
             child: sectionBox(
               color: pieceFill,
               radius: const BorderRadius.only(
-                topLeft: Radius.circular(33),
-                bottomLeft: Radius.circular(33),
-                topRight: Radius.circular(12),
-                bottomRight: Radius.circular(12),
+                topLeft: Radius.circular(AppRadius.x5l),
+                bottomLeft: Radius.circular(AppRadius.x5l),
+                topRight: Radius.circular(AppRadius.lg),
+                bottomRight: Radius.circular(AppRadius.lg),
               ),
               child: Row(
                 children: [
                   SizedBox(width: FluidPlayerGeometry.miniArtLeft),
                   artBox(),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(child: titleAndArtist()),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           sectionBox(
             width: 60,
             color: playFill,
-            radius: BorderRadius.circular(12),
+            radius: BorderRadius.circular(AppRadius.lg),
             child: controlTap(
               expand: false,
               label: isPlaying ? context.l10n.pause : context.l10n.play,
@@ -249,15 +260,15 @@ extension _MiniPlayerContent on PremiumMusicBarState {
               child: playIconWidget(overrideSize: 18.s),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.s6),
           sectionBox(
             width: 56,
             color: pieceFill,
             radius: const BorderRadius.only(
-              topLeft: Radius.circular(12),
-              bottomLeft: Radius.circular(12),
-              topRight: Radius.circular(33),
-              bottomRight: Radius.circular(33),
+              topLeft: Radius.circular(AppRadius.lg),
+              bottomLeft: Radius.circular(AppRadius.lg),
+              topRight: Radius.circular(AppRadius.x5l),
+              bottomRight: Radius.circular(AppRadius.x5l),
             ),
             child: controlTap(
               expand: false,
@@ -273,7 +284,7 @@ extension _MiniPlayerContent on PremiumMusicBarState {
     // 04 · Bare: no surface, 56dp row + 2dp progress line below.
     if (isBare) {
       final bareBody = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s5),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -281,9 +292,9 @@ extension _MiniPlayerContent on PremiumMusicBarState {
               height: compact ? 48 : 56,
               child: Row(
                 children: [
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                   artBox(),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(child: titleAndArtist()),
                   controlTap(
                     width: 44,
@@ -295,14 +306,13 @@ extension _MiniPlayerContent on PremiumMusicBarState {
                   controlTap(
                     width: 44,
                     label: context.l10n.skipNext,
-                    onTap: () =>
-                        ref.read(playbackProvider.notifier).skipNext(),
+                    onTap: () => ref.read(playbackProvider.notifier).skipNext(),
                     child: nextIconWidget(overrideSize: 20.s),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpacing.s4),
             RepaintBoundary(
               child: Consumer(
                 builder: (context, ref, _) {
@@ -332,15 +342,23 @@ extension _MiniPlayerContent on PremiumMusicBarState {
         ),
       );
       if (!useBlur) return bareBody;
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: cardBlurAmount,
-            sigmaY: cardBlurAmount,
-          ),
-          child: bareBody,
-        ),
+      // Skip BackdropFilter while the Fluid Player is moving (see sections).
+      return ValueListenableBuilder<bool>(
+        valueListenable: _isFluidMoving,
+        builder: (context, moving, child) {
+          if (moving) return child!;
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: cardBlurAmount,
+                sigmaY: cardBlurAmount,
+              ),
+              child: child,
+            ),
+          );
+        },
+        child: bareBody,
       );
     }
 
@@ -357,24 +375,27 @@ extension _MiniPlayerContent on PremiumMusicBarState {
               : HSLColor.fromColor(raw)
                     .withLightness(0.11)
                     .withSaturation(
-                      (HSLColor.fromColor(raw).saturation * 0.7).clamp(0.0, 1.0),
+                      (HSLColor.fromColor(raw).saturation * 0.7).clamp(
+                        0.0,
+                        1.0,
+                      ),
                     )
                     .toColor();
 
           return ClipRRect(
-            borderRadius: BorderRadius.circular(33),
+            borderRadius: BorderRadius.circular(AppRadius.x5l),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
+              duration: AppDurations.medium2,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [c1, c2, const Color(0xFF181818)],
+                  colors: [c1, c2, AppColors.grey18],
                   stops: const [0.0, 0.70, 1.0],
                 ),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.07),
                   width: 1,
                 ),
-                borderRadius: BorderRadius.circular(33),
+                borderRadius: BorderRadius.circular(AppRadius.x5l),
               ),
               child: Stack(
                 fit: StackFit.expand,
@@ -409,9 +430,9 @@ extension _MiniPlayerContent on PremiumMusicBarState {
                     children: [
                       SizedBox(width: FluidPlayerGeometry.miniArtLeft),
                       artBox(),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpacing.s12),
                       Expanded(child: titleAndArtist()),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                       SizedBox(
                         width: compact ? 96 : 104,
                         child: Row(
@@ -435,7 +456,7 @@ extension _MiniPlayerContent on PremiumMusicBarState {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.s8),
                     ],
                   ),
                 ],
@@ -465,12 +486,12 @@ extension _MiniPlayerContent on PremiumMusicBarState {
         children: [
           SizedBox(width: FluidPlayerGeometry.miniArtLeft),
           artBox(),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(child: titleAndArtist()),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Container(
             width: 1,
-            margin: const EdgeInsets.symmetric(vertical: 14),
+            margin: const EdgeInsets.symmetric(vertical: AppSpacing.s14),
             color: Colors.white.withValues(alpha: 0.15),
           ),
           SizedBox(
@@ -490,7 +511,7 @@ extension _MiniPlayerContent on PremiumMusicBarState {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
         ],
       ),
     );

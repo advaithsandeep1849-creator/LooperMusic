@@ -4,6 +4,8 @@ import 'package:looper_player/features/analyze/domain/analyze_models.dart';
 import 'package:looper_player/features/analyze/presentation/widgets/analyze_common.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Monday-first narrow weekday labels in the app's language.
 List<String> _weekdayLabels(BuildContext context) {
   final narrow = MaterialLocalizations.of(
@@ -45,8 +47,8 @@ class AnalyzeActivityHeatmap extends StatelessWidget {
       final intensity = match.plays / safeMax;
       return TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: intensity),
-        duration: const Duration(milliseconds: 700),
-        curve: Curves.easeOutCubic,
+        duration: AppDurations.extraLong1,
+        curve: AppCurves.standard,
         builder: (context, animatedIntensity, _) => AspectRatio(
           aspectRatio: 1,
           child: Container(
@@ -55,7 +57,7 @@ class AnalyzeActivityHeatmap extends StatelessWidget {
               color: match.plays == 0
                   ? Colors.white.withValues(alpha: 0.04)
                   : accent.withValues(alpha: 0.12 + 0.75 * animatedIntensity),
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               border: isPeak
                   ? Border.all(
                       color: Colors.white.withValues(alpha: 0.85),
@@ -76,7 +78,7 @@ class AnalyzeActivityHeatmap extends StatelessWidget {
           subtitle: context.l10n.whenYouListenMost,
         ),
         AnalyzeCard(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           // The label column's Expanded rows line up with the grid's rows,
           // so the Row needs the grid's height.
           child: IntrinsicHeight(
@@ -87,7 +89,7 @@ class AnalyzeActivityHeatmap extends StatelessWidget {
                   width: 34,
                   child: Column(
                     children: [
-                      const SizedBox(height: 22),
+                      const SizedBox(height: AppSpacing.s22),
                       for (final part in DayPart.values)
                         Expanded(
                           child: Align(

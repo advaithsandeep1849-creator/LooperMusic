@@ -34,6 +34,8 @@ import 'package:looper_player/ui/widgets/common/song_playback_overlay.dart';
 import 'package:looper_player/ui/widgets/sheets/song_options_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Play [songs] as the queue, starting at [index].
 void playOnlineSongs(WidgetRef ref, List<OnlineSong> songs, int index) {
   AppHaptics.light();
@@ -259,10 +261,15 @@ class _Card extends StatelessWidget {
     return SizedBox(
       width: 148,
       child: InkWell(
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s4,
+            AppSpacing.s4,
+            AppSpacing.s16,
+            AppSpacing.s4,
+          ),
           child: Column(
             crossAxisAlignment: round
                 ? CrossAxisAlignment.center
@@ -281,12 +288,12 @@ class _Card extends StatelessWidget {
                             'Radio station',
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 3,
+                            horizontal: AppSpacing.s5,
+                            vertical: AppSpacing.s3,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.72),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             border: Border.all(
                               color: Colors.white.withValues(alpha: 0.22),
                               width: 0.8,
@@ -302,9 +309,9 @@ class _Card extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Padding(
-                padding: const EdgeInsets.only(left: 3),
+                padding: const EdgeInsets.only(left: AppSpacing.s3),
                 child: Text(
                   title,
                   maxLines: 1,
@@ -314,7 +321,7 @@ class _Card extends StatelessWidget {
               ),
               if (subtitle != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: 3),
+                  padding: const EdgeInsets.only(left: AppSpacing.s3),
                   child: Text(
                     subtitle!,
                     maxLines: 1,
@@ -424,9 +431,9 @@ class _ViewAllCircleItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
       child: InkWell(
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(AppRadius.x4l),
         onTap: onTap,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -447,7 +454,7 @@ class _ViewAllCircleItem extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             SizedBox(
               width: 90,
               child: Text(
@@ -553,7 +560,7 @@ class _HeroSpotlightShelf extends ConsumerWidget {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: CardSnapPhysics(extent: cardWidth + 14),
-            padding: const EdgeInsets.symmetric(horizontal: 19),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s19),
             itemCount: math.min(10, total),
             itemBuilder: (context, i) {
               final isSong = i < shelf.songs.length;
@@ -569,9 +576,9 @@ class _HeroSpotlightShelf extends ConsumerWidget {
               final isRadio = col?.isRadio ?? (song != null);
 
               return Padding(
-                padding: const EdgeInsets.only(right: 14),
+                padding: const EdgeInsets.only(right: AppSpacing.s14),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                   onTap: () {
                     if (song != null) {
                       playOnlineSongs(ref, shelf.songs, i);
@@ -583,7 +590,7 @@ class _HeroSpotlightShelf extends ConsumerWidget {
                     width: cardWidth,
                     height: shelfHeight - 10,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.35),
@@ -593,7 +600,7 @@ class _HeroSpotlightShelf extends ConsumerWidget {
                       ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -637,11 +644,13 @@ class _HeroSpotlightShelf extends ConsumerWidget {
                           ),
                           // 2. Square art inset on left at full quality, radius 12 (§7.1)
                           Padding(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(AppSpacing.s12),
                             child: Row(
                               children: [
                                 ClipRRect(
-                                  borderRadius: BorderRadius.circular(5),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.xs,
+                                  ),
                                   child: Stack(
                                     children: [
                                       OnlineArt(
@@ -658,15 +667,17 @@ class _HeroSpotlightShelf extends ConsumerWidget {
                                             child: Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                    vertical: 2,
+                                                    horizontal: AppSpacing.s4,
+                                                    vertical: AppSpacing.s2,
                                                   ),
                                               decoration: BoxDecoration(
                                                 color: Colors.black.withValues(
                                                   alpha: 0.75,
                                                 ),
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    BorderRadius.circular(
+                                                      AppRadius.sm,
+                                                    ),
                                               ),
                                               child: const Icon(
                                                 LucideIcons.radio,
@@ -679,7 +690,7 @@ class _HeroSpotlightShelf extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: AppSpacing.s12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -697,7 +708,7 @@ class _HeroSpotlightShelf extends ConsumerWidget {
                                         ),
                                       ),
                                       if (subtitle.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
+                                        const SizedBox(height: AppSpacing.s4),
                                         Text(
                                           subtitle,
                                           maxLines: 1,
@@ -713,7 +724,7 @@ class _HeroSpotlightShelf extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpacing.s8),
                                 OnlinePlayButton(
                                   light: true,
                                   onTap: () {
@@ -778,7 +789,7 @@ class _MultiRowTrackShelf extends ConsumerWidget {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: CardSnapPhysics(extent: columnWidth),
-            padding: const EdgeInsets.symmetric(horizontal: 19),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s19),
             itemCount: math.min(6, columnCount),
             itemBuilder: (context, colIndex) {
               final startIndex = colIndex * songsPerColumn;
@@ -788,7 +799,7 @@ class _MultiRowTrackShelf extends ConsumerWidget {
               return SizedBox(
                 width: columnWidth,
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsets.only(right: AppSpacing.s12),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -889,12 +900,15 @@ class _MultiRowTrackItem extends ConsumerWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s6,
+            vertical: AppSpacing.s4,
+          ),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(AppRadius.xs),
             color: isCurrent
                 ? accent.withValues(alpha: 0.12)
                 : Colors.transparent,
@@ -902,7 +916,7 @@ class _MultiRowTrackItem extends ConsumerWidget {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
                 child: Stack(
                   children: [
                     OnlineArt(
@@ -920,7 +934,7 @@ class _MultiRowTrackItem extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -936,7 +950,7 @@ class _MultiRowTrackItem extends ConsumerWidget {
                       ),
                     ),
                     if (subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         subtitle,
                         maxLines: 1,
@@ -1009,14 +1023,14 @@ class _GenreGridShelf extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             // 170px item + its 12px gap.
             physics: const CardSnapPhysics(extent: 182),
-            padding: const EdgeInsets.symmetric(horizontal: 19),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s19),
             itemCount: math.min(10, colCount),
             itemBuilder: (context, colIndex) {
               final startIndex = colIndex * itemsPerCol;
               final endIndex = math.min(startIndex + itemsPerCol, total);
 
               return Padding(
-                padding: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.only(right: AppSpacing.s12),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
@@ -1058,7 +1072,7 @@ class _GenreGridItem extends ConsumerWidget {
     final solidColor = _genreColor(title);
 
     return InkWell(
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(AppRadius.xs),
       onTap: () {
         if (collection != null) {
           openOnlineCollection(context, collection!);
@@ -1070,7 +1084,7 @@ class _GenreGridItem extends ConsumerWidget {
         width: 170,
         height: 64,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           color: solidColor,
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.1),
@@ -1078,7 +1092,7 @@ class _GenreGridItem extends ConsumerWidget {
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           child: Stack(
             children: [
               if (thumb != null && thumb.isNotEmpty)
@@ -1101,8 +1115,8 @@ class _GenreGridItem extends ConsumerWidget {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: AppSpacing.s12,
+                    vertical: AppSpacing.s8,
                   ),
                   child: Align(
                     alignment: Alignment.centerLeft,
@@ -1157,7 +1171,7 @@ class _ArtistCircleShelf extends StatelessWidget {
               controller: controller,
               scrollDirection: Axis.horizontal,
               physics: const CardSnapPhysics(extent: 98),
-              padding: const EdgeInsets.symmetric(horizontal: 15),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s15),
               itemCount: displayCount + (hasViewAll ? 1 : 0),
               itemBuilder: (context, i) {
                 if (i >= displayCount) {
@@ -1167,9 +1181,11 @@ class _ArtistCircleShelf extends StatelessWidget {
                 }
                 final artist = shelf.collections[i];
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s4,
+                  ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(AppRadius.x4l),
                     onTap: () => openOnlineCollection(context, artist),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -1180,7 +1196,7 @@ class _ArtistCircleShelf extends StatelessWidget {
                           round: true,
                           icon: LucideIcons.user,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpacing.s10),
                         SizedBox(
                           width: 90,
                           child: Text(
@@ -1241,7 +1257,7 @@ class _StandardCardShelf extends StatelessWidget {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             physics: const CardSnapPhysics(extent: 148),
-            padding: const EdgeInsets.symmetric(horizontal: 19),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s19),
             itemCount: displayCount + (hasViewAll ? 1 : 0),
             itemBuilder: (context, i) {
               if (i >= displayCount) {
@@ -1262,7 +1278,7 @@ class _StandardCardShelf extends StatelessWidget {
                           : BoxShape.rectangle,
                       borderRadius: isArtistShelf
                           ? null
-                          : BorderRadius.circular(5),
+                          : BorderRadius.circular(AppRadius.xs),
                       border: Border.all(color: Colors.white12),
                     ),
                     child: const Center(
@@ -1327,7 +1343,12 @@ class OnlineShelfAllScreen extends ConsumerWidget {
           if (shelf.songs.isNotEmpty) ...[
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s8,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1366,7 +1387,12 @@ class OnlineShelfAllScreen extends ConsumerWidget {
           if (shelf.collections.isNotEmpty) ...[
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s20,
+                  AppSpacing.s16,
+                  AppSpacing.s8,
+                ),
                 child: Text(
                   l10n.albums,
                   style: AppFonts.jostStyle(
@@ -1378,7 +1404,7 @@ class OnlineShelfAllScreen extends ConsumerWidget {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
@@ -1418,7 +1444,7 @@ class OnlineRefreshButton extends ConsumerWidget {
             },
       icon: loading
           ? const SizedBox(
-              width: 18,
+              width: AppSpacing.s18,
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
@@ -1442,31 +1468,34 @@ class _MoodChipsRow extends ConsumerWidget {
       height: 46,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s4,
+        ),
         itemCount: moods.length,
         itemBuilder: (context, i) {
           final mood = moods[i];
           final isSelected = activeMood == mood;
           final isRefreshing = isSelected && loading;
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xxl),
               onTap: () {
                 AppHaptics.selection();
                 ref.read(onlineHomeProvider.notifier).selectMood(mood);
               },
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: AppDurations.short4,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
+                  horizontal: AppSpacing.s14,
+                  vertical: AppSpacing.s6,
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? accent.withValues(alpha: 0.25)
                       : Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadius.xxl),
                   border: Border.all(
                     color: isSelected ? accent : Colors.white12,
                     width: 1,
@@ -1478,14 +1507,14 @@ class _MoodChipsRow extends ConsumerWidget {
                   children: [
                     if (isRefreshing) ...[
                       const SizedBox(
-                        width: 12,
+                        width: AppSpacing.s12,
                         height: 12,
                         child: CircularProgressIndicator(
                           strokeWidth: 1.8,
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.s6),
                     ],
                     Text(
                       mood.title,
@@ -1538,11 +1567,14 @@ class OnlineMoodChipsSliver extends ConsumerWidget {
 
     return SliverToBoxAdapter(
       child: Padding(
-        padding: const EdgeInsets.only(top: 2, bottom: 6),
+        padding: const EdgeInsets.only(
+          top: AppSpacing.s2,
+          bottom: AppSpacing.s6,
+        ),
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
+          duration: AppDurations.medium2,
+          switchInCurve: AppCurves.standard,
+          switchOutCurve: AppCurves.exit,
           child: firstLoad
               ? const AppSkeleton(
                   key: ValueKey('online_moods_skeleton'),
@@ -1575,18 +1607,77 @@ class OnlineFeedSliver extends ConsumerWidget {
     }
     final l10n = AppLocalizations.of(context)!;
     final home = ref.watch(onlineHomeProvider);
+    final status = ref.watch(onlineStatusProvider);
     final taste = ref.watch(tasteProvider);
     final firstLoad = home.loading && home.shelves.isEmpty;
     final topShelves = home.shelves.take(_topShelfCount).toList();
 
     return SliverMainAxisGroup(
       slivers: [
+        if (status == OnlineStatus.offline)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s4,
+                AppSpacing.s16,
+                AppSpacing.s8,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s14,
+                  vertical: AppSpacing.s10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.wifiOff,
+                      size: 16,
+                      color: Colors.white60,
+                    ),
+                    const SizedBox(width: AppSpacing.s10),
+                    Expanded(
+                      child: Text(
+                        l10n.onlineStatusOffline,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        AppHaptics.light();
+                        ref.read(onlineHomeProvider.notifier).refresh();
+                      },
+                      child: const Icon(
+                        LucideIcons.refreshCw,
+                        size: 15,
+                        color: Colors.white60,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (home.loading && home.shelves.isNotEmpty)
           const SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s4,
+              ),
               child: ClipRRect(
-                borderRadius: BorderRadius.all(Radius.circular(2)),
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.xxs)),
                 child: LinearProgressIndicator(
                   minHeight: 2.5,
                   backgroundColor: Colors.transparent,
@@ -1605,9 +1696,9 @@ class OnlineFeedSliver extends ConsumerWidget {
           ),
         SliverToBoxAdapter(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            duration: AppDurations.medium2,
+            switchInCurve: AppCurves.standard,
+            switchOutCurve: AppCurves.exit,
             child: firstLoad
                 ? const AppSkeleton(
                     key: ValueKey('online_feed_skeleton'),
@@ -1654,9 +1745,9 @@ class OnlineArtistsSliver extends ConsumerWidget {
 
     return SliverToBoxAdapter(
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
+        duration: AppDurations.medium2,
+        switchInCurve: AppCurves.standard,
+        switchOutCurve: AppCurves.exit,
         child: (firstLoad || artistsAsync.isLoading)
             ? const AppSkeleton(
                 key: ValueKey('online_artists_skeleton'),
@@ -1722,7 +1813,7 @@ class OnlineMoreSliver extends ConsumerWidget {
                       child: Text(AppLocalizations.of(context)!.onlineLoadMore),
                     )
                   : const Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: EdgeInsets.all(AppSpacing.s16),
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
             );
@@ -1760,7 +1851,9 @@ class _ArtistsForYouRow extends ConsumerWidget {
                   controller: controller,
                   scrollDirection: Axis.horizontal,
                   physics: const CardSnapPhysics(extent: 98),
-                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s15,
+                  ),
                   itemCount: displayCount + (showMore ? 1 : 0),
                   itemBuilder: (context, i) {
                     if (i >= displayCount) {
@@ -1771,9 +1864,11 @@ class _ArtistsForYouRow extends ConsumerWidget {
                     }
                     final artist = artists[i];
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s4,
+                      ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(30),
+                        borderRadius: BorderRadius.circular(AppRadius.x4l),
                         onTap: () => openOnlineCollection(
                           context,
                           OnlineCollection(
@@ -1792,7 +1887,7 @@ class _ArtistsForYouRow extends ConsumerWidget {
                               round: true,
                               icon: LucideIcons.user,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: AppSpacing.s10),
                             SizedBox(
                               width: 90,
                               child: Text(
@@ -1858,19 +1953,22 @@ class _PersonalizeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s4,
+      ),
       child: Material(
         color: Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         child: InkWell(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           onTap: () => openTasteSetup(context),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.s16),
             child: Row(
               children: [
                 const Icon(LucideIcons.sparkles, color: Colors.white),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1912,11 +2010,14 @@ class _ErrorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s8,
+      ),
       child: Row(
         children: [
           const Icon(LucideIcons.cloudOff, color: Colors.white54),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Text(
               message,
@@ -1983,7 +2084,7 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
         height: artists ? 132 : 184,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
           itemCount: items.length,
           itemBuilder: (_, i) => _SearchCollectionCard(collection: items[i]),
         ),
@@ -2016,7 +2117,7 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
         else if (!s.loading && s.isEmpty && s.query.length >= 2)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               child: Text(
                 l10n.onlineNoResults,
                 style: AppFonts.jostStyle(color: Colors.white54),
@@ -2071,7 +2172,7 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
                 return Center(
                   child: s.loadingMore || auto
                       ? const Padding(
-                          padding: EdgeInsets.all(12),
+                          padding: EdgeInsets.all(AppSpacing.s12),
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : TextButton(
@@ -2107,13 +2208,16 @@ class _OnlineSearchSliverState extends ConsumerState<OnlineSearchSliver> {
 
 /// [sliver] on Search's flat 12px card, inset from the screen edges.
 Widget searchCardSliver(Widget sliver) => SliverPadding(
-  padding: const EdgeInsets.symmetric(horizontal: 16),
+  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
   sliver: DecoratedSliver(
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.055),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
     ),
-    sliver: SliverPadding(padding: const EdgeInsets.all(6), sliver: sliver),
+    sliver: SliverPadding(
+      padding: const EdgeInsets.all(AppSpacing.s6),
+      sliver: sliver,
+    ),
   ),
 );
 
@@ -2130,13 +2234,16 @@ class _SearchCollectionCard extends StatelessWidget {
     final size = artist ? 80.0 : 124.0;
     final subtitle = artist ? null : collectionSubtitle(l10n, collection);
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: () {
         AppHaptics.light();
         openOnlineCollection(context, collection);
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s6,
+          vertical: AppSpacing.s4,
+        ),
         child: SizedBox(
           width: artist ? 84 : 124,
           child: Column(
@@ -2160,10 +2267,10 @@ class _SearchCollectionCard extends StatelessWidget {
                       child: Semantics(
                         label: l10n.onlineRadioStation,
                         child: Container(
-                          padding: const EdgeInsets.all(4),
+                          padding: const EdgeInsets.all(AppSpacing.s4),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.72),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: const Icon(
                             LucideIcons.radio,
@@ -2175,7 +2282,7 @@ class _SearchCollectionCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.s8),
               Text(
                 mixTitle(collection),
                 textAlign: artist ? TextAlign.center : TextAlign.start,
@@ -2249,7 +2356,7 @@ class OnlineStatusIndicator extends ConsumerWidget {
             }
           },
           child: PremiumSection(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.ml),
             width: 48,
             height: 48,
             useExpanded: false,
@@ -2281,7 +2388,12 @@ class OnlineDisabledHomeFooter extends ConsumerWidget {
 
     final l10n = AppLocalizations.of(context)!;
     return MochyCardRow(
-      margin: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s24,
+        AppSpacing.s16,
+        AppSpacing.s8,
+      ),
       icon: LucideIcons.cloud,
       title: '${l10n.onlineMusic} is off',
       subtitle: 'Enable online mode in Settings to stream and discover music.',

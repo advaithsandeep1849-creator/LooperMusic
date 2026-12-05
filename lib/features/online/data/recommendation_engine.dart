@@ -298,6 +298,15 @@ abstract final class RecommendationEngine {
   /// (For you and a Mix asking for the same artist) are shared.
   static Future<List<OnlineSong>> _songs(String q) {
     final key = q.trim().toLowerCase();
+    // One slow search must not hold up the whole Home: wait at most 8 s for
+    // it. The search itself keeps running and is saved for the next load.
+    return _search(
+      key,
+      q,
+    ).timeout(const Duration(seconds: 8), onTimeout: () => const []);
+  }
+
+  static Future<List<OnlineSong>> _search(String key, String q) {
     return _inFlight[key] ??=
         _safe(() async {
           final cache = _searchCache ??= Map<String, dynamic>.from(

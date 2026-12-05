@@ -22,6 +22,7 @@ import 'package:isar_community/isar.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/sheets/song_options_bottom_sheet.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/search/domain/lyric_snippet.dart'
     as search
     show lyricSnippet;
@@ -118,7 +119,7 @@ class SongTile extends ConsumerWidget {
           children: [
             if (isUncachedOnline) ...[
               const Icon(LucideIcons.cloudOff, size: 12, color: Colors.white54),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpacing.s4),
             ],
             Flexible(
               child: Text(
@@ -212,8 +213,8 @@ class SongTile extends ConsumerWidget {
           onLongPress: selectionMode ? null : onEnterSelection,
           child: ListTile(
             contentPadding: EdgeInsets.only(
-              left: collectionIndex != null ? 8 : 24,
-              right: 4,
+              left: collectionIndex != null ? AppSpacing.s8 : AppSpacing.s24,
+              right: AppSpacing.s4,
               top: 0,
               bottom: 0,
             ),
@@ -230,7 +231,7 @@ class SongTile extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     enabled: !selectionMode && !isUncachedOnline,
                     number: SizedBox(
-                      width: 20,
+                      width: AppSpacing.s20,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.center,
@@ -246,7 +247,7 @@ class SongTile extends ConsumerWidget {
                     ),
                   ),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                   child: Stack(
                     children: [
                       OptimizedImage(
@@ -262,8 +263,8 @@ class SongTile extends ConsumerWidget {
                       if (selectionMode)
                         Positioned.fill(
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            curve: Curves.easeOutCubic,
+                            duration: AppDurations.short3,
+                            curve: AppCurves.standard,
                             color: selected
                                 ? Colors.black.withValues(alpha: 0.35)
                                 : Colors.transparent,
@@ -315,17 +316,17 @@ class SongTile extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       subtitle,
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.s6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
+                          horizontal: AppSpacing.s8,
+                          vertical: AppSpacing.s6,
                         ),
                         decoration: BoxDecoration(
                           color: Theme.of(
                             context,
                           ).colorScheme.primary.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           border: Border.all(
                             color: Theme.of(
                               context,
@@ -340,7 +341,7 @@ class SongTile extends ConsumerWidget {
                               size: 9,
                               color: Theme.of(context).colorScheme.primary,
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: AppSpacing.s6),
                             Expanded(
                               child: highlightedText(
                                 text: lyricSnippet,
@@ -432,12 +433,12 @@ class _SongTileBouncyTapState extends State<_SongTileBouncyTap>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 90),
+      duration: AppDurations.short2,
     );
     _scaleAnimation = Tween<double>(
       begin: 1.0,
       end: 0.97,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    ).animate(CurvedAnimation(parent: _controller, curve: AppCurves.easeOut));
   }
 
   @override

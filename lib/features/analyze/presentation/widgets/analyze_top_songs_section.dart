@@ -10,6 +10,8 @@ import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 const List<Color> _rankColors = [
   Color(0xFFFFD54A), // gold
   Color(0xFFD8D8D8), // silver
@@ -43,10 +45,10 @@ class AnalyzeTopSongsSection extends ConsumerWidget {
               : null,
         ),
         AnalyzeCard(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(AppSpacing.s6),
           child: AnimatedSize(
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOutCubic,
+            duration: AppDurations.medium2,
+            curve: AppCurves.standard,
             alignment: Alignment.topCenter,
             child: Column(
               children: [
@@ -89,12 +91,15 @@ class _LimitToggle extends ConsumerWidget {
           ref.read(analyzeTopSongsLimitProvider.notifier).set(value);
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          duration: AppDurations.short4,
+          curve: AppCurves.easeOut,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s14,
+            vertical: AppSpacing.s7,
+          ),
           decoration: BoxDecoration(
             color: selected ? accent : Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xxl),
           ),
           child: Text(
             '$value',
@@ -111,14 +116,18 @@ class _LimitToggle extends ConsumerWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(AppSpacing.s3),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [pill(10), const SizedBox(width: 4), pill(20)],
+        children: [
+          pill(10),
+          const SizedBox(width: AppSpacing.s4),
+          pill(20),
+        ],
       ),
     );
   }
@@ -143,7 +152,7 @@ class _TopSongRow extends ConsumerWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Stack(
           children: [
             // Play share vs. the #1 song, drawn as a soft fill behind the
@@ -151,14 +160,14 @@ class _TopSongRow extends ConsumerWidget {
             Positioned.fill(
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: stat.share),
-                duration: const Duration(milliseconds: 800),
-                curve: Curves.easeOutCubic,
+                duration: AppDurations.extraLong2,
+                curve: AppCurves.standard,
                 builder: (context, share, _) => FractionallySizedBox(
                   alignment: AlignmentDirectional.centerStart,
                   widthFactor: share.clamp(0.0, 1.0),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       gradient: LinearGradient(
                         colors: [
                           (rankColor ?? accent).withValues(alpha: 0.03),
@@ -171,11 +180,16 @@ class _TopSongRow extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s6,
+                AppSpacing.s8,
+                AppSpacing.s12,
+                AppSpacing.s8,
+              ),
               child: Row(
                 children: [
                   SizedBox(
-                    width: 30,
+                    width: AppSpacing.s30,
                     child: Text(
                       '${stat.rank}',
                       textAlign: TextAlign.center,
@@ -186,13 +200,13 @@ class _TopSongRow extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   SongArtwork(
                     song: stat.song,
                     size: 46,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +238,7 @@ class _TopSongRow extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.s10),
                   Text(
                     formatCount(context, stat.playCount),
                     style: AppFonts.jostStyle(

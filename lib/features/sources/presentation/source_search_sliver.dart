@@ -90,9 +90,7 @@ class _SourceSearchSliverState extends ConsumerState<SourceSearchSliver> {
     return SliverMainAxisGroup(
       slivers: [
         for (final sec in ordered) ...[
-          SliverToBoxAdapter(
-            child: OnlineSectionTitle('From ${sec.label}'),
-          ),
+          SliverToBoxAdapter(child: OnlineSectionTitle('From ${sec.label}')),
           SliverList.builder(
             itemCount: sec.songs.length,
             itemBuilder: (context, i) {

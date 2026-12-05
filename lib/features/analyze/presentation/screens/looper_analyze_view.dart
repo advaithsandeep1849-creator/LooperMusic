@@ -28,6 +28,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Looper Analyze — a personal listening "report card": top played songs,
 /// top artists/albums/genres, and time-based insights (trend, streaks,
 /// activity pattern) derived from [analyzeSnapshotProvider].
@@ -85,11 +87,16 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s12,
+      ),
       child: Row(
         children: [
           PremiumSection(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(AppRadius.xxxl),
             width: 48,
             height: 48,
             useExpanded: false,
@@ -104,7 +111,7 @@ class _Header extends ConsumerWidget {
               size: 20,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.s14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,7 +211,12 @@ class _AnalyzeBody extends ConsumerWidget {
     final twoColumns = MediaQuery.sizeOf(context).width >= _twoColumnWidth;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 160),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s4,
+        AppSpacing.s16,
+        160,
+      ),
       physics: const LooperScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
@@ -213,7 +225,7 @@ class _AnalyzeBody extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: column(lead)),
-                const SizedBox(width: 20),
+                const SizedBox(width: AppSpacing.s20),
                 Expanded(child: column(rest, delayOffset: 1)),
               ],
             )
@@ -252,7 +264,7 @@ class _RewindCapsuleBanner extends StatelessWidget {
             const Color(0xFF101018).withValues(alpha: 0.96),
           ],
         ),
-        borderRadius: BorderRadius.circular(36),
+        borderRadius: BorderRadius.circular(AppRadius.x6l),
         border: Border.all(color: accent.withValues(alpha: 0.42), width: 1.15),
         boxShadow: [
           BoxShadow(

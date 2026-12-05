@@ -3,12 +3,10 @@ enum SourceKind {
   addon(needsServer: true, canServeLossless: true),
   subsonic(needsServer: true, canServeLossless: true),
   jellyfin(needsServer: true, canServeLossless: true),
+  jiosaavn(needsServer: false, canServeLossless: false),
   youtube(needsServer: false, canServeLossless: false);
 
-  const SourceKind({
-    required this.needsServer,
-    required this.canServeLossless,
-  });
+  const SourceKind({required this.needsServer, required this.canServeLossless});
 
   final bool needsServer;
   final bool canServeLossless;
@@ -23,9 +21,9 @@ class AddonOption {
   Map<String, dynamic> toJson() => {'value': value, 'label': label};
 
   factory AddonOption.fromJson(Map<String, dynamic> json) => AddonOption(
-        value: json['value']?.toString() ?? '',
-        label: json['label']?.toString() ?? json['value']?.toString() ?? '',
-      );
+    value: json['value']?.toString() ?? '',
+    label: json['label']?.toString() ?? json['value']?.toString() ?? '',
+  );
 }
 
 class AddonSetting {
@@ -42,12 +40,11 @@ class AddonSetting {
   final List<AddonOption> options;
 
   Map<String, dynamic> toJson() => {
-        'key': key,
-        'type': type,
-        if (defaultValue != null) 'default': defaultValue,
-        if (options.isNotEmpty)
-          'options': [for (final o in options) o.toJson()],
-      };
+    'key': key,
+    'type': type,
+    if (defaultValue != null) 'default': defaultValue,
+    if (options.isNotEmpty) 'options': [for (final o in options) o.toJson()],
+  };
 
   factory AddonSetting.fromJson(Map<String, dynamic> json) {
     final rawOpts = json['options'];
@@ -89,16 +86,16 @@ class AddonPolicy {
   final bool hasManifest;
 
   Map<String, dynamic> toJson() => {
-        if (id != null) 'id': id,
-        if (name != null) 'name': name,
-        if (version != null) 'version': version,
-        'resources': resources,
-        'settings': [for (final s in settings) s.toJson()],
-        'allowDownloads': allowDownloads,
-        'checkValidLossless': checkValidLossless,
-        'bitchordAuth': bitchordAuth,
-        'hasManifest': hasManifest,
-      };
+    if (id != null) 'id': id,
+    if (name != null) 'name': name,
+    if (version != null) 'version': version,
+    'resources': resources,
+    'settings': [for (final s in settings) s.toJson()],
+    'allowDownloads': allowDownloads,
+    'checkValidLossless': checkValidLossless,
+    'bitchordAuth': bitchordAuth,
+    'hasManifest': hasManifest,
+  };
 
   factory AddonPolicy.fromJson(Map<String, dynamic> json) {
     final rawRes = json['resources'];
@@ -107,7 +104,9 @@ class AddonPolicy {
       id: json['id']?.toString(),
       name: json['name']?.toString(),
       version: json['version']?.toString(),
-      resources: rawRes is List ? [for (final r in rawRes) r.toString()] : const [],
+      resources: rawRes is List
+          ? [for (final r in rawRes) r.toString()]
+          : const [],
       settings: rawSet is List
           ? [
               for (final s in rawSet)
@@ -139,6 +138,9 @@ class SourceConfig {
   /// Fixed id for the built-in YouTube source.
   static const youtubeId = 'youtube';
 
+  /// Fixed id for the built-in JioSaavn source.
+  static const jiosaavnId = 'jiosaavn';
+
   /// 8 chars `[a-z0-9]` (never `:`), or `youtube` for the built-in source.
   final String id;
   final SourceKind kind;
@@ -154,6 +156,9 @@ class SourceConfig {
   final AddonPolicy? policy;
 
   bool get isYouTube => id == youtubeId;
+
+  /// Built in: no server, no editor, cannot be removed.
+  bool get isBuiltIn => isYouTube || id == jiosaavnId;
 
   bool get canServeLossless {
     if (!kind.canServeLossless) return false;
@@ -189,16 +194,16 @@ class SourceConfig {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'kind': kind.name,
-        'label': label,
-        'baseUrl': baseUrl,
-        if (username != null) 'username': username,
-        if (secretRef != null) 'secretRef': secretRef,
-        'enabled': enabled,
-        if (pickedQuality != null) 'pickedQuality': pickedQuality,
-        if (policy != null) 'policy': policy!.toJson(),
-      };
+    'id': id,
+    'kind': kind.name,
+    'label': label,
+    'baseUrl': baseUrl,
+    if (username != null) 'username': username,
+    if (secretRef != null) 'secretRef': secretRef,
+    'enabled': enabled,
+    if (pickedQuality != null) 'pickedQuality': pickedQuality,
+    if (policy != null) 'policy': policy!.toJson(),
+  };
 
   factory SourceConfig.fromJson(Map<String, dynamic> json) {
     final kindStr = json['kind']?.toString() ?? 'youtube';
@@ -227,6 +232,14 @@ class SourceConfig {
     kind: SourceKind.youtube,
     label: 'YouTube Music',
     enabled: true,
+  );
+
+  /// Off until the user turns it on; 320 kbps AAC beats YouTube's ~160 Opus.
+  static const jiosaavnDefault = SourceConfig(
+    id: jiosaavnId,
+    kind: SourceKind.jiosaavn,
+    label: 'JioSaavn',
+    enabled: false,
   );
 }
 

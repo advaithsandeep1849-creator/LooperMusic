@@ -7,6 +7,8 @@ import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// The root tab bar: four icon-over-label tabs (Home, Search, Songs,
 /// Library) with no surface of their own - they sit on the black fade the
 /// main screen draws behind them.
@@ -106,9 +108,9 @@ class _NavItem extends StatelessWidget {
             TweenAnimationBuilder<Color?>(
               tween: ColorTween(end: color),
               duration: _duration,
-              curve: Curves.easeOutCubic,
+              curve: AppCurves.standard,
               builder: (context, c, _) => SvgPicture.asset(
-                iconPath,
+                isSelected ? AppIcons.active(iconPath) : iconPath,
                 width: iconSize,
                 height: iconSize,
                 colorFilter: ColorFilter.mode(c ?? color, BlendMode.srcIn),
@@ -117,7 +119,7 @@ class _NavItem extends StatelessWidget {
             SizedBox(height: compact ? 3 : 6),
             AnimatedDefaultTextStyle(
               duration: _duration,
-              curve: Curves.easeOutCubic,
+              curve: AppCurves.standard,
               style: AppFonts.jostStyle(
                 textStyle: const TextStyle(inherit: false),
                 color: color,

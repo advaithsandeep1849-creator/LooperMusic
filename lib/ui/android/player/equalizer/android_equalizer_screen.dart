@@ -24,6 +24,7 @@ import 'package:looper_player/features/settings/presentation/widgets/settings_wi
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/features/playback/data/auto_eq_service.dart';
 import 'package:looper_player/features/playback/data/device_audio_info.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 export 'equalizer_curve_painter.dart';
 
 part 'android_equalizer_screen.g.dart';
@@ -273,7 +274,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
 
     Widget divider() => Container(
       height: 1,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       color: Colors.white.withValues(alpha: 0.06),
     );
 
@@ -281,7 +282,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
       required String label,
       required VoidCallback? onTap,
       IconData? icon,
-      Color background = const Color(0x14FFFFFF),
+      Color background = AppColors.white8,
       Color foreground = Colors.white,
       double height = 36,
     }) => Opacity(
@@ -299,14 +300,14 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                 },
           child: Container(
             height: height,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
                   Icon(icon, size: 14, color: foreground),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.s6),
                 ],
                 Flexible(
                   child: Text(
@@ -340,12 +341,12 @@ class AndroidEqualizerScreen extends ConsumerWidget {
               ref.read(equalizerViewModeProvider.notifier).set(graph);
             },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: AppDurations.short4,
               width: 34,
               height: 30,
               decoration: BoxDecoration(
                 color: selected ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(
                 icon,
@@ -360,16 +361,16 @@ class AndroidEqualizerScreen extends ConsumerWidget {
       }
 
       return Container(
-        padding: const EdgeInsets.all(3),
+        padding: const EdgeInsets.all(AppSpacing.s3),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             seg(false, LucideIcons.slidersVertical, l10n.eqSwitchToSliders),
-            const SizedBox(width: 2),
+            const SizedBox(width: AppSpacing.s2),
             seg(true, LucideIcons.activity, l10n.eqSwitchToGraph),
           ],
         ),
@@ -379,7 +380,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
     final sliders = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: const LooperScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
       child: SizedBox(
         width: 18 * 44.0,
         child: Column(
@@ -403,7 +404,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                 );
               }),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Expanded(
               child: Stack(
                 children: [
@@ -446,7 +447,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Row(
               children: List.generate(18, (index) {
                 return Expanded(
@@ -474,7 +475,12 @@ class AndroidEqualizerScreen extends ConsumerWidget {
         onSelected: (v) => setScope(v),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s6,
+          AppSpacing.s8,
+          AppSpacing.s6,
+          0,
+        ),
         child: Text(
           isGlobalScope ? l10n.eqScopeAllNote : l10n.eqScopeSongNote,
           style: AppFonts.jostStyle(
@@ -487,7 +493,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           song != null &&
           eqState.currentSongHasCustom &&
           eqState.enabled) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpacing.s10),
         Align(
           alignment: Alignment.centerLeft,
           child: pillButton(
@@ -497,7 +503,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           ),
         ),
       ],
-      const SizedBox(height: 22),
+      const SizedBox(height: AppSpacing.s22),
 
       _HeadphoneCorrectionCard(
         eqState: eqState,
@@ -508,7 +514,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
       if (eqState.enabled) ...[
         _EqLabel(l10n.eqPresetsLabel),
         SizedBox(
-          height: 40,
+          height: AppSpacing.s40,
           child: ListView(
             scrollDirection: Axis.horizontal,
             physics: const LooperScrollPhysics(),
@@ -550,16 +556,21 @@ class AndroidEqualizerScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: AppSpacing.s22),
       ],
 
       _EqCard(
-        padding: const EdgeInsets.fromLTRB(0, 16, 0, 18),
+        padding: const EdgeInsets.fromLTRB(
+          0,
+          AppSpacing.s16,
+          0,
+          AppSpacing.s18,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               child: Row(
                 children: [
                   Expanded(
@@ -573,7 +584,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                     ),
                   ),
                   viewToggle(),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   pillButton(
                     label: l10n.reset,
                     icon: LucideIcons.rotateCcw,
@@ -584,10 +595,10 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s14),
             if (isGraphMode)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
                 child: InteractiveEqualizerGraph(
                   eqState: eqState,
                   eqNotifier: eqNotifier,
@@ -600,10 +611,15 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           ],
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpacing.s16),
 
       _EqCard(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          AppSpacing.s10,
+          AppSpacing.s16,
+          AppSpacing.s6,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -638,7 +654,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           ],
         ),
       ),
-      const SizedBox(height: 22),
+      const SizedBox(height: AppSpacing.s22),
     ];
 
     final dspSections = <Widget>[
@@ -654,7 +670,12 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           ),
         ),
         _EqCard(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s6,
+            AppSpacing.s16,
+            AppSpacing.s6,
+          ),
           child: Opacity(
             opacity: eqState.shelvingEnabled ? 1.0 : 0.4,
             child: IgnorePointer(
@@ -686,11 +707,11 @@ class AndroidEqualizerScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: AppSpacing.s22),
 
         _EqLabel(l10n.eqEffects),
         _EqCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -874,7 +895,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: AppSpacing.s22),
 
         _EqLabel(
           l10n.eqSpeedPitch,
@@ -887,7 +908,12 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           ),
         ),
         _EqCard(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s6,
+            AppSpacing.s16,
+            AppSpacing.s6,
+          ),
           child: Opacity(
             opacity: eqState.pitchTempoEnabled ? 1.0 : 0.4,
             child: IgnorePointer(
@@ -919,13 +945,18 @@ class AndroidEqualizerScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: AppSpacing.s22),
 
         // ReplayGain and live loudness normalization are alternatives
         // (doc 25 §3.2); the notifier keeps them exclusive.
         _EqLabel(l10n.eqReplayGainTitle),
         _EqCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s14,
+            AppSpacing.s16,
+            AppSpacing.s8,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -949,15 +980,15 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                   onChanged: eqNotifier.setReplayGainPreamp,
                 )
               else
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.s6),
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: AppSpacing.s22),
 
         _EqLabel(l10n.eqMore),
         _EqCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -972,7 +1003,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.s16),
       ],
 
       pillButton(
@@ -990,7 +1021,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
               }
             : null,
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: AppSpacing.s10),
       pillButton(
         height: 52,
         label: l10n.resetAllSongsEqData,
@@ -1001,9 +1032,7 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           final confirm = await showTaskDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
-              backgroundColor: isPureBlack
-                  ? Colors.black
-                  : const Color(0xFF1E1E1E),
+              backgroundColor: isPureBlack ? Colors.black : AppColors.grey1E,
               title: Text(
                 l10n.resetAllSongsEq,
                 style: AppFonts.jostStyle(
@@ -1046,11 +1075,16 @@ class AndroidEqualizerScreen extends ConsumerWidget {
           }
         },
       ),
-      const SizedBox(height: 28),
+      const SizedBox(height: AppSpacing.s28),
     ];
 
     final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s12,
+        AppSpacing.s16,
+        AppSpacing.s12,
+      ),
       child: Row(
         children: [
           Semantics(
@@ -1118,7 +1152,12 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                             flex: 3,
                             child: SingleChildScrollView(
                               physics: const LooperScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(20, 8, 12, 16),
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.s20,
+                                AppSpacing.s8,
+                                AppSpacing.s12,
+                                AppSpacing.s16,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: mainSections,
@@ -1129,7 +1168,12 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                             flex: 2,
                             child: SingleChildScrollView(
                               physics: const LooperScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(12, 8, 20, 16),
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.s12,
+                                AppSpacing.s8,
+                                AppSpacing.s20,
+                                AppSpacing.s16,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: dspSections,
@@ -1140,7 +1184,12 @@ class AndroidEqualizerScreen extends ConsumerWidget {
                       )
                     : SingleChildScrollView(
                         physics: const LooperScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s16,
+                          AppSpacing.s8,
+                          AppSpacing.s16,
+                          AppSpacing.s16,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [...mainSections, ...dspSections],
@@ -1181,7 +1230,7 @@ class _RawFilterConsoleState extends State<_RawFilterConsole> {
           subtitle: l10n.eqRawFilterDesc,
           onTap: () => setState(() => _open = !_open),
           trailing: AnimatedRotation(
-            duration: const Duration(milliseconds: 200),
+            duration: AppDurations.short4,
             turns: _open ? 0.25 : 0,
             child: Icon(
               LucideIcons.chevronRight,
@@ -1191,11 +1240,16 @@ class _RawFilterConsoleState extends State<_RawFilterConsole> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
+          duration: AppDurations.short4,
           alignment: Alignment.topCenter,
           child: _open
               ? Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    0,
+                    AppSpacing.s16,
+                    AppSpacing.s14,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1206,7 +1260,7 @@ class _RawFilterConsoleState extends State<_RawFilterConsole> {
                           color: Colors.white.withValues(alpha: 0.56),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpacing.s10),
                       _CustomFilterInput(
                         initialValue: widget.eqState.customFilterString,
                         onSubmitted: widget.eqNotifier.setCustomFilterString,

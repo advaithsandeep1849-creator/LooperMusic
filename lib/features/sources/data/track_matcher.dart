@@ -120,7 +120,9 @@ abstract final class TrackMatcher {
     }
 
     // Also strip trailing unbracketed "feat. ..."
-    final featIdx = base.toLowerCase().indexOf(RegExp(r'\s(?:feat\.?|ft\.?|featuring)\s'));
+    final featIdx = base.toLowerCase().indexOf(
+      RegExp(r'\s(?:feat\.?|ft\.?|featuring)\s'),
+    );
     if (featIdx != -1) {
       base = base.substring(0, featIdx);
     }
@@ -230,7 +232,8 @@ abstract final class TrackMatcher {
     // Album tie-break
     if (candidate.album != null &&
         target.album != null &&
-        _tokens(candidate.album!).join(' ') == _tokens(target.album!).join(' ')) {
+        _tokens(candidate.album!).join(' ') ==
+            _tokens(target.album!).join(' ')) {
       points += 35;
     }
 

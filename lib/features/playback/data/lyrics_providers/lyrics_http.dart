@@ -65,10 +65,7 @@ class LyricsHttp {
     LyricsCancelToken? cancelToken,
   }) => runZoned(
     lookup,
-    zoneValues: {
-      _reportKey: report,
-      _cancelKey: ?cancelToken,
-    },
+    zoneValues: {_reportKey: report, _cancelKey: ?cancelToken},
   );
 
   static bool get isCancelled {
@@ -85,7 +82,9 @@ class LyricsHttp {
   }) async {
     final token = Zone.current[_cancelKey];
     if (token is! LyricsCancelToken) {
-      return http.get(uri, headers: headers).timeout(timeout ?? LyricsHttp.timeout);
+      return http
+          .get(uri, headers: headers)
+          .timeout(timeout ?? LyricsHttp.timeout);
     }
     if (token.isCancelled) {
       throw const SocketException('Lyrics lookup cancelled');

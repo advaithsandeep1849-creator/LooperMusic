@@ -17,6 +17,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/setup_kit.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Fixed genre list: YouTube Music's own genre grid is per country and
 /// mostly languages and regions, so it does not work as a taste list.
 /// Provides over 70 familiar genres, moods, and styles.
@@ -642,8 +644,8 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
           begin: _fresh.contains(a.title.toLowerCase()) ? 0 : 1,
           end: 1,
         ),
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
+        duration: AppDurations.medium4,
+        curve: AppCurves.standard,
         onEnd: () => _fresh.remove(a.title.toLowerCase()),
         builder: (_, t, child) => Opacity(
           opacity: t,
@@ -670,16 +672,14 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
         }
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        duration: AppDurations.short4,
+        curve: AppCurves.standard,
         height: 39,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
         decoration: BoxDecoration(
           color: picked ? kSetupInner : kSetupInner.withValues(alpha: 0),
           borderRadius: BorderRadius.circular(8.5),
-          border: Border.all(
-            color: picked ? const Color(0xFF2A2A2A) : kSetupLine,
-          ),
+          border: Border.all(color: picked ? AppColors.grey2A : kSetupLine),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -689,14 +689,14 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
             if (picked)
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
+                duration: AppDurations.short4,
+                curve: AppCurves.overshoot,
                 builder: (context, t, child) => Transform.scale(
                   scale: t,
                   child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
                 ),
                 child: const Padding(
-                  padding: EdgeInsets.only(right: 8),
+                  padding: EdgeInsets.only(right: AppSpacing.s8),
                   child: SetupCheck(on: true, size: 16),
                 ),
               ),
@@ -733,28 +733,33 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
         children: [
           const Spacer(),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
             child: Text(l10n.tasteGenresTitle, style: setupTitleStyle()),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
             child: Text(l10n.setupGenresDesc, style: setupBody()),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           Expanded(
             flex: 4,
             child: Container(
               decoration: BoxDecoration(
                 color: kSetupCard,
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s15,
+                      AppSpacing.s15,
+                      AppSpacing.s15,
+                      0,
+                    ),
                     child: _searchField(
                       _genreSearch,
                       l10n.setupSearchGenre,
@@ -764,7 +769,12 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
                   Expanded(
                     child: _fadeBottom(
                       SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(15, 16, 15, 16),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s15,
+                          AppSpacing.s16,
+                          AppSpacing.s15,
+                          AppSpacing.s16,
+                        ),
                         child: shown.isEmpty
                             ? Text(
                                 l10n.noResultsFound,
@@ -880,7 +890,9 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
         final slivers = <Widget>[
           _grid(displayed, taste, count, constraints.maxWidth),
         ];
-        slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 40)));
+        slivers.add(
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s40)),
+        );
         return _fadeBottom(CustomScrollView(slivers: slivers));
       },
     );
@@ -898,16 +910,19 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
     style: setupBody(size: 15, color: Colors.white),
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: setupBody(size: 15, color: const Color(0xFF808080)),
+      hintStyle: setupBody(size: 15, color: AppColors.grey80),
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s14,
+      ),
       suffixIcon: controller.text.isEmpty
           ? null
           : IconButton(
               icon: const Icon(
                 Icons.close_rounded,
                 size: 18,
-                color: Color(0xFF808080),
+                color: AppColors.grey80,
               ),
               onPressed: () {
                 controller.clear();
@@ -916,11 +931,11 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
             ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8.5),
-        borderSide: const BorderSide(color: Color(0xFF2A2A2A)),
+        borderSide: const BorderSide(color: AppColors.grey2A),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8.5),
-        borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
+        borderSide: const BorderSide(color: AppColors.grey3A),
       ),
     ),
   );
@@ -932,16 +947,21 @@ class _TasteSetupScreenState extends ConsumerState<TasteSetupScreen> {
       description: l10n.setupArtistsDesc,
       expand: true,
       body: Container(
-        padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s15,
+          AppSpacing.s15,
+          AppSpacing.s15,
+          0,
+        ),
         decoration: BoxDecoration(
-          color: const Color(0xFF141414),
-          borderRadius: BorderRadius.circular(15),
+          color: AppColors.grey14,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
             _searchField(_search, l10n.setupSearchArtist, _onSearch),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.s16),
             Expanded(child: _artistGrid(taste)),
           ],
         ),
@@ -1007,7 +1027,7 @@ class _SlideToSlotState extends State<_SlideToSlot>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 380),
+    duration: AppDurations.medium4,
   );
   Offset _from = Offset.zero;
 
@@ -1017,7 +1037,7 @@ class _SlideToSlotState extends State<_SlideToSlot>
     if (old.offset == widget.offset || Motion.reducedOf(context)) return;
     // Start from wherever it is drawn right now, so back-to-back inserts
     // chain smoothly.
-    final t = Curves.easeOutCubic.transform(_c.value);
+    final t = AppCurves.standard.transform(_c.value);
     _from = old.offset + _from * (1 - t) - widget.offset;
     _c.forward(from: 0);
   }
@@ -1033,7 +1053,7 @@ class _SlideToSlotState extends State<_SlideToSlot>
     animation: _c,
     builder: (_, child) => Transform.translate(
       offset: _c.isAnimating
-          ? _from * (1 - Curves.easeOutCubic.transform(_c.value))
+          ? _from * (1 - AppCurves.standard.transform(_c.value))
           : Offset.zero,
       child: child,
     ),
@@ -1056,15 +1076,18 @@ class _ArtistTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: AppDurations.short4,
       decoration: BoxDecoration(
         color: picked ? kSetupInner : kSetupInner.withValues(alpha: 0),
         borderRadius: BorderRadius.circular(8.5),
-        border: Border.all(
-          color: picked ? const Color(0xFF2A2A2A) : const Color(0xFF1A1A1A),
-        ),
+        border: Border.all(color: picked ? AppColors.grey2A : AppColors.grey1A),
       ),
-      padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s6,
+        AppSpacing.s14,
+        AppSpacing.s6,
+        AppSpacing.s12,
+      ),
       child: Column(
         children: [
           SizedBox(
@@ -1079,8 +1102,8 @@ class _ArtistTile extends StatelessWidget {
                   right: 0,
                   child: AnimatedScale(
                     scale: picked ? 1 : 0,
-                    duration: const Duration(milliseconds: 260),
-                    curve: picked ? Curves.easeOutBack : Curves.easeIn,
+                    duration: AppDurations.medium1,
+                    curve: picked ? AppCurves.overshoot : AppCurves.easeIn,
                     child: const SetupCheck(on: true, size: 16),
                   ),
                 ),

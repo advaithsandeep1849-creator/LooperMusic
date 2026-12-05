@@ -1,14 +1,17 @@
 part of 'android_equalizer_screen.dart';
 
 /// Card colour of the redesigned screens (Settings, Account, EQ).
-const Color _kEqCard = Color(0xFF101010);
+const Color _kEqCard = AppColors.grey10;
 
 /// A rounded dark group, the redesign's card.
 class _EqCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
 
-  const _EqCard({required this.child, this.padding = const EdgeInsets.all(16)});
+  const _EqCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(AppSpacing.s16),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +19,7 @@ class _EqCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: _kEqCard,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xxxl),
       ),
       child: child,
     );
@@ -33,7 +36,12 @@ class _EqLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 2, 8),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s6,
+        0,
+        AppSpacing.s2,
+        AppSpacing.s8,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -63,11 +71,11 @@ class _EqPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Text(
         text,
@@ -109,7 +117,9 @@ class _EqSliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: dense ? 4 : 6),
+      padding: EdgeInsets.symmetric(
+        vertical: dense ? AppSpacing.s4 : AppSpacing.s6,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -129,7 +139,7 @@ class _EqSliderRow extends StatelessWidget {
             ],
           ),
           SizedBox(
-            height: 36,
+            height: AppSpacing.s36,
             child: Slider(
               value: value.clamp(min, max),
               min: min,
@@ -162,10 +172,10 @@ class _EqSegmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(AppSpacing.s4),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: Row(
         children: [
@@ -182,14 +192,14 @@ class _EqSegmented<T> extends StatelessWidget {
                     onSelected(value);
                   },
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                    duration: AppDurations.short4,
                     height: height,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: value == selected
                           ? Colors.white
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Text(
                       label,
@@ -242,7 +252,7 @@ class _EffectRow extends StatelessWidget {
         if (showDivider)
           Container(
             height: 1,
-            margin: const EdgeInsets.symmetric(horizontal: 16),
+            margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
             color: Colors.white.withValues(alpha: 0.06),
           ),
         InkWell(
@@ -251,11 +261,14 @@ class _EffectRow extends StatelessWidget {
             onChanged(!value);
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s16,
+              vertical: AppSpacing.s12,
+            ),
             child: Row(
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: AppDurations.short4,
                   width: 38,
                   height: 38,
                   alignment: Alignment.center,
@@ -274,7 +287,7 @@ class _EffectRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpacing.s14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,7 +300,7 @@ class _EffectRow extends StatelessWidget {
                           color: Colors.white,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.s2),
                       Text(
                         summary,
                         style: AppFonts.jostStyle(
@@ -310,16 +323,26 @@ class _EffectRow extends StatelessWidget {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: AppDurations.short4,
+          curve: AppCurves.standard,
           alignment: Alignment.topCenter,
           child: value && children.isNotEmpty
               ? Container(
-                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                  margin: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    0,
+                    AppSpacing.s16,
+                    AppSpacing.s14,
+                  ),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s14,
+                    AppSpacing.s8,
+                    AppSpacing.s14,
+                    AppSpacing.s8,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(AppRadius.xxl),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -357,11 +380,14 @@ class _EqLinkRow extends StatelessWidget {
         onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s14,
+        ),
         child: Row(
           children: [
             Icon(icon, size: 20, color: Colors.white),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.s14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +400,7 @@ class _EqLinkRow extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.s2),
                   Text(
                     subtitle,
                     style: AppFonts.jostStyle(

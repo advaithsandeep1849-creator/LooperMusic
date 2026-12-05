@@ -13,6 +13,8 @@ import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Ranked "Top Artists": a carousel of round portraits, each with a ring
 /// showing its plays against the #1 artist. Tapping one opens the artist.
 class AnalyzeTopArtistsSection extends ConsumerWidget {
@@ -62,7 +64,7 @@ class AnalyzeTopArtistsSection extends ConsumerWidget {
             clipBehavior: Clip.none,
             physics: const LooperScrollPhysics(),
             itemCount: topArtists.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s14),
             itemBuilder: (context, i) => _ArtistAvatar(
               stat: topArtists[i],
               accent: accent,
@@ -96,7 +98,7 @@ class _ArtistAvatar extends StatelessWidget {
       width: 96,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         child: Column(
           children: [
             SizedBox(
@@ -107,8 +109,8 @@ class _ArtistAvatar extends StatelessWidget {
                 children: [
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: stat.share),
-                    duration: const Duration(milliseconds: 800),
-                    curve: Curves.easeOutCubic,
+                    duration: AppDurations.extraLong2,
+                    curve: AppCurves.standard,
                     builder: (context, share, _) => SizedBox.expand(
                       child: CircularProgressIndicator(
                         value: share.clamp(0.03, 1.0),
@@ -145,11 +147,13 @@ class _ArtistAvatar extends StatelessWidget {
                     child: Container(
                       constraints: const BoxConstraints(minWidth: 26),
                       height: 26,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s6,
+                      ),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: isFirst ? accent : const Color(0xFF1C1C1E),
-                        borderRadius: BorderRadius.circular(13),
+                        color: isFirst ? accent : AppColors.iosGrey1C,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         border: Border.all(color: Colors.black, width: 2),
                       ),
                       child: Text(
@@ -169,7 +173,7 @@ class _ArtistAvatar extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.s10),
             Text(
               stat.name,
               maxLines: 1,

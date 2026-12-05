@@ -15,7 +15,7 @@ class _AlbumResultCard extends ConsumerWidget {
       },
       child: Container(
         width: 120,
-        margin: const EdgeInsets.only(right: 16),
+        margin: const EdgeInsets.only(right: AppSpacing.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -23,7 +23,7 @@ class _AlbumResultCard extends ConsumerWidget {
               width: 120,
               height: 120,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: OptimizedImage(
                   imagePath: album.artPath,
                   fit: BoxFit.cover,
@@ -38,7 +38,7 @@ class _AlbumResultCard extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               album.name,
               maxLines: 1,

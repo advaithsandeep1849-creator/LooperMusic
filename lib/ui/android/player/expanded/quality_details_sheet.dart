@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 
 import 'dart:async';
@@ -30,6 +31,7 @@ import 'package:looper_player/ui/widgets/player/quality_badge.dart'
     show QualityInfo;
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'quality_details_widgets.dart';
 
 /// Opened by tapping the Now Playing quality badge: a "Stream Info" bottom
@@ -509,23 +511,22 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
         ),
         child: SingleChildScrollView(
           physics: const LooperScrollPhysics(),
-          padding: const EdgeInsets.only(top: 12, bottom: 16),
+          padding: const EdgeInsets.only(
+            top: AppSpacing.s15,
+            bottom: AppSpacing.s16,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
+              const SheetDragHandle(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(_pad, 16, _pad, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  _pad,
+                  AppSpacing.s16,
+                  _pad,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -537,29 +538,29 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpacing.s14),
                     _SongRow(song: song),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.s16),
                     _SourceCard(
                       label: l10n.qualityStageSource,
                       value: sourceLabel,
                       online: song.isOnline,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.s10),
                     Row(
                       children: [
                         _Metric(
                           l10n.sampleRate,
                           sourceRate != null ? _khzShort(sourceRate) : '—',
                         ),
-                        const SizedBox(width: 9),
+                        const SizedBox(width: AppSpacing.s9),
                         _Metric(
                           l10n.bitDepth,
                           info.bitsPerSample > 1
                               ? '${info.bitsPerSample}-bit'
                               : '—',
                         ),
-                        const SizedBox(width: 9),
+                        const SizedBox(width: AppSpacing.s9),
                         _Metric(
                           l10n.fileSize,
                           shownSize != null ? _bytes(shownSize) : '—',
@@ -569,7 +570,7 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.s24),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: _pad),
@@ -579,7 +580,7 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (int i = 0; i < cards.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 18),
+                        if (i > 0) const SizedBox(width: AppSpacing.s18),
                         cards[i],
                       ],
                     ],

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/motion/rubber_band.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Pull-to-refresh wrapper used across the library screens. The spinner
 /// stays pinned for as long as [onRefresh] is still working and is released
 /// when it finishes, so it doubles as the "still processing" signal.
@@ -32,7 +34,7 @@ class AppRefreshIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: AppColors.grey1E,
       notificationPredicate: enabled
           ? defaultScrollNotificationPredicate
           : (_) => false,

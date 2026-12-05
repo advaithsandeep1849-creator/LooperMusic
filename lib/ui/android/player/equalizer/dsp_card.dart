@@ -3,6 +3,8 @@ import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class DspCard extends StatefulWidget {
   final String title;
   final IconData icon;
@@ -29,10 +31,10 @@ class _DspCardState extends State<DspCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: AppSpacing.s16),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
         border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
       ),
       child: Column(
@@ -44,13 +46,16 @@ class _DspCardState extends State<DspCard> {
                 _expanded = !_expanded;
               });
             },
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xxl),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s16,
+              ),
               child: Row(
                 children: [
                   Icon(widget.icon, color: Colors.white70, size: 20),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.s12),
                   Text(
                     widget.title,
                     style: AppFonts.jostStyle(
@@ -61,9 +66,9 @@ class _DspCardState extends State<DspCard> {
                   ),
                   const Spacer(),
                   if (widget.trailing != null) widget.trailing!,
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.s8),
                   AnimatedRotation(
-                    duration: const Duration(milliseconds: 200),
+                    duration: AppDurations.short4,
                     turns: _expanded ? 0.5 : 0,
                     child: const Icon(
                       LucideIcons.chevronDown,
@@ -78,7 +83,11 @@ class _DspCardState extends State<DspCard> {
           AnimatedCrossFade(
             firstChild: const SizedBox.shrink(),
             secondChild: Padding(
-              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
+              padding: const EdgeInsets.only(
+                left: AppSpacing.s16,
+                right: AppSpacing.s16,
+                bottom: AppSpacing.s20,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: widget.children,
@@ -87,7 +96,7 @@ class _DspCardState extends State<DspCard> {
             crossFadeState: _expanded
                 ? CrossFadeState.showSecond
                 : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 200),
+            duration: AppDurations.short4,
           ),
         ],
       ),

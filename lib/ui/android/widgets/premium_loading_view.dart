@@ -8,6 +8,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:lottie/lottie.dart';
 import 'package:looper_player/core/theme/app_assets.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class PremiumLoadingView extends ConsumerStatefulWidget {
   final String? message;
   const PremiumLoadingView({super.key, this.message});
@@ -57,12 +59,12 @@ class _PremiumLoadingViewState extends ConsumerState<PremiumLoadingView> {
       backgroundColor: Colors.transparent,
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32.0),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s32),
           child: Container(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(AppSpacing.s32),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.02),
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(AppRadius.x4l),
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.05),
                 width: 1,
@@ -74,7 +76,7 @@ class _PremiumLoadingViewState extends ConsumerState<PremiumLoadingView> {
                 // Sonic Wave / Rotating SVG loader animation
                 // Fits the card's width; tilted 3D stage.
                 const FirstScanStage(),
-                const SizedBox(height: 36),
+                const SizedBox(height: AppSpacing.s36),
 
                 // Main Loading Text
                 Text(
@@ -87,11 +89,11 @@ class _PremiumLoadingViewState extends ConsumerState<PremiumLoadingView> {
                     letterSpacing: 2.5,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
 
                 // Dynamic Status Text
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
+                  duration: AppDurations.long2,
                   child: Text(
                     loadingMessages[_loadingPhase],
                     key: ValueKey<int>(_loadingPhase),

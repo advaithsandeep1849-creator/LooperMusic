@@ -10,6 +10,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'category_detail_wrapper.dart' show CategorySearch;
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class FoldersListView extends ConsumerWidget {
   const FoldersListView({super.key});
 
@@ -33,9 +35,9 @@ class FoldersListView extends ConsumerWidget {
           parent: LooperScrollPhysics(),
         ),
         padding: const EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
+          left: AppSpacing.s16,
+          right: AppSpacing.s16,
+          top: AppSpacing.s16,
           bottom: 200,
         ),
         itemCount: folders.length,

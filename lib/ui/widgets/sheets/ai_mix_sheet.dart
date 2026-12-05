@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/library/presentation/providers/library/library_notifier.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/features/playlists/data/services/playlist_service.dart';
@@ -283,8 +284,13 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
     return AppBottomSheetContainer(
       useBlurBG: true,
       overrideUseBlur: true,
-      showDragHandle: false,
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 16 + bottomInset),
+      showDragHandle: true,
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.s20,
+        AppSpacing.s14,
+        AppSpacing.s20,
+        AppSpacing.s16 + bottomInset,
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: availableContentH,
@@ -293,17 +299,6 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          Center(
-            child: Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
           Row(
             children: [
               Icon(LucideIcons.sparkles, color: accent, size: 22),

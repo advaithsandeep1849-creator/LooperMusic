@@ -33,13 +33,13 @@ class JellyfinTrack {
   final String? isrc;
 
   StreamFormat toStreamFormat() => StreamFormat(
-        codec: codec?.toLowerCase(),
-        kbps: bitrateKbps,
-        sampleRateHz: sampleRateHz,
-        bitDepth: bitDepth,
-        channels: channels,
-        verified: true,
-      );
+    codec: codec?.toLowerCase(),
+    kbps: bitrateKbps,
+    sampleRateHz: sampleRateHz,
+    bitDepth: bitDepth,
+    channels: channels,
+    verified: true,
+  );
 
   factory JellyfinTrack.fromJson(Map<String, dynamic> json) {
     final artists = json['Artists'];
@@ -115,9 +115,9 @@ class JellyfinApi {
       'MediaBrowser Client="LooperMusic", Device="Looper", DeviceId="looper", Version="1.0"';
 
   Map<String, String> get authHeaders => {
-        'X-Emby-Authorization': _authHeaderValue,
-        if (accessToken.isNotEmpty) 'X-Emby-Token': accessToken,
-      };
+    'X-Emby-Authorization': _authHeaderValue,
+    if (accessToken.isNotEmpty) 'X-Emby-Token': accessToken,
+  };
 
   Uri _uri(String path, [Map<String, String> params = const {}]) {
     final normalized = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');

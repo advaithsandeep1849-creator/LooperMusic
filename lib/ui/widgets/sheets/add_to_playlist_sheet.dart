@@ -14,6 +14,8 @@ import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Picks a playlist for [songs] from a bottom sheet - each playlist with its
 /// cover and song count, plus a button to create a new one - and adds them.
 /// Returns the playlist's name, or null if the sheet was dismissed.
@@ -105,7 +107,12 @@ class _AddToPlaylistSheet extends ConsumerWidget {
     final paths = {for (final song in songs) song.path};
 
     return AppBottomSheetContainer(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s12,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,9 +126,9 @@ class _AddToPlaylistSheet extends ConsumerWidget {
               color: Colors.white,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           PremiumSection(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             height: 56,
             useExpanded: false,
             onTap: () {
@@ -132,7 +139,7 @@ class _AddToPlaylistSheet extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(LucideIcons.plus, size: 20, color: accent),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.s8),
                 Text(
                   l10n.newPlaylist,
                   style: AppFonts.jostStyle(
@@ -144,10 +151,10 @@ class _AddToPlaylistSheet extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           if (playlists.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s24),
               child: Text(
                 l10n.noPlaylistsCreated,
                 textAlign: TextAlign.center,
@@ -170,15 +177,15 @@ class _AddToPlaylistSheet extends ConsumerWidget {
                   final playlist = playlists[index];
                   final hasAll = paths.every(playlist.songPaths.contains);
                   return InkWell(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: () {
                       AppHaptics.light();
                       Navigator.pop(context, playlist);
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 6,
+                        horizontal: AppSpacing.s4,
+                        vertical: AppSpacing.s6,
                       ),
                       child: Row(
                         children: [
@@ -186,9 +193,9 @@ class _AddToPlaylistSheet extends ConsumerWidget {
                             songPaths: playlist.songPaths,
                             coverPath: playlist.coverPath,
                             size: 52,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppRadius.ml),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: AppSpacing.s14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,7 +210,7 @@ class _AddToPlaylistSheet extends ConsumerWidget {
                                     color: Colors.white,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: AppSpacing.s2),
                                 Text(
                                   l10n.songsCount(playlist.songPaths.length),
                                   style: AppFonts.jostStyle(

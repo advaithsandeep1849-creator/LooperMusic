@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:looper_player/core/theme/app_assets.dart';
 import 'package:looper_player/core/utils/motion.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class SongPlaybackOverlay extends StatelessWidget {
   const SongPlaybackOverlay({
     super.key,
@@ -77,7 +79,7 @@ class SongPlaybackIndicator extends StatelessWidget {
             height: size,
             // Match the GIF's four columns and baseline, flattened while paused.
             child: Padding(
-              padding: EdgeInsets.only(top: size * 5.2 / 24),
+              padding: EdgeInsets.only(top: size * 5.2 / AppSpacing.s24),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 spacing: size * 0.8 / 24,

@@ -11,6 +11,8 @@ import 'lyrics_share_sheet.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Floating pill bar shown above the lyrics list while the user has an
 /// active multi-line selection (started via long-press in `AdvancedLyricLine`).
 /// Lets them cancel the selection or open the share preview.
@@ -28,18 +30,23 @@ class LyricsSelectionToolbar extends ConsumerWidget {
       ignoring: !selection.isActive,
       child: AnimatedSlide(
         offset: selection.isActive ? Offset.zero : const Offset(0, -0.3),
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
+        duration: AppDurations.medium1,
+        curve: AppCurves.standard,
         child: AnimatedOpacity(
           opacity: selection.isActive ? 1.0 : 0.0,
-          duration: const Duration(milliseconds: 200),
+          duration: AppDurations.short4,
           child: Container(
             margin: EdgeInsets.symmetric(horizontal: 16.s),
             height: 56,
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s6,
+              AppSpacing.s6,
+              AppSpacing.s6,
+              AppSpacing.s6,
+            ),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(AppRadius.x4l),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.3),
@@ -73,7 +80,7 @@ class LyricsSelectionToolbar extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpacing.s10),
                 Expanded(
                   child: Text(
                     context.l10n.linesSelected(selection.count),
@@ -102,10 +109,12 @@ class LyricsSelectionToolbar extends ConsumerWidget {
                   },
                   child: Container(
                     height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s18,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(AppRadius.xxl),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -115,7 +124,7 @@ class LyricsSelectionToolbar extends ConsumerWidget {
                           size: 14,
                           color: Colors.white,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: AppSpacing.s6),
                         Text(
                           context.l10n.share,
                           style: AppFonts.jostStyle(

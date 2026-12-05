@@ -9,6 +9,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/features/settings/domain/progress_bar_style.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 class ExpressiveSlider extends ConsumerStatefulWidget {
   final Duration position;
   final Duration duration;
@@ -77,7 +79,7 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
         return SizedBox(
           width: char == ':' ? 5 : 9,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+            duration: AppDurations.medium2,
             transitionBuilder: (Widget child, Animation<double> animation) {
               final isIn = (child as Text).data == char;
               // Digits roll through a clip: no fade, because a fading digit
@@ -128,7 +130,7 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
   /// Flat for the first 12% of the song (the "wave from start" setting being
   /// off), then grows in over the next 6% instead of popping in at 12%.
   static double _startRamp(double progress) =>
-      Curves.easeInOut.transform(((progress - 0.12) / 0.06).clamp(0.0, 1.0));
+      AppCurves.inOut.transform(((progress - 0.12) / 0.06).clamp(0.0, 1.0));
 
   Widget _buildStyledSlider(
     double displayValue,
@@ -195,8 +197,8 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
         ),
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: 0.0, end: targetAmplitude),
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOutCubic,
+          duration: AppDurations.medium3,
+          curve: AppCurves.inOutCubic,
           builder: (context, amplitude, child) {
             return SquigglySlider(
               value: displayValue,
@@ -247,19 +249,30 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
           ref.watch(settingsProvider.select(ProgressBarStyle.fromSettings)),
     );
 
+    final showRemaining = ref.watch(
+      settingsProvider.select((s) => s.showRemainingTime ?? false),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         sliderWidget,
         if (widget.showTimestamps) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildAnimatedDuration(_formatDuration(displayPosition), false),
-                _buildAnimatedDuration(_formatDuration(widget.duration), true),
+                _buildAnimatedDuration(
+                  UiUtils.formatTotalOrRemaining(
+                    displayPosition,
+                    widget.duration,
+                    showRemaining: showRemaining,
+                    showHours: widget.duration.inHours > 0,
+                  ),
+                  true,
+                ),
               ],
             ),
           ),

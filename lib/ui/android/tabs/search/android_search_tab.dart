@@ -40,6 +40,7 @@ import 'package:looper_player/features/library/presentation/providers/library/li
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'search_actions.dart';
 part 'search_header.dart';
 part 'search_idle.dart';
@@ -283,7 +284,7 @@ class _AndroidSearchTabState extends ConsumerState<AndroidSearchTab> {
                     ),
             ),
             SizedBox(
-              height: 2,
+              height: AppSpacing.s2,
               child: results != null && resultsAsync.isLoading
                   ? const LinearProgressIndicator(
                       minHeight: 2,

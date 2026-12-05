@@ -7,6 +7,8 @@ import 'package:looper_player/ui/widgets/collection_detail/collection_hero.dart'
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Pins the collection's back / + row. Once the big title scrolls under it,
 /// a small cover and the name slide in between the two buttons.
 class CollectionPinnedBar extends SliverPersistentHeaderDelegate {
@@ -155,7 +157,7 @@ class _PinnedBarState extends State<_PinnedBar> {
       valueListenable: _progress,
       builder: (context, progress, _) {
         final (background, reveal) = progress;
-        final t = Curves.easeOutCubic.transform(reveal);
+        final t = AppCurves.standard.transform(reveal);
         return HeaderBackdrop(
           progress: background,
           child: DecoratedBox(
@@ -168,12 +170,17 @@ class _PinnedBarState extends State<_PinnedBar> {
             ),
             child: BackdropGroup(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s12,
+                ),
                 child: Row(
                   children: [
                     PremiumSection(
                       useExpanded: false,
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(AppRadius.xxxl),
                       width: 48,
                       height: 48,
                       backgroundColor: Colors.white.withValues(alpha: 0.04),
@@ -194,7 +201,7 @@ class _PinnedBarState extends State<_PinnedBar> {
                             offset: Offset(0, 10 * (1 - t)),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                                horizontal: AppSpacing.s12,
                               ),
                               child: _MiniTitle(delegate: d, scale: t),
                             ),
@@ -206,10 +213,10 @@ class _PinnedBarState extends State<_PinnedBar> {
                       PremiumSection(
                         useExpanded: false,
                         borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(10),
-                          bottomLeft: Radius.circular(10),
-                          topRight: Radius.circular(32),
-                          bottomRight: Radius.circular(32),
+                          topLeft: Radius.circular(AppRadius.ml),
+                          bottomLeft: Radius.circular(AppRadius.ml),
+                          topRight: Radius.circular(AppRadius.x5l),
+                          bottomRight: Radius.circular(AppRadius.x5l),
                         ),
                         width: 48,
                         height: 48,
@@ -245,7 +252,7 @@ class _MiniTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const size = 36.0;
-    final radius = BorderRadius.circular(8);
+    final radius = BorderRadius.circular(AppRadius.md);
     final playlist = delegate.playlist;
     final cover = playlist != null
         ? PlaylistArtwork(
@@ -276,7 +283,7 @@ class _MiniTitle extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Transform.scale(scale: 0.8 + 0.2 * scale, child: cover),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpacing.s10),
         Flexible(
           child: Text(
             delegate.title,

@@ -137,7 +137,7 @@ class _SearchResultsBody extends ConsumerWidget {
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
             child: _TopResultCard(
               song: songs.first,
               query: query,
@@ -175,7 +175,7 @@ class _SearchResultsBody extends ConsumerWidget {
             height: 132,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
               itemCount: results.artists.length,
               itemBuilder: (context, index) {
                 final artist = results.artists[index];
@@ -205,7 +205,7 @@ class _SearchResultsBody extends ConsumerWidget {
             height: 184,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
               itemCount: results.albums.length,
               itemBuilder: (context, index) {
                 final album = results.albums[index];
@@ -263,7 +263,7 @@ class _SearchResultsBody extends ConsumerWidget {
       _SearchKind.all => _overview(ref, l10n),
       _SearchKind.songs => _allSongs(l10n),
       _SearchKind.artists => [
-        const SliverToBoxAdapter(child: SizedBox(height: 4)),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s4)),
         searchCardSliver(
           SliverList.builder(
             itemCount: results.artists.length,
@@ -273,7 +273,7 @@ class _SearchResultsBody extends ConsumerWidget {
         ),
       ],
       _SearchKind.albums => [
-        const SliverToBoxAdapter(child: SizedBox(height: 4)),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s4)),
         searchCardSliver(
           SliverList.builder(
             itemCount: results.albums.length,
@@ -283,7 +283,7 @@ class _SearchResultsBody extends ConsumerWidget {
         ),
       ],
       _SearchKind.playlists => [
-        const SliverToBoxAdapter(child: SizedBox(height: 4)),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s4)),
         searchCardSliver(
           SliverList.builder(
             itemCount: results.playlists.length,
@@ -293,7 +293,7 @@ class _SearchResultsBody extends ConsumerWidget {
         ),
       ],
       _SearchKind.genres => [
-        const SliverToBoxAdapter(child: SizedBox(height: 4)),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s4)),
         searchCardSliver(
           SliverList.builder(
             itemCount: results.genres.length,

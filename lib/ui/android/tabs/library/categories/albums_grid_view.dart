@@ -20,6 +20,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'library_categories_views.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 enum _AlbumSourceFilter { all, onDevice, youtube }
 
 class AlbumsGridView extends ConsumerStatefulWidget {
@@ -127,7 +129,12 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
               children: [
                 if (showOnline)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s20,
+                      AppSpacing.s12,
+                      AppSpacing.s20,
+                      AppSpacing.s12,
+                    ),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -141,7 +148,7 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                               () => _filter = _AlbumSourceFilter.all,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           FilterPill(
                             label: 'On Device (${albums.length})',
                             isSelected: _filter == _AlbumSourceFilter.onDevice,
@@ -150,7 +157,7 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                               () => _filter = _AlbumSourceFilter.onDevice,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.s8),
                           FilterPill(
                             label: 'YouTube Music (${onlineAlbums.length})',
                             isSelected: _filter == _AlbumSourceFilter.youtube,
@@ -174,7 +181,7 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                             padding: const EdgeInsets.only(
                               left: horizontalPadding,
                               right: horizontalPadding,
-                              top: 20,
+                              top: AppSpacing.s20,
                               bottom: 200,
                             ),
                             gridDelegate:
@@ -213,7 +220,7 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: AppSpacing.s12),
                                       Text(
                                         album.name,
                                         style: AppFonts.jostStyle(
@@ -262,7 +269,7 @@ class _OnlineAlbumCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       onTap: () => openOnlineCollection(context, album),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +277,7 @@ class _OnlineAlbumCard extends StatelessWidget {
           AspectRatio(
             aspectRatio: 1,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -292,7 +299,7 @@ class _OnlineAlbumCard extends StatelessWidget {
                     top: 6,
                     right: 6,
                     child: Container(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(AppSpacing.s4),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.6),
                         shape: BoxShape.circle,
@@ -308,7 +315,7 @@ class _OnlineAlbumCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
           Text(
             album.title,
             style: AppFonts.jostStyle(

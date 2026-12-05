@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Shared "nothing here yet" layout (icon badge + bold title + dimmed
 /// subtitle, optionally followed by an action) - used so every empty grid/
 /// list in the app reads at the same tier of polish instead of some falling
@@ -28,27 +30,30 @@ class EmptyStateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s24),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF282828),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.grey28,
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 40.0, horizontal: 24.0),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.s40,
+            horizontal: AppSpacing.s24,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(AppSpacing.s24),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white.withValues(alpha: 0.06),
                 ),
                 child: Icon(icon, size: 48, color: Colors.white70),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.s24),
               Text(
                 title.toUpperCase(),
                 textAlign: TextAlign.center,
@@ -60,7 +65,7 @@ class EmptyStateCard extends StatelessWidget {
                 ),
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.s12),
                 Text(
                   subtitle!,
                   textAlign: TextAlign.center,
@@ -71,7 +76,10 @@ class EmptyStateCard extends StatelessWidget {
                   ),
                 ),
               ],
-              if (action != null) ...[const SizedBox(height: 36), action!],
+              if (action != null) ...[
+                const SizedBox(height: AppSpacing.s36),
+                action!,
+              ],
             ],
           ),
         ),

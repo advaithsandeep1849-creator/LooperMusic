@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:isar_community/isar.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:looper_player/features/settings/domain/settings_visibility.dart';
 import '../../../../core/services/haptics/app_haptics.dart';
 import '../../../../core/services/screen_awake.dart';
 import '../../../../core/services/storage/db_service.dart';
@@ -66,6 +67,10 @@ extension SheetBlur on AppSettings {
   /// Whether the music bar blurs what's behind it.
   bool get musicBarShouldBlur =>
       enableDynamicTheming ? !disableBlur : blurMusicBar;
+
+  /// Whether the navigation bar blurs what's behind it.
+  bool get navbarShouldBlur =>
+      enableDynamicTheming ? !disableBlur : (blurNavbar ?? false);
 
   double get statusBarBlurSigma => _validBlur(
     statusBarBlurIntensity,
@@ -193,6 +198,13 @@ class Settings extends _$Settings {
         settings.dynamicLyrics = false;
         settings.blurredArtworkForLyrics = true;
         settings.settingsV3 = true;
+        needsSave = true;
+      }
+      // The lyrics font switch is gone: the Text panel's font (null = the
+      // style's own) is the only control. Who had it off keeps the default.
+      if (!settings.useNewFontLyrics) {
+        settings.customFontFamilyLyrics = null;
+        settings.useNewFontLyrics = true;
         needsSave = true;
       }
       if (!settings.lyricsOffsetEarlierMigrated) {
@@ -430,6 +442,7 @@ class Settings extends _$Settings {
       ..audioFocusRestartOnGain = s.audioFocusRestartOnGain
       ..disableSquiggle = s.disableSquiggle
       ..disableAnimatedDuration = s.disableAnimatedDuration
+      ..showRemainingTime = s.showRemainingTime
       ..progressBarThickness = s.progressBarThickness
       ..progressWaveHeight = s.progressWaveHeight
       ..progressWaveLength = s.progressWaveLength
@@ -449,12 +462,16 @@ class Settings extends _$Settings {
       ..disableBlur = s.disableBlur
       ..alwaysBlurSheets = s.alwaysBlurSheets
       ..blurMusicBar = s.blurMusicBar
+      ..blurNavbar = s.blurNavbar
       ..pillMusicBarPref = s.pillMusicBarPref
       ..classicNavbar = s.classicNavbar
       ..frostedMusicBarPref = s.frostedMusicBarPref
       ..musicBarStylePref = s.musicBarStylePref
       ..navbarStylePref = s.navbarStylePref
+      ..appBlurStylePref = s.appBlurStylePref
+      ..playerBlurStylePref = s.playerBlurStylePref
       ..statusBarBlur = s.statusBarBlur
+      ..pageHeaderBlurPref = s.pageHeaderBlurPref
       ..playerDynamicBackground = s.playerDynamicBackground
       ..enableInternet = s.enableInternet
       ..downloadArtwork = s.downloadArtwork
@@ -480,6 +497,7 @@ class Settings extends _$Settings {
       ..cardBlackBackground = s.cardBlackBackground
       ..cardAccentBackground = s.cardAccentBackground
       ..cardAccentColors = s.cardAccentColors
+      ..fullAccentColors = s.fullAccentColors
       ..playerStyleBlur = s.playerStyleBlur
       ..showAlbumNextToArtist = s.showAlbumNextToArtist
       ..showAlbumInQuickPicks = s.showAlbumInQuickPicks
@@ -662,6 +680,16 @@ class Settings extends _$Settings {
       ..ambientColorBackground = value ? false : s.ambientColorBackground,
   );
 
+  /// Sets the three lyrics background switches to one [LyricsBgKind].
+  Future<void> updateLyricsBackground(LyricsBgKind kind) => _update(
+    (s) => s
+      ..enableLyricsGradient =
+          kind == LyricsBgKind.accentGradient ||
+          kind == LyricsBgKind.artworkColors
+      ..ambientColorBackground = kind == LyricsBgKind.artworkColors
+      ..blurredArtworkForLyrics = kind == LyricsBgKind.blurredArtwork,
+  );
+
   Future<void> updateAmbientColorBackground(bool value) => _update(
     (s) => s
       ..ambientColorBackground = value
@@ -714,6 +742,9 @@ class Settings extends _$Settings {
       ..playerStyleAccent = value,
   );
 
+  Future<void> updateFullAccentColors(bool value) =>
+      _update((s) => s..fullAccentColors = value);
+
   // Black and accent backgrounds win over the blur, so turning the blur on
   // turns them off: otherwise the switch visibly did nothing.
   Future<void> updatePlayerStyleBlur(bool value) => _update((s) {
@@ -749,11 +780,19 @@ class Settings extends _$Settings {
   Future<void> updateEnableLyricsGradient(bool value) =>
       _update((s) => s..enableLyricsGradient = value);
 
-  Future<void> updateAnimatePlayerGradient(bool value) =>
-      _update((s) => s..animatePlayerGradient = value);
+  // Turning an animated gradient on also turns Dynamic Accent Color on, so
+  // it moves in the song's colours; it can be switched off again.
+  Future<void> updateAnimatePlayerGradient(bool value) => _update(
+    (s) => s
+      ..animatePlayerGradient = value
+      ..dynamicAccentColor = value || s.dynamicAccentColor,
+  );
 
-  Future<void> updateAnimateBackgroundGradient(bool value) =>
-      _update((s) => s..animateBackgroundGradient = value);
+  Future<void> updateAnimateBackgroundGradient(bool value) => _update(
+    (s) => s
+      ..animateBackgroundGradient = value
+      ..dynamicAccentColor = value || s.dynamicAccentColor,
+  );
 
   Future<void> updateEnableSlideGesture(bool value) =>
       _update((s) => s..enableSlideGesture = value);
@@ -799,9 +838,6 @@ class Settings extends _$Settings {
     }
   }
 
-  Future<void> updateKeepBackgroundGradient(bool value) =>
-      _update((s) => s..keepBackgroundGradient = value);
-
   Future<void> updateShowHomeArtists(bool value) =>
       _update((s) => s..showHomeArtists = value);
 
@@ -822,6 +858,9 @@ class Settings extends _$Settings {
 
   Future<void> updateDisableAnimatedDuration(bool disabled) =>
       _update((s) => s..disableAnimatedDuration = disabled);
+
+  Future<void> updateShowRemainingTime(bool value) =>
+      _update((s) => s..showRemainingTime = value);
 
   Future<void> updateProgressBarStyle(ProgressBarStyle style) =>
       _update(style.applyTo);
@@ -891,8 +930,15 @@ class Settings extends _$Settings {
   Future<void> updateDisableBlur(bool disabled) =>
       _update((s) => s..disableBlur = disabled);
 
-  Future<void> updateBlurMusicBar(bool value) =>
-      _update((s) => s..blurMusicBar = value);
+  // Frost is a kind of this blur: turning the blur off turns it off too.
+  Future<void> updateBlurMusicBar(bool value) => _update(
+    (s) => s
+      ..blurMusicBar = value
+      ..frostedMusicBarPref = value ? s.frostedMusicBarPref : false,
+  );
+
+  Future<void> updateBlurNavbar(bool value) =>
+      _update((s) => s..blurNavbar = value);
 
   Future<void> updateClassicNavbar(bool value) =>
       _update((s) => s..classicNavbar = value);
@@ -924,6 +970,9 @@ class Settings extends _$Settings {
   Future<void> updateStatusBarBlur(bool value) =>
       _update((s) => s..statusBarBlur = value);
 
+  Future<void> updatePageHeaderBlur(bool value) =>
+      _update((s) => s..pageHeaderBlurPref = value);
+
   Future<void> updatePlayerDynamicBackground(bool value) =>
       _update((s) => s..playerDynamicBackground = value);
 
@@ -935,21 +984,43 @@ class Settings extends _$Settings {
 
   Future<void> updateDynamicTheming(bool enabled) => _update((s) {
     s.enableDynamicTheming = enabled;
-    if (!enabled) {
-      // If dynamic theming is disabled, reset the accent to the default
-      // (white) when it is not one of the manual swatches.
-      const allowedColors = [
-        AppDefaults.accentColor,
-        0xFF41C25E,
-        0xFFF7EAA6,
-        0xFF448AFF,
-      ]; // White, Green, Yellow, Blue Accent
-      if (!allowedColors.contains(s.accentColor)) {
-        s.accentColor = AppDefaults.accentColor;
-      }
-    }
+    if (!enabled) _resetArtAccent(s);
     return s;
   });
+
+  /// Leaving Dynamic Theming: back to the default accent (white) when the
+  /// accent is not one of the manual swatches.
+  static void _resetArtAccent(AppSettings s) {
+    const allowedColors = [
+      AppDefaults.accentColor,
+      0xFF41C25E,
+      0xFFF7EAA6,
+      0xFF448AFF,
+    ]; // White, Green, Yellow, Blue Accent
+    if (!allowedColors.contains(s.accentColor)) {
+      s.accentColor = AppDefaults.accentColor;
+    }
+  }
+
+  /// Dynamic Theming's background card: one of Pure Black, Dark, Blur
+  /// (Dynamic Theming on) or Gradient, saved in the settings it replaced.
+  Future<void> updateAppBackground(AppBackgroundMode mode) => _update((s) {
+    final blur = mode == AppBackgroundMode.blur;
+    if (s.enableDynamicTheming && !blur) _resetArtAccent(s);
+    s
+      ..enableDynamicTheming = blur
+      ..keepBackgroundGradient = mode == AppBackgroundMode.gradient;
+    if (mode == AppBackgroundMode.pureBlack) s.darkTheme = true;
+    if (mode == AppBackgroundMode.dark) s.darkTheme = false;
+    return s;
+  });
+
+  /// Null: Classic (Theme) / the style's own blur (Now Playing).
+  Future<void> updateAppBlurStyle(String? value) =>
+      _update((s) => s..appBlurStylePref = value);
+
+  Future<void> updatePlayerBlurStyle(String? value) =>
+      _update((s) => s..playerBlurStylePref = value);
 
   Future<void> updateDarkTheme(bool enabled) =>
       _update((s) => s..darkTheme = enabled);

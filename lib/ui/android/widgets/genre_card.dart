@@ -8,6 +8,8 @@ import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// A genre as a gradient card - its name, song count and a tilted cover in
 /// the corner - that opens the genre's songs on tap. Used by the genres grid
 /// and the home tab's genre row; [hapticOnTap] is the home row's tap tick.
@@ -56,7 +58,7 @@ class GenreCard extends ConsumerWidget {
               songs: songs,
             );
       },
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(AppRadius.xxxl),
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
@@ -65,7 +67,7 @@ class GenreCard extends ConsumerWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.xxxl),
           border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
           boxShadow: [
             BoxShadow(
@@ -88,7 +90,7 @@ class GenreCard extends ConsumerWidget {
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.4),
@@ -98,7 +100,7 @@ class GenreCard extends ConsumerWidget {
                       ],
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       child: OptimizedImage(
                         imagePath: firstSongWithArt.artPath,
                         fit: BoxFit.cover,
@@ -118,7 +120,7 @@ class GenreCard extends ConsumerWidget {
                     height: 60,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: const Icon(
                       LucideIcons.music,

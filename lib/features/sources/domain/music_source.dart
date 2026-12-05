@@ -74,11 +74,11 @@ class MatchTarget {
   final bool? explicit;
 
   factory MatchTarget.fromSong(Song song) => MatchTarget(
-        title: song.title,
-        artist: song.artist ?? '',
-        album: song.album,
-        durationMs: song.duration,
-      );
+    title: song.title,
+    artist: song.artist ?? '',
+    album: song.album,
+    durationMs: song.duration,
+  );
 }
 
 /// A URL mpv can open, and what the source says is on the end of it.

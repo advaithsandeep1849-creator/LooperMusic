@@ -48,6 +48,7 @@ import 'hold_bloom.dart';
 import 'home_hero.dart';
 import 'package:looper_player/ui/widgets/common/home_design_kit.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
 part 'home_sections.dart';
 part 'home_reorder.dart';
 
@@ -80,7 +81,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
   );
   late final _modeFade = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
+    duration: AppDurations.medium2,
     value: 1,
   );
   Timer? _holdTimer;
@@ -182,8 +183,8 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
     if (_hold.value > 0) {
       _hold.animateBack(
         0,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
+        duration: AppDurations.medium1,
+        curve: AppCurves.standard,
       );
     }
   }
@@ -520,10 +521,10 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
                 title: l10n.homeForYou,
                 // Right under the hero when it is the first row.
                 padding: EdgeInsets.fromLTRB(
-                  23,
-                  visibleRows.isEmpty ? 0 : 36,
-                  16,
-                  19,
+                  AppSpacing.s23,
+                  visibleRows.isEmpty ? 0 : AppSpacing.s36,
+                  AppSpacing.s16,
+                  AppSpacing.s19,
                 ),
                 trailing: HomeRoundButton(
                   semanticLabel: l10n.playAll,
@@ -603,7 +604,9 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
             ),
           ),
         );
-        slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 16)));
+        slivers.add(
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s16)),
+        );
       } else if (section == 'playlists') {
         if (showHomePlaylists && (playlists.isNotEmpty || loadingInParts)) {
           final displayCount = math.min(15, playlists.length);
@@ -780,7 +783,9 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
               child: RecentSongPills(songs: recentSongs, horizontalPadding: 16),
             ),
           );
-          slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 16)));
+          slivers.add(
+            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.s16)),
+          );
         }
       }
       if (slivers.isNotEmpty) {
@@ -800,7 +805,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
       SliverToBoxAdapter(
         child: RepaintBoundary(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: AppDurations.short4,
             child: _reordering
                 ? Padding(
                     padding: EdgeInsets.only(
@@ -813,7 +818,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
         ),
       ),
       SliverFadeTransition(
-        opacity: CurvedAnimation(parent: _modeFade, curve: Curves.easeOutCubic),
+        opacity: CurvedAnimation(parent: _modeFade, curve: AppCurves.standard),
         sliver: _reordering
             ? _buildReorderList(
                 l10n: l10n,

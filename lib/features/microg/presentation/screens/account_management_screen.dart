@@ -14,6 +14,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
+import 'package:looper_player/core/theme/app_tokens.dart';
+
 /// Settings > Online music > Google account: sign in (microG or Google's
 /// page), see who is signed in, sign out.
 class AccountManagementScreen extends ConsumerStatefulWidget {
@@ -99,7 +101,7 @@ class _AccountManagementScreenState
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
         children: [
           if (busy) const LinearProgressIndicator(),
           if (auth.status == AuthStatus.expired)
@@ -185,7 +187,7 @@ class _AccountManagementScreenState
             ),
           ],
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.s16),
             child: Text(l10n.accountRisk, style: _sub()),
           ),
         ],
@@ -194,7 +196,10 @@ class _AccountManagementScreenState
   }
 
   Widget _note(String text, Color color) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.s16,
+      vertical: AppSpacing.s8,
+    ),
     child: Text(text, style: AppFonts.jostStyle(color: color, fontSize: 13)),
   );
 }

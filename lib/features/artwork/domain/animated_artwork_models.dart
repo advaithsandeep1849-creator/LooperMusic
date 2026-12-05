@@ -171,7 +171,12 @@ class AnimatedArtwork {
   /// Misses saved before the song-title fallback lookup (2026-12-01) are
   /// asked again: a wrong album tag made them miss.
   // shortcut: one-off cutoff, drop once those caches have aged out (2027).
-  static final _missesValidFrom = DateTime.utc(2026, 12, 1, 7).millisecondsSinceEpoch;
+  static final _missesValidFrom = DateTime.utc(
+    2026,
+    12,
+    1,
+    7,
+  ).millisecondsSinceEpoch;
 
   bool get isExpired {
     if (!hasMotion && fetchedAt < _missesValidFrom) return true;

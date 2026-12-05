@@ -5,17 +5,20 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
     Widget card(IconData icon, String label, String value) {
       return Expanded(
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.s10,
+            horizontal: AppSpacing.s12,
+          ),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(icon, size: 16, color: Colors.white38),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.s6),
               Text(
                 value,
                 style: AppFonts.jostStyle(
@@ -24,7 +27,7 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
                   fontSize: 14,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.s2),
               Text(
                 label,
                 style: AppFonts.jostStyle(color: Colors.white38, fontSize: 11),
@@ -42,13 +45,13 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
           context.l10n.lyricsEditorLines,
           '$_usableLineCount',
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         card(
           LucideIcons.clock,
           context.l10n.lyricsEditorStamped,
           '$_stampedLineCount',
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.s8),
         card(
           LucideIcons.timer,
           context.l10n.nowLabel,
@@ -71,12 +74,12 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpacing.s4),
         Text(
           l10n.lyricsTextHelperDesc,
           style: AppFonts.jostStyle(color: Colors.white38, fontSize: 11),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         TextField(
           controller: _lyricsTextController,
           minLines: 4,
@@ -88,13 +91,13 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
             filled: true,
             fillColor: Colors.white.withValues(alpha: 0.02),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               borderSide: BorderSide(
                 color: Colors.white.withValues(alpha: 0.06),
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               borderSide: BorderSide(
                 color: Theme.of(
                   context,
@@ -122,16 +125,16 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
             fontSize: 14,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _buildPlaybackTools(context),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         _buildShiftTools(context),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.s8),
         ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _lines.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s8),
           itemBuilder: (context, index) {
             final line = _lines[index];
             final selected = index == _selectedLineIndex;
@@ -139,12 +142,12 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
                 ? ''
                 : _formatTimestampText(line.timestamp!);
             return Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.s12),
               decoration: BoxDecoration(
                 color: selected
                     ? Colors.white.withValues(alpha: 0.04)
                     : Colors.white.withValues(alpha: 0.02),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: selected
                       ? accentColor.withValues(alpha: 0.3)
@@ -186,7 +189,7 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     line.text.isEmpty
                         ? context.l10n.lyricsEditorEmptyLine
@@ -197,7 +200,7 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.s8),
                   TextFormField(
                     initialValue: timestampText,
                     onTap: () => _selectLine(index),
@@ -221,13 +224,13 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
                       fillColor: Colors.white.withValues(alpha: 0.01),
                       isDense: true,
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         borderSide: BorderSide(
                           color: Colors.white.withValues(alpha: 0.05),
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         borderSide: BorderSide(
                           color: accentColor.withValues(alpha: 0.4),
                         ),
@@ -248,10 +251,10 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
 
     return Container(
       constraints: BoxConstraints(maxHeight: compact ? 180 : 250),
-      margin: const EdgeInsets.only(top: 8),
+      margin: const EdgeInsets.only(top: AppSpacing.s8),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.01),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: ListView.separated(
@@ -271,8 +274,8 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
               onTap: () => _selectLine(index),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                  horizontal: AppSpacing.s12,
+                  vertical: AppSpacing.s10,
                 ),
                 child: Row(
                   children: [
@@ -295,7 +298,7 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppSpacing.s10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,7 +317,7 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
                               fontSize: 13,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: AppSpacing.s2),
                           Text(
                             line.timestamp == null
                                 ? context.l10n.lyricsEditorNotStamped
@@ -340,17 +343,17 @@ extension _LyricsEditorViews on _LyricsEditorBottomSheetState {
   Widget _buildSaveNotice(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(LucideIcons.info, size: 16, color: Colors.white38),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.s8),
           Expanded(
             child: Text(
               l10n.lyricsSaveLrcExplain,
