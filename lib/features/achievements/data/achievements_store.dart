@@ -297,4 +297,63 @@ class AchievementsStore {
     }
     return null;
   }
+
+  /// Exports achievements state for Looper's backup/restore.
+  Future<Map<String, dynamic>> exportSnapshot() async {
+    final state = await load();
+    return {
+      'postUpdatePlays': state.postUpdatePlays,
+      'unlocked': {
+        for (final e in state.unlocked.entries)
+          e.key.name: e.value.toIso8601String(),
+      },
+      'pending': state.pending.map((e) => e.name).toList(),
+      'triedStyles': state.triedStyles.toList(),
+    };
+  }
+
+  /// Merges restored achievements from a backup without losing any already
+  /// unlocked locally (keeps earliest unlock date per achievement).
+  Future<void> importSnapshot(Map<String, dynamic> raw) async {
+    final current = await load();
+    final mergedUnlocked = Map<AchievementId, DateTime>.from(current.unlocked);
+    final rawUnlocked = raw['unlocked'] as Map<String, dynamic>? ?? const {};
+    for (final entry in rawUnlocked.entries) {
+      final id = _parseId(entry.key);
+      final dt = DateTime.tryParse(entry.value.toString());
+      if (id != null && dt != null) {
+        final existing = mergedUnlocked[id];
+        if (existing == null || dt.isBefore(existing)) {
+          mergedUnlocked[id] = dt;
+        }
+      }
+    }
+
+    final mergedPending = Set<AchievementId>.from(current.pending);
+    for (final item in (raw['pending'] as List? ?? const [])) {
+      final id = _parseId(item.toString());
+      if (id != null && !mergedUnlocked.containsKey(id)) {
+        mergedPending.add(id);
+      }
+    }
+
+    final mergedStyles = Set<String>.from(current.triedStyles)
+      ..addAll(
+        (raw['triedStyles'] as List? ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty),
+      );
+
+    final importedPlays = (raw['postUpdatePlays'] as num?)?.toInt() ?? 0;
+    final mergedPlays = importedPlays > current.postUpdatePlays
+        ? importedPlays
+        : current.postUpdatePlays;
+
+    await _saveState(
+      postUpdatePlays: mergedPlays,
+      unlocked: mergedUnlocked,
+      pending: mergedPending,
+      triedStyles: mergedStyles,
+    );
+  }
 }

@@ -21,6 +21,8 @@ import 'package:looper_player/features/microg/domain/auth_session.dart';
 import 'package:looper_player/features/microg/presentation/providers/auth_provider.dart';
 import 'backup_crypto.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
+import 'package:looper_player/features/achievements/data/achievements_store.dart';
+import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
 
@@ -110,6 +112,8 @@ class ImportExportService {
       final settingsJson = await DbService.isar.appSettings
           .where()
           .exportJson();
+      final achievementsSnapshot =
+          await AchievementsStore.instance.exportSnapshot();
 
       // 6. Construct JSON structure
       final backup = {
@@ -119,6 +123,7 @@ class ImportExportService {
         'playStats': statsJson,
         'customEqPresets': customEqPresets,
         'excludedFolders': excludedFolders,
+        'achievements': achievementsSnapshot,
         if (settingsJson.isNotEmpty) 'settings': _jsonSafe(settingsJson.first),
       };
 
@@ -212,6 +217,11 @@ class ImportExportService {
       final statsMerged = await _importPlayStats(backup);
       await _importCustomEqPresets(ref, backup);
       await _importExcludedFolders(ref, backup);
+      final rawAchievements = backup['achievements'];
+      if (rawAchievements is Map<String, dynamic>) {
+        await AchievementsStore.instance.importSnapshot(rawAchievements);
+        await ref.read(achievementsProvider.notifier).reload();
+      }
       final settings = backup['settings'];
       if (settings is Map<String, dynamic> &&
           context.mounted &&

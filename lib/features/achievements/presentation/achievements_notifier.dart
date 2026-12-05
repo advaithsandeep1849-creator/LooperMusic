@@ -78,6 +78,8 @@ class AchievementsNotifier extends Notifier<AchievementsState> {
     );
   }
 
+  Future<void> reload() => _hydrate();
+
   void dismissToast() {
     if (state.toastBatch.isNotEmpty) {
       state = state.copyWith(toastBatch: const []);
