@@ -80,8 +80,6 @@ class AchievementsScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.s16),
               PremiumSection(
                 useExpanded: false,
-                useBlur: true,
-                forceBlur: true,
                 padding: const EdgeInsets.all(AppSpacing.s16),
                 borderRadius: BorderRadius.circular(AppRadius.xxxl),
                 child: Column(

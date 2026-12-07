@@ -291,7 +291,6 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
 
     return AppBottomSheetContainer(
       useBlurBG: true,
-      overrideUseBlur: true,
       showDragHandle: true,
       padding: EdgeInsets.fromLTRB(
         AppSpacing.s20,

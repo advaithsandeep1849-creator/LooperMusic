@@ -12,6 +12,14 @@ class AchievementsStore {
 
   static const int requiredPlaysGate = 3;
 
+  ({
+    int postUpdatePlays,
+    Map<AchievementId, DateTime> unlocked,
+    Set<AchievementId> pending,
+    Set<String> triedStyles,
+  })? _cache;
+  bool _historyEvaluatedThisSession = false;
+
   Future<File> _file() async {
     final dir = await getApplicationSupportDirectory();
     return File('${dir.path}${Platform.pathSeparator}achievements.json');
@@ -22,25 +30,28 @@ class AchievementsStore {
     Map<AchievementId, DateTime> unlocked,
     Set<AchievementId> pending,
     Set<String> triedStyles,
-  })> load() async {
+  })> load({bool forceReload = false}) async {
+    if (!forceReload && _cache != null) return _cache!;
     try {
       final file = await _file();
       if (!await file.exists()) {
-        return (
+        _cache = (
           postUpdatePlays: 0,
           unlocked: <AchievementId, DateTime>{},
           pending: <AchievementId>{},
           triedStyles: <String>{},
         );
+        return _cache!;
       }
       final raw = await file.readAsString();
       if (raw.trim().isEmpty) {
-        return (
+        _cache = (
           postUpdatePlays: 0,
           unlocked: <AchievementId, DateTime>{},
           pending: <AchievementId>{},
           triedStyles: <String>{},
         );
+        return _cache!;
       }
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       final plays = (decoded['postUpdatePlays'] as num?)?.toInt() ?? 0;
@@ -66,19 +77,21 @@ class AchievementsStore {
           .where((e) => e.isNotEmpty)
           .toSet();
 
-      return (
+      _cache = (
         postUpdatePlays: plays,
         unlocked: unlocked,
         pending: pending,
         triedStyles: triedStyles,
       );
+      return _cache!;
     } catch (_) {
-      return (
+      _cache = (
         postUpdatePlays: 0,
         unlocked: <AchievementId, DateTime>{},
         pending: <AchievementId>{},
         triedStyles: <String>{},
       );
+      return _cache!;
     }
   }
 
@@ -88,6 +101,12 @@ class AchievementsStore {
     required Set<AchievementId> pending,
     required Set<String> triedStyles,
   }) async {
+    _cache = (
+      postUpdatePlays: postUpdatePlays,
+      unlocked: Map<AchievementId, DateTime>.unmodifiable(unlocked),
+      pending: Set<AchievementId>.unmodifiable(pending),
+      triedStyles: Set<String>.unmodifiable(triedStyles),
+    );
     final file = await _file();
     if (!await file.parent.exists()) {
       await file.parent.create(recursive: true);
@@ -126,10 +145,22 @@ class AchievementsStore {
 
     final newlyUnlocked = <AchievementDefinition>[];
     if (plays >= requiredPlaysGate) {
-      final earned = <AchievementId>{
-        ...pending,
-        ...evaluatePlayHistory(events),
-      };
+      final earned = <AchievementId>{...pending};
+      if (!_historyEvaluatedThisSession || plays == requiredPlaysGate) {
+        earned.addAll(evaluatePlayHistory(events));
+        _historyEvaluatedThisSession = true;
+      } else {
+        // Fast O(1) incremental checks on subsequent song changes.
+        final now = DateTime.now();
+        if (now.hour >= 0 && now.hour < 4) {
+          earned.add(AchievementId.nightOwl);
+        } else if (now.hour >= 5 && now.hour < 8) {
+          earned.add(AchievementId.earlyBird);
+        }
+        if (events.length >= 100) {
+          earned.add(AchievementId.centuryPlays);
+        }
+      }
       if (triedStyles.length >= 3) {
         earned.add(AchievementId.styleSwitcher);
       }

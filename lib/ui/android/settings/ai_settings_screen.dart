@@ -191,8 +191,6 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               children: [
                 PremiumSection(
                   useExpanded: false,
-                  useBlur: true,
-                  forceBlur: true,
                   padding: const EdgeInsets.all(16),
                   borderRadius: BorderRadius.circular(24),
                   child: Column(
@@ -365,8 +363,6 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
 
                 PremiumSection(
                   useExpanded: false,
-                  useBlur: true,
-                  forceBlur: true,
                   padding: const EdgeInsets.all(16),
                   borderRadius: BorderRadius.circular(24),
                   child: Column(

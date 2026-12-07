@@ -656,8 +656,9 @@ class _GlowWavePainter extends CustomPainter {
 
   final Paint _trackPaint = Paint()..style = PaintingStyle.stroke..strokeCap = StrokeCap.round;
   final Paint _glowPaint = Paint()
-    ..style = PaintingStyle.fill
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.5);
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
   final Paint _fillPaint = Paint()..style = PaintingStyle.fill;
   final Paint _thumbPaint = Paint()..style = PaintingStyle.fill;
 
@@ -764,7 +765,13 @@ class _GlowWavePainter extends CustomPainter {
         ],
       ).createShader(bounds);
 
-      _glowPaint.color = activeColor.withValues(alpha: 0.52);
+      _glowPaint
+        ..color = activeColor.withValues(alpha: 0.16)
+        ..strokeWidth = 7.0;
+      canvas.drawPath(path, _glowPaint);
+      _glowPaint
+        ..color = activeColor.withValues(alpha: 0.28)
+        ..strokeWidth = 3.5;
       canvas.drawPath(path, _glowPaint);
 
       _fillPaint.shader = shader;

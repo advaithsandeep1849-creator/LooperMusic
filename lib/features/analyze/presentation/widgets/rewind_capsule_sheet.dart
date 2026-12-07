@@ -222,18 +222,19 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet>
 
     return AppBottomSheetContainer(
       useBlurBG: true,
-      overrideUseBlur: true,
       showDragHandle: true,
       height: height,
       padding: EdgeInsets.zero,
       child: Stack(
         children: [
           Positioned.fill(
-            child: _CapsuleAuroraBackdrop(
-              animation: _ambientController,
-              accent: accent,
-              pageIndex: _pageIndex,
-              reduceMotion: reduceMotion,
+            child: RepaintBoundary(
+              child: _CapsuleAuroraBackdrop(
+                animation: _ambientController,
+                accent: accent,
+                pageIndex: _pageIndex,
+                reduceMotion: reduceMotion,
+              ),
             ),
           ),
           Column(
