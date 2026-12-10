@@ -23,6 +23,7 @@ import 'backup_crypto.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/achievements/data/achievements_store.dart';
 import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
+import 'package:looper_player/features/analyze/presentation/providers/analyze_notifier.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
 
@@ -114,6 +115,21 @@ class ImportExportService {
           .exportJson();
       final achievementsSnapshot =
           await AchievementsStore.instance.exportSnapshot();
+      final playEvents = await DbService.isar.playEvents.where().findAll();
+      final playEventsJson = playEvents
+          .map(
+            (e) => {
+              'songPath': e.songPath,
+              'songTitle': e.songTitle,
+              'artist': e.artist,
+              'album': e.album,
+              'genre': e.genre,
+              'durationMs': e.durationMs,
+              'listenedMs': e.listenedMs,
+              'playedAt': e.playedAt.toIso8601String(),
+            },
+          )
+          .toList();
 
       // 6. Construct JSON structure
       final backup = {
@@ -121,6 +137,7 @@ class ImportExportService {
         'favorites': favoritesJson,
         'playlists': playlistsJson,
         'playStats': statsJson,
+        'playEvents': playEventsJson,
         'customEqPresets': customEqPresets,
         'excludedFolders': excludedFolders,
         'achievements': achievementsSnapshot,
@@ -215,6 +232,10 @@ class ImportExportService {
       final favoritesMerged = await _importFavorites(backup);
       final playlistsCreated = await _importPlaylists(backup);
       final statsMerged = await _importPlayStats(backup);
+      final eventsImported = await _importPlayEvents(backup);
+      if (eventsImported > 0) {
+        ref.invalidate(playEventsProvider);
+      }
       await _importCustomEqPresets(ref, backup);
       await _importExcludedFolders(ref, backup);
       final rawAchievements = backup['achievements'];
@@ -783,6 +804,74 @@ class ImportExportService {
       'ImportExportService: Merged play stats for ${toUpdate.length} songs.',
     );
     return toUpdate.length;
+  }
+
+  static Future<int> _importPlayEvents(Map<String, dynamic> backup) async {
+    final raw = backup['playEvents'] as List<dynamic>? ?? const [];
+    if (raw.isEmpty) return 0;
+
+    final existing = await DbService.isar.playEvents.where().findAll();
+    final seenKeys = <String>{
+      for (final e in existing)
+        '${e.songPath}|${e.playedAt.millisecondsSinceEpoch}',
+    };
+
+    final allSongs = await DbService.isar.songs.where().findAll();
+    final byPath = <String, Song>{for (final s in allSongs) s.path: s};
+    final byTitleArtist = <String, Song>{};
+    for (final s in allSongs) {
+      final key =
+          '${s.title.trim().toLowerCase()}|${(s.artist ?? '').trim().toLowerCase()}';
+      byTitleArtist.putIfAbsent(key, () => s);
+    }
+
+    final toInsert = <PlayEvent>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final songPath = (item['songPath'] as String? ?? '').trim();
+      final songTitle = (item['songTitle'] as String? ?? '').trim();
+      final artist = item['artist'] as String?;
+      final album = item['album'] as String?;
+      final playedAtRaw = item['playedAt']?.toString();
+      final playedAt = playedAtRaw != null
+          ? DateTime.tryParse(playedAtRaw)
+          : (item['playedAtMs'] is int
+              ? DateTime.fromMillisecondsSinceEpoch(item['playedAtMs'] as int)
+              : null);
+      if (playedAt == null || (songPath.isEmpty && songTitle.isEmpty)) continue;
+
+      final titleArtistKey =
+          '${songTitle.toLowerCase()}|${(artist ?? '').trim().toLowerCase()}';
+      final matched = byPath[songPath] ?? byTitleArtist[titleArtistKey];
+      final resolvedPath = matched?.path ?? songPath;
+      if (resolvedPath.isEmpty) continue;
+
+      final dedupKey = '$resolvedPath|${playedAt.millisecondsSinceEpoch}';
+      if (!seenKeys.add(dedupKey)) continue;
+
+      final event = PlayEvent()
+        ..songId = matched?.id
+        ..songPath = resolvedPath
+        ..songTitle =
+            matched?.title ?? (songTitle.isNotEmpty ? songTitle : 'Unknown')
+        ..artist = matched?.artist ?? artist
+        ..album = matched?.album ?? album
+        ..genre = matched?.genre ?? (item['genre'] as String?)
+        ..durationMs = matched?.duration ?? (item['durationMs'] as int?)
+        ..listenedMs = (item['listenedMs'] as num?)?.toInt() ?? 0
+        ..playedAt = playedAt;
+      toInsert.add(event);
+    }
+
+    if (toInsert.isNotEmpty) {
+      await DbService.isar.writeTxn(
+        () => DbService.isar.playEvents.putAll(toInsert),
+      );
+    }
+    LoggerHelper.write(
+      'ImportExportService: Imported ${toInsert.length} play events.',
+    );
+    return toInsert.length;
   }
 
   static Future<void> _importCustomEqPresets(

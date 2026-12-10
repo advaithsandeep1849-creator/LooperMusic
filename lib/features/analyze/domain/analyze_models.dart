@@ -245,17 +245,72 @@ class AnalyzeSnapshot {
     String unknownLabel = 'Unknown',
     DateTime? now,
   }) {
-    // Plays that have real listened time on record, per song. Anything in
-    // playCount beyond this predates listen tracking (or never got past the
-    // first checkpoint) and is credited by [_untrackedPlayCredit] instead.
+    // Aggregate PlayEvent totals per songPath so imported/external history
+    // (e.g. PixelPlayer/Spotify imports or tracks not currently in Isar)
+    // is reflected alongside live Song.playCount/totalListenedMs.
     final trackedPlays = <String, int>{};
+    final eventCountByPath = <String, int>{};
+    final eventMsByPath = <String, int>{};
+    final latestEventByPath = <String, PlayEvent>{};
     for (final e in events) {
+      eventCountByPath[e.songPath] = (eventCountByPath[e.songPath] ?? 0) + 1;
+      final ms = e.listenedMs > 0 ? e.listenedMs : (e.durationMs ?? 0);
+      eventMsByPath[e.songPath] = (eventMsByPath[e.songPath] ?? 0) + ms;
       if (e.listenedMs > 0) {
         trackedPlays[e.songPath] = (trackedPlays[e.songPath] ?? 0) + 1;
       }
+      final prev = latestEventByPath[e.songPath];
+      if (prev == null || e.playedAt.isAfter(prev.playedAt)) {
+        latestEventByPath[e.songPath] = e;
+      }
     }
+
+    final seenPaths = <String>{};
+    final effectiveSongs = <Song>[];
+    for (final s in songs) {
+      seenPaths.add(s.path);
+      final evCount = eventCountByPath[s.path] ?? 0;
+      final evMs = eventMsByPath[s.path] ?? 0;
+      if (evCount > s.playCount || evMs > s.totalListenedMs) {
+        final copy = Song()
+          ..id = s.id
+          ..path = s.path
+          ..title = s.title
+          ..artist = s.artist
+          ..album = s.album
+          ..genre = s.genre
+          ..duration = s.duration
+          ..dateAdded = s.dateAdded
+          ..isFavorite = s.isFavorite
+          ..playCount = evCount > s.playCount ? evCount : s.playCount
+          ..totalListenedMs = evMs > s.totalListenedMs ? evMs : s.totalListenedMs
+          ..lastPlayed = s.lastPlayed ?? latestEventByPath[s.path]?.playedAt
+          ..artPath = s.artPath;
+        effectiveSongs.add(copy);
+      } else {
+        effectiveSongs.add(s);
+      }
+    }
+
+    for (final entry in latestEventByPath.entries) {
+      final path = entry.key;
+      if (seenPaths.contains(path)) continue;
+      final e = entry.value;
+      final virtualSong = Song()
+        ..path = path
+        ..title = e.songTitle
+        ..artist = e.artist
+        ..album = e.album
+        ..genre = e.genre
+        ..duration = e.durationMs ?? 0
+        ..playCount = eventCountByPath[path] ?? 0
+        ..totalListenedMs = eventMsByPath[path] ?? 0
+        ..lastPlayed = e.playedAt;
+      effectiveSongs.add(virtualSong);
+    }
+
     final scores = <String, double>{
-      for (final s in songs)
+      for (final s in effectiveSongs)
         if (s.playCount > 0 || s.totalListenedMs > 0)
           s.path: listenScore(s, trackedPlays: trackedPlays[s.path] ?? 0),
     };
@@ -265,7 +320,9 @@ class AnalyzeSnapshot {
     // it was started: ten 5-second skips must not outrank three full listens.
     // Ties fall back to raw plays, then to the more recently played song.
     final playedSongs =
-        songs.where((s) => s.playCount > 0 || s.totalListenedMs > 0).toList()
+        effectiveSongs
+            .where((s) => s.playCount > 0 || s.totalListenedMs > 0)
+            .toList()
           ..sort((a, b) {
             final byScore = scoreOf(b).compareTo(scoreOf(a));
             if (byScore != 0) return byScore;
@@ -276,12 +333,12 @@ class AnalyzeSnapshot {
             return bLast.compareTo(aLast);
           });
 
-    final totalPlays = songs.fold<int>(0, (sum, s) => sum + s.playCount);
+    final totalPlays = effectiveSongs.fold<int>(0, (sum, s) => sum + s.playCount);
     // Real, tracked listening time - a sum of Song.totalListenedMs, which is
     // topped up from actual mpv playback (see PlaybackNotifier's listen-
     // segment tracking), never assumed from playCount * duration. A song
     // played for 2 seconds then skipped only ever contributes ~2000ms here.
-    final totalListenedMs = songs.fold<int>(
+    final totalListenedMs = effectiveSongs.fold<int>(
       0,
       (sum, s) => sum + s.totalListenedMs,
     );
