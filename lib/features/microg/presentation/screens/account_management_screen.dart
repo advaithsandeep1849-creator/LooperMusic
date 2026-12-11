@@ -80,7 +80,7 @@ class _AccountManagementScreenState
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: l10n.accountPrivacyTitle,
-            onPressed: () => showDialog<void>(
+            onPressed: () => showTaskDialog<void>(
               context: context,
               builder: (dialogContext) => AlertDialog(
                 backgroundColor: Theme.of(
@@ -147,10 +147,7 @@ class _AccountManagementScreenState
               },
             ),
             SwitchListTile(
-              secondary: const Icon(
-                LucideIcons.eyeOff,
-                color: Colors.white70,
-              ),
+              secondary: const Icon(LucideIcons.eyeOff, color: Colors.white70),
               title: Text(l10n.privateSession, style: _title()),
               subtitle: Text(l10n.privateSessionDesc, style: _sub()),
               value: ref.watch(
@@ -162,10 +159,7 @@ class _AccountManagementScreenState
               },
             ),
             SwitchListTile(
-              secondary: const Icon(
-                LucideIcons.history,
-                color: Colors.white70,
-              ),
+              secondary: const Icon(LucideIcons.history, color: Colors.white70),
               title: Text(l10n.sendPlaysToYouTube, style: _title()),
               subtitle: Text(l10n.sendPlaysToYouTubeDesc, style: _sub()),
               value: ref.watch(
@@ -204,7 +198,10 @@ class _AccountManagementScreenState
                     LucideIcons.refreshCw,
                     color: Colors.white70,
                   ),
-                  title: Text(l10n.pendingSyncChanges(pending), style: _title()),
+                  title: Text(
+                    l10n.pendingSyncChanges(pending),
+                    style: _title(),
+                  ),
                   subtitle: Text(l10n.tapToSyncNow, style: _sub()),
                   onTap: () => SyncQueue.instance.drain(force: true),
                 );
