@@ -29,8 +29,7 @@ Route<T> drillRoute<T>(Widget page, {RouteSettings? settings}) {
   return PageRouteBuilder<T>(
     settings: settings,
     opaque: true,
-    transitionDuration: AppDurations.medium2,
-    // Back is quicker than the push: the user already knows where it goes.
+    transitionDuration: AppDurations.medium1,
     reverseTransitionDuration: AppDurations.medium1,
     pageBuilder: (context, animation, secondaryAnimation) =>
         SheetBackdrop(child: page),
@@ -40,12 +39,13 @@ Route<T> drillRoute<T>(Widget page, {RouteSettings? settings}) {
         curve: AppCurves.emphasized,
         reverseCurve: AppCurves.emphasizedExit,
       );
-      // On pop the backdrop clears in the first half and the content fades
-      // a little behind it, so the page below eases in instead of snapping
-      // on in the last frame (the old "black flash").
+      // On push, fade the surface backdrop in over the first 35% (matching the
+      // tab crossfade) so the outgoing page below visibly slides/fades out.
+      // On pop, clear the backdrop in the first half so the page below eases
+      // in instead of snapping on in the last frame (the old "black flash").
       final backdrop = CurvedAnimation(
         parent: animation,
-        curve: const Threshold(0.0),
+        curve: const Interval(0.0, 0.35, curve: AppCurves.emphasized),
         reverseCurve: const Interval(0.5, 1.0, curve: AppCurves.emphasizedExit),
       );
       final content = CurvedAnimation(
@@ -66,12 +66,15 @@ Route<T> drillRoute<T>(Widget page, {RouteSettings? settings}) {
               begin: const Offset(0.06, 0),
               end: Offset.zero,
             ).animate(enter),
-            child: FadeTransition(
-              opacity: content,
-              child: _coveredTransitionWithEnter(
-                secondaryAnimation,
-                child,
-                enterOpacity: content,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.98, end: 1.0).animate(enter),
+              child: FadeTransition(
+                opacity: content,
+                child: _coveredTransitionWithEnter(
+                  secondaryAnimation,
+                  child,
+                  enterAnimation: animation,
+                ),
               ),
             ),
           ),
@@ -90,7 +93,7 @@ Widget coveredTransition(Animation<double> secondaryAnimation, Widget child) =>
 Widget _coveredTransitionWithEnter(
   Animation<double> secondaryAnimation,
   Widget child, {
-  Animation<double>? enterOpacity,
+  Animation<double>? enterAnimation,
 }) {
   final covered = CurvedAnimation(
     parent: secondaryAnimation,
@@ -106,7 +109,7 @@ Widget _coveredTransitionWithEnter(
     child: FadeTransition(
       opacity: Tween<double>(begin: 1, end: 0).animate(covered),
       child: FrozenByAnimations(
-        animations: [covered, ?enterOpacity],
+        animations: [covered, ?enterAnimation],
         child: child,
       ),
     ),

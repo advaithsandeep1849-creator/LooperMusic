@@ -543,7 +543,7 @@ class OnlineAccountTile extends ConsumerWidget {
       trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () => Navigator.of(
         context,
-      ).push(riseRoute(const AccountManagementScreen())),
+      ).push(drillRoute(const AccountManagementScreen())),
     );
   }
 }
@@ -561,7 +561,7 @@ class _TasteTile extends StatelessWidget {
       ),
       trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () =>
-          Navigator.of(context).push(riseRoute(const TasteProfilesScreen())),
+          Navigator.of(context).push(drillRoute(const TasteProfilesScreen())),
     );
   }
 }
@@ -1076,7 +1076,7 @@ class _SourcesTile extends ConsumerWidget {
       subtitle: Text(sub, style: _sub()),
       trailing: const Icon(LucideIcons.chevronRight, color: Colors.white),
       onTap: () {
-        Navigator.of(context).push(riseRoute(const SourcesScreen()));
+        Navigator.of(context).push(drillRoute(const SourcesScreen()));
       },
     );
   }
