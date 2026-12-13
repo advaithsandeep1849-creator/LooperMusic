@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:mpv_audio_kit/mpv_audio_kit.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
@@ -105,12 +106,16 @@ class TransitionDirector {
     final master = _isMuted ? 0.0 : _masterVolume * 100.0;
     try {
       if (_isRunning && _outgoing != null && _incoming != null) {
+        final overlap = _currentPlan?.trueOverlap ?? false;
+        // mpv's volume is cubic: the cube root makes the gains real loudness.
+        double shaped(double gain) =>
+            overlap ? math.pow(gain, 1 / 3).toDouble() : gain;
         // Prevent two simultaneous tracks from summing above 100% of master
         // (which caused a perceived volume boost at the end of songs).
         final sum = _gainOutgoing + _gainIncoming;
-        final headroom = sum > 1.0 ? 1.0 / sum : 1.0;
-        final outVol = (master * _gainOutgoing * headroom).clamp(0.0, 150.0);
-        final inVol = (master * _gainIncoming * headroom).clamp(0.0, 150.0);
+        final headroom = !overlap && sum > 1.0 ? 1.0 / sum : 1.0;
+        final outVol = (master * shaped(_gainOutgoing) * headroom).clamp(0.0, 150.0);
+        final inVol = (master * shaped(_gainIncoming) * headroom).clamp(0.0, 150.0);
         final futures = <Future<void>>[];
         if (_lastSentOutVol == null || (outVol - _lastSentOutVol!).abs() > 0.05) {
           _lastSentOutVol = outVol;
@@ -280,8 +285,14 @@ class TransitionDirector {
       final t = (elapsedUs / totalUs).clamp(0.0, 1.0);
 
       final curve = plan?.curve ?? CrossfadeCurve.equalPower;
-      _gainOutgoing = TransitionPlan.calculateOutgoingGain(t, curve: curve);
-      _gainIncoming = TransitionPlan.calculateIncomingGain(t, curve: curve);
+      if (plan?.trueOverlap ?? false) {
+        final g = TransitionPlan.overlapGains(t, curve: curve);
+        _gainOutgoing = g.outgoing;
+        _gainIncoming = g.incoming;
+      } else {
+        _gainOutgoing = TransitionPlan.calculateOutgoingGain(t, curve: curve);
+        _gainIncoming = TransitionPlan.calculateIncomingGain(t, curve: curve);
+      }
       _applyGains();
 
       if (t >= (plan?.swapProgress ?? 0.5) && !_swappedThisTransition) {

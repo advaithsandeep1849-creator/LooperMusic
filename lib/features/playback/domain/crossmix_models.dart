@@ -248,6 +248,7 @@ class TransitionPlan {
     this.swapProgress = 0.5,
     this.filterCutoffHz,
     this.incomingBpm,
+    this.trueOverlap = false,
   });
 
   final Song outgoingSong;
@@ -275,6 +276,9 @@ class TransitionPlan {
 
   /// The incoming song's tempo, for easing a beat-match speed-up back.
   final double? incomingBpm;
+
+  /// Constant-loudness blend ([overlapGains]) instead of the classic fade.
+  final bool trueOverlap;
 
   /// Volume gain for outgoing player at normalized progress t (0.0 .. 1.0).
   static double calculateOutgoingGain(
@@ -306,6 +310,18 @@ class TransitionPlan {
       CrossfadeCurve.gentleEase => p,
       CrossfadeCurve.smoothSCurve => p * p * (3.0 - 2.0 * p),
     };
+  }
+
+  /// Both songs' real amplitudes (0..1) for True Overlap: [curve]'s shape,
+  /// scaled so the two together always have the power of one song.
+  static ({double outgoing, double incoming}) overlapGains(
+    double t, {
+    required CrossfadeCurve curve,
+  }) {
+    final o = calculateOutgoingGain(t, curve: curve);
+    final i = calculateIncomingGain(t, curve: curve);
+    final s = 1 / math.sqrt(o * o + i * i); // never 0: the curves overlap
+    return (outgoing: o * s, incoming: i * s);
   }
 
   /// Whether this plan is an active crossfade overlap.
