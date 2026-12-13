@@ -189,11 +189,13 @@ class TransitionDirector {
       await idlePlayer.setVolumeGain(a.settings.volumeGain);
       await idlePlayer.setPitch(a.settings.pitch);
       await idlePlayer.setRate(_baseRate * plan.speedAdjustment);
+      if (_currentPlan != plan) return false;
       _isArmed = true;
       return true;
     } catch (e) {
       LoggerHelper.write('TransitionDirector: Arming failed: $e');
-      cancelArming();
+      // A newer arm owns the idle player by now.
+      if (identical(_currentPlan, plan)) cancelArming();
       return false;
     }
   }

@@ -54,6 +54,7 @@ import 'package:looper_player/features/playback/domain/crossmix_models.dart';
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
 import 'package:looper_player/features/playback/data/crossmix/cue_analyzer.dart';
 import 'package:looper_player/features/playback/data/crossmix/cue_scanner.dart';
+import 'package:looper_player/features/playback/data/crossmix/next_song_policy.dart';
 import 'package:looper_player/features/playback/data/crossmix/transition_planner.dart';
 import 'package:looper_player/core/services/audio/transition_director.dart';
 
@@ -75,6 +76,18 @@ class Playback extends _$Playback {
   bool _isTransitionArming = false;
   // The armed incoming song's YouTube loudness, applied at the swap.
   double? _armedLoudnessDb;
+  PlayableSource? _armedSource;
+
+  // Loading the next song ahead of time ([NextSongPolicy]). A new token makes
+  // every load still in flight stale.
+  int _nextToken = 0;
+  String? _nextPath;
+  int _nextAttempts = 0;
+  bool _nextPreloading = false;
+  bool _nextPreloaded = false;
+  bool _nextLogged = false;
+  final _nextClock = Stopwatch();
+  String _nextTimings = '';
   // Where the armed song really starts (its silent intro is skipped).
   Duration _armedStartOffset = Duration.zero;
   final _cueScanner = CueScanner();
@@ -866,8 +879,6 @@ class Playback extends _$Playback {
   void _checkCrossmixTransition(Duration position) {
     if (!state.isPlaying || state.isScrubbing) return;
     final crossmixSettings = ref.read(crossmixSettingsProvider);
-    if (!crossmixSettings.crossfadeEnabled) return;
-    if (ref.read(settingsProvider).exclusiveHardwareMode) return;
 
     final director = ref.read(audioServiceProvider).transitionDirector;
     if (director.isRunning) return;
@@ -877,20 +888,7 @@ class Playback extends _$Playback {
     final remaining = dur - position;
 
     final crossfadeDuration = crossmixSettings.duration;
-    // Arming window: 9s before crossfade starts, plus up to 12s when smart
-    // transitions can pull realMusicEnd earlier via leadOutMs.
-    final armingThreshold =
-        crossfadeDuration +
-        Duration(seconds: crossmixSettings.smartTransitions ? 21 : 9);
-
-    if (remaining <= armingThreshold &&
-        remaining > const Duration(seconds: 1)) {
-      if (!director.isArmed &&
-          !_isTransitionArming &&
-          _crossmixGaveUpGen != _loadGeneration) {
-        unawaited(_armTransition(crossmixSettings, position));
-      }
-    }
+    _loadNextInTime(crossmixSettings, director, remaining);
 
     if (director.isArmed && !director.isRunning) {
       final plan = director.currentPlan;
@@ -919,7 +917,7 @@ class Playback extends _$Playback {
               'remaining: ${remaining.inMilliseconds}ms). Cancelling crossmix.',
             );
             _crossmixGaveUpGen = _loadGeneration;
-            director.cancelArming();
+            _cancelNextLoad();
           }
           return;
         }
@@ -928,37 +926,189 @@ class Playback extends _$Playback {
     }
   }
 
-  Future<void> _armTransition(
-    CrossmixSettings settings,
-    Duration position,
-  ) async {
-    final nextIndex = _currentIndex + 1;
-    if (nextIndex >= _playlist.length && state.repeatMode != RepeatMode.all) {
-      return;
-    }
-    final nextSong = nextIndex < _playlist.length
-        ? _playlist[nextIndex]
-        : (_playlist.isNotEmpty ? _playlist.first : null);
-    if (nextSong == null || state.currentSong == null) return;
+  /// The song that plays after the current one, or null when none does.
+  Song? get _upcomingSong {
+    if (_playlist.isEmpty || state.repeatMode == RepeatMode.one) return null;
+    final next = _currentIndex + 1;
+    if (next < _playlist.length) return _playlist[next];
+    return state.repeatMode == RepeatMode.all ? _playlist.first : null;
+  }
 
-    final isSleepTimerAtEnd =
+  /// Loads the next song before it is needed ([NextSongPolicy]), and drops a
+  /// loaded one that is no longer next.
+  void _loadNextInTime(
+    CrossmixSettings settings,
+    TransitionDirector director,
+    Duration remaining,
+  ) {
+    final next = _upcomingSong;
+    final sleepsAfterThis =
         state.isSleepTimerActive &&
         state.sleepTimerSongsRemaining != null &&
         state.sleepTimerSongsRemaining! <= 1;
+    final skipCrossfade =
+        ref.read(settingsProvider).exclusiveHardwareMode ||
+        _crossmixGaveUpGen == _loadGeneration ||
+        TransitionPlanner.shouldSkipCrossfade(
+          settings: settings,
+          currentSong: state.currentSong,
+          nextSong: next,
+          isRepeatOne: state.repeatMode == RepeatMode.one,
+          isSleepTimerAtEnd: sleepsAfterThis,
+          currentDurationOverride: state.duration,
+        );
 
-    if (TransitionPlanner.shouldSkipCrossfade(
-      settings: settings,
-      currentSong: state.currentSong,
-      nextSong: nextSong,
-      isRepeatOne: state.repeatMode == RepeatMode.one,
-      isSleepTimerAtEnd: isSleepTimerAtEnd,
-      currentDurationOverride: state.duration,
-    )) {
+    if (_nextIsArmed &&
+        !NextSongPolicy.stillValid(
+          loadedPath: _nextPath ?? '',
+          nextPath: next?.path,
+          skipCrossfade: skipCrossfade,
+        )) {
+      LoggerHelper.write('Playback: The loaded next song no longer fits.');
+      _cancelNextLoad();
+      return; // the next update loads the right one
+    }
+    if (next == null || sleepsAfterThis) return;
+    if (next.path != _nextPath) {
+      _cancelNextLoad();
+      _nextPath = next.path;
+    }
+    if (remaining <= const Duration(seconds: 1)) return;
+    // Nothing to load ahead: play() opens a local song at once, and a
+    // shuffled queue is dealt again when it starts over. This close to the end
+    // a download would only slow down the stream play() is about to open.
+    if (skipCrossfade &&
+        (!next.isRemote ||
+            _crossmixGaveUpGen == _loadGeneration ||
+            remaining < const Duration(seconds: 10) ||
+            (state.isShuffle && _currentIndex + 1 >= _playlist.length))) {
       return;
     }
 
+    final ready = skipCrossfade
+        ? _nextPreloaded
+        : director.isArmed && _nextIsReady(director.idlePlayer, settings);
+    if (next.isRemote &&
+        !_nextLogged &&
+        _nextAttempts > 0 &&
+        remaining <= const Duration(seconds: 30)) {
+      _nextLogged = true;
+      LoggerHelper.write(
+        'Playback: Next song ${ready ? 'ready' : 'NOT ready'} at '
+        '${remaining.inSeconds}s left (attempt $_nextAttempts, began '
+        '${_nextClock.elapsed.inSeconds}s ago$_nextTimings)',
+      );
+    }
+
+    final action = NextSongPolicy.actionFor(
+      remaining: remaining,
+      nextIsRemote: next.isRemote,
+      currentFullyCached: !state.isStreaming || _eofCached,
+      loading: skipCrossfade ? _nextPreloading : _isTransitionArming,
+      loaded: skipCrossfade ? _nextPreloaded : director.isArmed,
+      ready: ready,
+      attempts: _nextAttempts,
+      // 9 s before the fade, plus up to 12 s when smart transitions can end
+      // the music earlier.
+      localWindow:
+          settings.duration +
+          Duration(seconds: settings.smartTransitions ? 21 : 9),
+      sinceLoad: _nextClock.elapsed,
+    );
+    if (action == NextSongAction.none) return;
+    if (action == NextSongAction.retry) {
+      // A cache download has its own retries; a second one would join it.
+      if (skipCrossfade && _nextPreloading) return;
+      LoggerHelper.write('Playback: Next song not ready, trying again.');
+      final attempts = _nextAttempts;
+      // Without a stream (offline, still searching) there is none to blame.
+      final hadStream =
+          _armedSource != null ||
+          SourceResolver.instance.chosenStreamFor(next.path) != null;
+      _cancelNextLoad();
+      _nextPath = next.path;
+      _nextAttempts = attempts;
+      if (hadStream) _dropStream(next);
+    }
+    _nextAttempts++;
+    _nextTimings = '';
+    _armedSource = null;
+    _nextClock
+      ..reset()
+      ..start();
+    if (skipCrossfade) {
+      unawaited(_preloadNextToCache(next));
+    } else {
+      unawaited(_armTransition(settings, next));
+    }
+  }
+
+  Future<void> _preloadNextToCache(Song next) async {
+    final token = _nextToken;
+    _nextPreloading = true;
+    bool? done = false;
+    try {
+      done = await _preloadNext(next);
+    } catch (e) {
+      LoggerHelper.write('Playback: Preloading the next song failed', e);
+    }
+    if (token != _nextToken) return;
+    _nextPreloading = false;
+    if (done == null) {
+      // The user's settings say no: nothing to retry or report.
+      _nextAttempts = 2;
+      _nextLogged = true;
+      return;
+    }
+    _nextPreloaded = done;
+    _nextTimings = ', download ${_nextClock.elapsed.inSeconds}s';
+  }
+
+  bool _nextIsReady(Player idle, CrossmixSettings settings) {
+    final net = idle.state.network;
+    final app = ref.read(settingsProvider);
+    // mpv never reads further ahead than the cache the user allows.
+    final cacheFull =
+        !app.enableAudioCache ||
+        net.bufferDuration >= Duration(seconds: app.audioCacheSecs - 2);
+    return NextSongPolicy.isReady(
+      duration: idle.state.playback.duration,
+      buffering: net.buffering,
+      fullyCached:
+          _armedSource?.streamed != true ||
+          net.demuxerCacheState.eofCached ||
+          cacheFull,
+      bufferedAhead: net.bufferDuration,
+      fadeLength: settings.duration,
+    );
+  }
+
+  /// Drops the next song, loaded or still loading; the next position update
+  /// starts over.
+  void _cancelNextLoad() {
+    final wasArmed = _nextIsArmed;
+    _resetNextLoad();
+    if (!wasArmed) return;
+    _isTransitionArming = false;
+    ref.read(audioServiceProvider).transitionDirector.cancelArming();
+  }
+
+  void _resetNextLoad() {
+    _nextToken++;
+    _nextPath = null;
+    _nextAttempts = 0;
+    _nextPreloading = false;
+    _nextPreloaded = false;
+    _nextLogged = false;
+  }
+
+  Future<void> _armTransition(CrossmixSettings settings, Song nextSong) async {
+    if (state.currentSong == null) return;
+    final nextIndex = _currentIndex + 1;
     _isTransitionArming = true;
     final generation = _loadGeneration;
+    final token = _nextToken;
+    bool stale() => token != _nextToken || generation != _loadGeneration;
 
     try {
       CrossmixAnalysis? outAnalysis;
@@ -983,6 +1133,7 @@ class Playback extends _$Playback {
         outgoingLyrics: lyrics,
         outgoingDurationOverride: state.duration,
       );
+      if (stale()) return;
 
       final director = ref.read(audioServiceProvider).transitionDirector;
       final armed = await director.arm(
@@ -990,7 +1141,9 @@ class Playback extends _$Playback {
         generation: generation,
         loadMedia: (idlePlayer) async {
           final source = await _sourceFor(nextSong);
-          if (generation != _loadGeneration) return;
+          if (stale()) return;
+          final resolved = _nextClock.elapsedMilliseconds;
+          _nextTimings = ', stream ${resolved}ms';
 
           final metadata = {
             'title': nextSong.title,
@@ -1023,8 +1176,12 @@ class Playback extends _$Playback {
             );
           } catch (_) {}
 
+          if (stale()) return;
           _armedLoudnessDb = source.loudnessDb;
+          _armedSource = source;
           await idlePlayer.open(media, play: false);
+          if (stale()) return;
+          _nextTimings += ', open ${_nextClock.elapsedMilliseconds - resolved}ms';
           var startAt = plan.incomingStartOffset;
           if (_scansCues) {
             _cueScanner.opened(idlePlayer, nextSong.path);
@@ -1032,7 +1189,7 @@ class Playback extends _$Playback {
               nextSong.path,
               timeout: const Duration(seconds: 4),
             );
-            if (generation != _loadGeneration) return;
+            if (stale()) return;
             if (cues != null) {
               const most = Duration(seconds: 3);
               startAt = cues.start < most ? cues.start : most;
@@ -1044,7 +1201,7 @@ class Playback extends _$Playback {
       );
       // The incoming song's own levelling, set now while it is silent: arm()
       // copied the outgoing song's, and switching at the swap jumped mid-fade.
-      if (armed && generation == _loadGeneration) {
+      if (armed && !stale()) {
         final idle = ref.read(audioServiceProvider).idlePlayer;
         final gain = await _applyNormalization(
           nextSong,
@@ -1052,6 +1209,7 @@ class Playback extends _$Playback {
           target: idle,
           index: nextIndex < _playlist.length ? nextIndex : 0,
         );
+        if (stale()) return;
         await idle.setVolumeGain(gain);
         LoggerHelper.write(
           'Playback: Armed "${nextSong.title}" '
@@ -1067,7 +1225,7 @@ class Playback extends _$Playback {
     } catch (e) {
       LoggerHelper.write('Playback: Failed to arm transition: $e');
     } finally {
-      _isTransitionArming = false;
+      if (token == _nextToken) _isTransitionArming = false;
     }
   }
 
@@ -1077,9 +1235,8 @@ class Playback extends _$Playback {
     Duration? remaining,
   }) {
     final nextIndex = _currentIndex + 1;
-    final nextSong = (nextIndex < _playlist.length)
-        ? _playlist[nextIndex]
-        : (_playlist.isNotEmpty ? _playlist.first : null);
+    // The song that was loaded, so the screen can never name another one.
+    final nextSong = plan?.incomingSong;
     if (nextSong == null) return;
 
     var effectiveDuration = plan?.overlapDuration;
@@ -1114,7 +1271,16 @@ class Playback extends _$Playback {
 
         final audio = ref.read(audioServiceProvider);
         final playerDur = audio.player.state.playback.duration;
+        final source = _armedSource;
+        if (source != null) _applySourceState(nextSong, source);
+        final streaming = source?.streamed ?? false;
+        _eofCached =
+            streaming &&
+            audio.player.state.network.demuxerCacheState.eofCached;
+        _resetNextLoad(); // the next one starts counting from here
         state = state.copyWith(
+          isStreaming: streaming,
+          buffer: _eofCached ? playerDur : Duration.zero,
           currentSong: nextSong,
           duration: playerDur > Duration.zero
               ? playerDur
@@ -1149,6 +1315,7 @@ class Playback extends _$Playback {
       onCompleteCallback: () {
         _isTransitioning = false;
         _saveQueueState();
+        _prefetchOnline();
         LoggerHelper.write(
           'Playback: Crossmix complete for "${state.currentSong?.title}"',
         );
@@ -1287,7 +1454,8 @@ class Playback extends _$Playback {
     // fade would otherwise fade the new song out and swap the queued one in.
     final director = ref.read(audioServiceProvider).transitionDirector;
     director.cancelPendingSkip();
-    if (director.isArmed || director.isRunning) director.cancelArming();
+    _cancelNextLoad();
+    if (director.isRunning) director.cancelArming();
 
     final loadId = ++_loadGeneration;
     _isTransitioning = true;
@@ -1412,6 +1580,7 @@ class Playback extends _$Playback {
     // Online songs resolve to a local twin, a cached file or a stream URL.
     final source = await _sourceFor(song);
     if (crossfadeId != _loadGeneration) return;
+    _applySourceState(song, source);
 
     _eofCached = false;
     _pendingSeek = null;
@@ -1795,9 +1964,8 @@ class Playback extends _$Playback {
 
   Future<void> stop() async {
     final director = ref.read(audioServiceProvider).transitionDirector;
-    if (director.isArmed || director.isRunning) {
-      director.cancelArming();
-    }
+    _cancelNextLoad();
+    if (director.isRunning) director.cancelArming();
     _silenceTimer?.cancel();
     _songCompletionTimer?.cancel();
     _pauseListenSegment();
@@ -2136,7 +2304,7 @@ class Playback extends _$Playback {
     if (director.isRunning) {
       director.completeHandoverImmediately();
     } else if (director.isArmed) {
-      director.cancelArming();
+      _cancelNextLoad();
     }
     if (!force && state.position.inSeconds > 3) {
       await seek(Duration.zero);
@@ -2255,7 +2423,7 @@ class Playback extends _$Playback {
       director.completeHandoverImmediately();
       if (!swapped) return;
     } else if (director.isArmed) {
-      director.cancelArming();
+      _cancelNextLoad();
     }
 
     _songCompletionTimer?.cancel();

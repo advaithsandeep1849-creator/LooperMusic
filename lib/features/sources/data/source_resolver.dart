@@ -258,7 +258,7 @@ class SourceResolver {
             cachedChoice.stream.configId ?? SourceConfig.youtubeId;
         // A choice made by [warm] was never cached; single-flight, so cheap.
         _maybeCache(song.path, req, cachedChoice.stream);
-        return _toPlayable(song, cachedChoice.stream);
+        return _fromFileOrStream(song, req, cachedChoice.stream);
       }
 
       if (OnlineSettingsNotifier.current.preferLocal) {
@@ -393,6 +393,66 @@ class SourceResolver {
     }
   }
 
+  /// A lossy pick for a lossless ask is filed as 'high', so the next
+  /// lossless play still looks for a real lossless copy.
+  static String _cacheTier(StreamRequest req, SourceStream stream) =>
+      req is LosslessRequest && stream.format.isLossless != true
+      ? const BestRequest().tierKey
+      : req.tierKey;
+
+  /// A remembered pick, opened from its downloaded copy when there is one.
+  Future<PlayableSource> _fromFileOrStream(
+    Song song,
+    StreamRequest req,
+    SourceStream stream,
+  ) async {
+    final file = await SourceCache.instance.cachedPath(
+      song.path,
+      _cacheTier(req, stream),
+    );
+    if (file == null) return _toPlayable(song, stream);
+    AudioAnalyzer.setOnlineSource(song.path, file: file);
+    return PlayableSource(file);
+  }
+
+  /// Whether [song] would play from a file in the source cache right now.
+  Future<bool> isDownloaded(Song song) async {
+    final req = await requestForNow();
+    final stream = _choices[song.path]?.stream;
+    final tiers = {req.tierKey, if (stream != null) _cacheTier(req, stream)};
+    for (final tier in tiers) {
+      if (await SourceCache.instance.cachedPath(song.path, tier) != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Downloads the stream the upcoming [song] will play, so it opens from
+  /// the phone. A `yt:` song without a better source than YouTube is left
+  /// to `OnlineCache`.
+  Future<void> preload(Song song) async {
+    if (_forced.containsKey(song.path)) return;
+    final req = await requestForNow();
+    if (await SourceCache.instance.cachedPath(song.path, req.tierKey) !=
+        null) {
+      return;
+    }
+    if (song.isOnline) {
+      await warm(song);
+    } else {
+      final source = await forSource(song);
+      if (!source.streamed) return;
+    }
+    final stream = _choices[song.path]?.stream;
+    if (stream == null) return;
+    await SourceCache.instance.download(
+      song.path,
+      _cacheTier(req, stream),
+      stream,
+    );
+  }
+
   static bool _beatsYouTube(StreamFormat f) =>
       f.isLossless == true || (f.kbps ?? 0) > 256;
 
@@ -439,7 +499,7 @@ class SourceResolver {
         !_failed.contains((song.path, cachedChoice.stream.configId ?? ''))) {
       _activeConfigForSong[song.path] =
           cachedChoice.stream.configId ?? parsed.configId;
-      return _toPlayable(song, cachedChoice.stream);
+      return _fromFileOrStream(song, req, cachedChoice.stream);
     }
 
     final active = await SourceRegistry.instance.activeSources();
@@ -543,12 +603,11 @@ class SourceResolver {
       if (_activeConfigForSong[songPath] != stream.configId) return;
       if (_failed.contains((songPath, stream.configId ?? ''))) return;
       if (!os.cachePlayedOnMobile && await isNetworkMetered()) return;
-      // A lossy pick for a lossless ask is filed as 'high', so the next
-      // lossless play still looks for a real lossless copy.
-      final tier = req is LosslessRequest && stream.format.isLossless != true
-          ? const BestRequest().tierKey
-          : req.tierKey;
-      await SourceCache.instance.download(songPath, tier, stream);
+      await SourceCache.instance.download(
+        songPath,
+        _cacheTier(req, stream),
+        stream,
+      );
     }());
   }
 

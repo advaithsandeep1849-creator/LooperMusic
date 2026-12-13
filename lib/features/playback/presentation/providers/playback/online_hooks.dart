@@ -4,25 +4,36 @@ part of 'playback_notifier.dart';
 extension _OnlineHooks on Playback {
   /// Resolve what mpv should open for [song]: its own path for local files.
   Future<PlayableSource> _sourceFor(Song song) async {
-    if (!song.isRemote) {
-      _onlineStreamed = false;
-      return PlayableSource(song.path);
-    }
-    final src = song.isSourced
-        ? await SourceResolver.instance.forSource(
+    if (!song.isRemote) return PlayableSource(song.path);
+    return song.isSourced
+        ? SourceResolver.instance.forSource(
             song,
             allowNetwork: _internetAllowed,
           )
-        : await SourceResolver.instance.forYouTube(
+        : SourceResolver.instance.forYouTube(
             song,
             allowNetwork: _internetAllowed,
           );
-    _onlineStreamed = src.streamed;
-    if (_onlineRecoveryPath != song.path) {
+  }
+
+  /// Points stream recovery at [song]: only once it is the one playing, so a
+  /// next song loaded early can't switch it off for the current one.
+  void _applySourceState(Song song, PlayableSource source) {
+    _onlineStreamed = song.isRemote && source.streamed;
+    if (song.isRemote && _onlineRecoveryPath != song.path) {
       _onlineRecoveryPath = song.path;
       _onlineRecoveries = 0;
     }
-    return src;
+  }
+
+  /// The stream in use for [song] failed: the next resolve picks another.
+  void _dropStream(Song song) {
+    final activeCfg = SourceResolver.instance.activeConfigIdFor(song.path);
+    if (song.isSourced || (activeCfg != null && activeCfg != 'youtube')) {
+      SourceResolver.instance.markFailed(song.path, activeCfg);
+    } else if (song.videoId != null) {
+      StreamResolver.instance.invalidate(song.videoId!);
+    }
   }
 
   /// An online song could not start: say so once and move on. A run of
@@ -71,12 +82,7 @@ extension _OnlineHooks on Playback {
     LoggerHelper.write(
       'Online stream ended early at $pos (mpv: ${player.state.playback.position}, state: ${playbackState.position}, pending: $_pendingSeek) of $dur, recovering ${song.path}',
     );
-    final activeCfg = SourceResolver.instance.activeConfigIdFor(song.path);
-    if (song.isSourced || (activeCfg != null && activeCfg != 'youtube')) {
-      SourceResolver.instance.markFailed(song.path, activeCfg);
-    } else if (song.videoId != null) {
-      StreamResolver.instance.invalidate(song.videoId!);
-    }
+    _dropStream(song);
     unawaited(play(song, initialPosition: pos));
     return true;
   }
@@ -151,6 +157,35 @@ extension _OnlineHooks on Playback {
       onlineAvailable &&
       OnlineSettingsNotifier.current.enabled &&
       _internetAllowed;
+
+  /// Without a crossfade: downloads the next online [song] while the current
+  /// one ends, so it opens from the phone. Returns whether it is there; null
+  /// when the settings don't allow it.
+  Future<bool?> _preloadNext(Song song) async {
+    final s = OnlineSettingsNotifier.current;
+    if (!_onlineNetworkAllowed || !s.preload) return null;
+    if (!s.preloadOnMobile && await isNetworkMetered()) return null;
+    if (s.preferLocal && await OnlinePlayback.localTwin(song) != null) {
+      return true;
+    }
+    final resolver = SourceResolver.instance;
+    final id = song.videoId;
+    final forced = resolver.forcedConfigFor(song.path);
+    if (forced == null) {
+      await resolver.preload(song);
+      if (await resolver.isDownloaded(song)) return true;
+      final pick = resolver.chosenStreamFor(song.path);
+      if (pick != null || id == null) {
+        // Only whole files can be kept; other streams play from the network.
+        return pick != null && pick.transport != StreamTransport.progressive
+            ? null
+            : false;
+      }
+    } else if (forced != SourceConfig.youtubeId || id == null) {
+      return null; // the user's own "Play from" pick is streamed
+    }
+    return await OnlineCache.instance.download(id, song: song) != null;
+  }
 
   void _prefetchOnline() {
     if (_currentIndex < 0 || !_onlineNetworkAllowed) return;
