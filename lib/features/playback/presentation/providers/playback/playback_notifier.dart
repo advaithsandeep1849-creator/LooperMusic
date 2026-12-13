@@ -53,6 +53,7 @@ import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/playback/domain/crossmix_models.dart';
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
 import 'package:looper_player/features/playback/data/crossmix/cue_analyzer.dart';
+import 'package:looper_player/features/playback/data/crossmix/cue_scanner.dart';
 import 'package:looper_player/features/playback/data/crossmix/transition_planner.dart';
 import 'package:looper_player/core/services/audio/transition_director.dart';
 
@@ -74,6 +75,17 @@ class Playback extends _$Playback {
   bool _isTransitionArming = false;
   // The armed incoming song's YouTube loudness, applied at the swap.
   double? _armedLoudnessDb;
+  // Where the armed song really starts (its silent intro is skipped).
+  Duration _armedStartOffset = Duration.zero;
+  final _cueScanner = CueScanner();
+
+  bool get _scansCues {
+    final s = ref.read(crossmixSettingsProvider);
+    return s.crossfadeEnabled &&
+        s.trueOverlap &&
+        s.smartTransitions &&
+        !ref.read(settingsProvider).exclusiveHardwareMode;
+  }
 
   // Online streaming state (online_hooks.dart).
   bool _onlineStreamed = false;
@@ -884,10 +896,15 @@ class Playback extends _$Playback {
       final plan = director.currentPlan;
       final triggerOffset =
           plan?.outgoingTriggerOffset ?? (dur - crossfadeDuration);
-
+      // Classic may start on time left, before its own trigger.
       // Check if trigger point reached; retry go/no-go until trigger point
       // instead of giving up permanently on a single buffering tick at -1.2s.
-      if (position >= triggerOffset || remaining <= crossfadeDuration) {
+      if (TransitionPlanner.shouldStart(
+        plan: plan,
+        position: position,
+        remaining: remaining,
+        fallbackLength: crossfadeDuration,
+      )) {
         if (!director.checkGoNoGo()) {
           // Give buffering streams until the last 500 ms before giving up.
           if (remaining <= const Duration(milliseconds: 500) ||
@@ -952,12 +969,17 @@ class Playback extends _$Playback {
       }
 
       final lyrics = ref.read(lyricsProvider).parsedLines;
+      // Read now: opening the next song takes over the scan.
+      final outCues = _scansCues
+          ? await _cueScanner.cuesFor(state.currentSong!.path)
+          : null;
       final plan = TransitionPlanner.planTransition(
         outgoingSong: state.currentSong!,
         incomingSong: nextSong,
         settings: settings,
         outgoingAnalysis: outAnalysis,
         incomingAnalysis: inAnalysis,
+        outgoingCues: outCues,
         outgoingLyrics: lyrics,
         outgoingDurationOverride: state.duration,
       );
@@ -1003,9 +1025,21 @@ class Playback extends _$Playback {
 
           _armedLoudnessDb = source.loudnessDb;
           await idlePlayer.open(media, play: false);
-          if (plan.incomingStartOffset > Duration.zero) {
-            await idlePlayer.seek(plan.incomingStartOffset);
+          var startAt = plan.incomingStartOffset;
+          if (_scansCues) {
+            _cueScanner.opened(idlePlayer, nextSong.path);
+            final cues = await _cueScanner.cuesFor(
+              nextSong.path,
+              timeout: const Duration(seconds: 4),
+            );
+            if (generation != _loadGeneration) return;
+            if (cues != null) {
+              const most = Duration(seconds: 3);
+              startAt = cues.start < most ? cues.start : most;
+            }
           }
+          _armedStartOffset = startAt;
+          if (startAt > Duration.zero) await idlePlayer.seek(startAt);
         },
       );
       // The incoming song's own levelling, set now while it is silent: arm()
@@ -1087,7 +1121,7 @@ class Playback extends _$Playback {
               : (nextSong.duration != null
                     ? Duration(milliseconds: nextSong.duration!)
                     : Duration.zero),
-          position: plan?.incomingStartOffset ?? Duration.zero,
+          position: _armedStartOffset,
         );
 
         _updateNotification(forceFresh: true);
@@ -1411,6 +1445,9 @@ class Playback extends _$Playback {
           logPath: song.path,
         );
     if (song.isRemote) _onlineFailStreak = 0;
+    if (_scansCues && crossfadeId == _loadGeneration) {
+      _cueScanner.opened(player, song.path);
+    }
 
     if (targetPlay) {
       state = state.copyWith(isPlaying: true);
@@ -3084,6 +3121,7 @@ class Playback extends _$Playback {
 
   void _disposePlayback() {
     _replanTimer?.cancel();
+    _cueScanner.stop();
     // Best-effort: flush whatever real listening time is pending. There's no
     // synchronous flush available here, so a hard process kill in the same
     // instant can still lose the last few seconds - unavoidable without a
