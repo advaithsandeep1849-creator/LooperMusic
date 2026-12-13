@@ -4,6 +4,7 @@ enum SourceKind {
   subsonic(needsServer: true, canServeLossless: true),
   jellyfin(needsServer: true, canServeLossless: true),
   jiosaavn(needsServer: false, canServeLossless: false),
+  monochrome(needsServer: false, canServeLossless: true),
   youtube(needsServer: false, canServeLossless: false);
 
   const SourceKind({required this.needsServer, required this.canServeLossless});
@@ -141,6 +142,9 @@ class SourceConfig {
   /// Fixed id for the built-in JioSaavn source.
   static const jiosaavnId = 'jiosaavn';
 
+  /// Fixed id for the built-in Monochrome source.
+  static const monochromeId = 'monochrome';
+
   /// 8 chars `[a-z0-9]` (never `:`), or `youtube` for the built-in source.
   final String id;
   final SourceKind kind;
@@ -158,7 +162,8 @@ class SourceConfig {
   bool get isYouTube => id == youtubeId;
 
   /// Built in: no server, no editor, cannot be removed.
-  bool get isBuiltIn => isYouTube || id == jiosaavnId;
+  bool get isBuiltIn =>
+      isYouTube || id == jiosaavnId || id == monochromeId;
 
   bool get canServeLossless {
     if (!kind.canServeLossless) return false;
@@ -239,6 +244,14 @@ class SourceConfig {
     id: jiosaavnId,
     kind: SourceKind.jiosaavn,
     label: 'JioSaavn',
+    enabled: false,
+  );
+
+  /// Off until the user turns it on; serves FLAC lossless audio.
+  static const monochromeDefault = SourceConfig(
+    id: monochromeId,
+    kind: SourceKind.monochrome,
+    label: 'Monochrome',
     enabled: false,
   );
 }

@@ -51,7 +51,7 @@ void openOnlineCollection(BuildContext context, OnlineCollection c) {
     return;
   }
   Navigator.of(context).push(
-    riseRoute(
+    drillRoute(
       OnlineCollectionScreen(
         collection: c.copyWith(browseId: onlinePageIdOf(c)),
       ),
@@ -74,7 +74,9 @@ void openArtistOnline(
         listen: false,
       ).read(androidNavigatorKeyProvider).currentState ??
       Navigator.of(context);
-  navigator.push(riseRoute(OnlineArtistByName(name: name, onMissing: offline)));
+  navigator.push(
+    drillRoute(OnlineArtistByName(name: name, onMissing: offline)),
+  );
 }
 
 /// The browse id that opens [c] as a page (editorial playlists browse VL + id).
@@ -487,7 +489,7 @@ void openShelfViewAll(BuildContext context, OnlineShelf shelf) {
       shelf.collections.isNotEmpty &&
       shelf.collections.every((c) => c.kind == CollectionKind.artist);
   Navigator.of(context).push(
-    riseRoute(
+    drillRoute(
       OnlineViewAllScreen(
         title: shelfTitle(AppLocalizations.of(context)!, shelf.title),
         browseId: shelf.moreBrowseId,
@@ -1936,7 +1938,7 @@ void _openOnlineArtistsViewAll(
   final l10n = AppLocalizations.of(context)!;
   final signedIn = AccountAuth.instance.signedIn;
   Navigator.of(context).push(
-    riseRoute(
+    drillRoute(
       OnlineViewAllScreen(
         title: l10n.artistsForYou,
         browseId: signedIn ? 'FEmusic_library_corpus_artists' : null,

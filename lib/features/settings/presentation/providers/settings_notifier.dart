@@ -114,7 +114,18 @@ Color? _last;
 
 @Riverpod(keepAlive: true)
 class Settings extends _$Settings {
+  static AppSettings? preloaded;
   late Future<void> initialization;
+
+  /// Preloads and migrates [AppSettings] before `runApp()` so Frame 1 already
+  /// renders with the user's exact theme, font, locale, scale, and refresh
+  /// rate.
+  static Future<AppSettings> preloadInitial() async {
+    final loaded = await _loadAndMigrateSettings();
+    preloaded = loaded;
+    await _applyHardwareAndFont(loaded);
+    return loaded;
+  }
 
   @override
   AppSettings build() {
@@ -122,14 +133,49 @@ class Settings extends _$Settings {
       AppHaptics.enabled = !next.disableHaptics;
       AppHaptics.strength = next.hapticStrength;
     });
+    final initial = preloaded;
+    if (initial != null) {
+      AppHaptics.enabled = !initial.disableHaptics;
+      AppHaptics.strength = initial.hapticStrength;
+      initialization = Future.value();
+      if (initial.downloadArtwork && initial.enableInternet) {
+        Future.microtask(
+          () => ArtworkDownloaderService().downloadAllMissingArtworks(),
+        );
+      }
+      return initial;
+    }
     initialization = _loadSettings();
     return AppSettings();
   }
 
-  List<double> _createDefaultGains() =>
+  static List<double> _createDefaultGains() =>
       AppDefaults.createDefaultEqualizerGains();
 
   Future<void> _loadSettings() async {
+    final loaded = await _loadAndMigrateSettings();
+    state = loaded;
+    await _applyHardwareAndFont(loaded);
+    if (loaded.downloadArtwork && loaded.enableInternet) {
+      ArtworkDownloaderService().downloadAllMissingArtworks();
+    }
+  }
+
+  static Future<void> _applyHardwareAndFont(AppSettings s) async {
+    ScreenAwake.setEnabled(s.keepScreenAwake ?? true);
+    if (Platform.isAndroid) {
+      try {
+        if (s.forceHighRefreshRate ?? true) {
+          await FlutterDisplayMode.setHighRefreshRate();
+        } else {
+          await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
+        }
+      } catch (_) {}
+    }
+    _applyActiveFont(s);
+  }
+
+  static Future<AppSettings> _loadAndMigrateSettings() async {
     final settings = await DbService.isar.appSettings.get(0);
     if (settings != null) {
       bool needsSave = false;
@@ -305,7 +351,7 @@ class Settings extends _$Settings {
           await DbService.isar.appSettings.put(settings);
         });
       }
-      state = settings;
+      return settings;
     } else {
       // Initialize default settings
       final defaultSettings = AppSettings()
@@ -358,29 +404,14 @@ class Settings extends _$Settings {
       await DbService.isar.writeTxn(() async {
         await DbService.isar.appSettings.put(defaultSettings);
       });
-      state = defaultSettings;
-    }
-
-    ScreenAwake.setEnabled(state.keepScreenAwake ?? true);
-    if (Platform.isAndroid) {
-      try {
-        if (state.forceHighRefreshRate ?? true) {
-          await FlutterDisplayMode.setHighRefreshRate();
-        } else {
-          await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
-        }
-      } catch (_) {}
-    }
-
-    _updateActiveFont();
-
-    if (state.downloadArtwork && state.enableInternet) {
-      ArtworkDownloaderService().downloadAllMissingArtworks();
+      return defaultSettings;
     }
   }
 
-  void _updateActiveFont([AppSettings? customState]) {
-    final activeState = customState ?? state;
+  void _updateActiveFont([AppSettings? customState]) =>
+      _applyActiveFont(customState ?? state);
+
+  static void _applyActiveFont(AppSettings activeState) {
     AppFonts.activeFontFamily = activeState.useNewFont
         ? (activeState.customFontFamily.isEmpty
               ? AppDefaults.customFontFamily
@@ -448,6 +479,7 @@ class Settings extends _$Settings {
       ..progressWaveLength = s.progressWaveLength
       ..progressWaveSpeed = s.progressWaveSpeed
       ..progressThumbStyle = s.progressThumbStyle
+      ..progressBarDesign = s.progressBarDesign
       ..progressThumbWidth = s.progressThumbWidth
       ..progressThumbHeight = s.progressThumbHeight
       ..progressThumbGap = s.progressThumbGap
@@ -458,7 +490,6 @@ class Settings extends _$Settings {
       ..artworkVisualizer = s.artworkVisualizer
       ..artworkVisualizerIntensity = s.artworkVisualizerIntensity
       ..artworkVisualizerColors = s.artworkVisualizerColors
-      ..artworkVisualizerSyncMs = s.artworkVisualizerSyncMs
       ..disableBlur = s.disableBlur
       ..alwaysBlurSheets = s.alwaysBlurSheets
       ..blurMusicBar = s.blurMusicBar
@@ -468,6 +499,13 @@ class Settings extends _$Settings {
       ..frostedMusicBarPref = s.frostedMusicBarPref
       ..musicBarStylePref = s.musicBarStylePref
       ..navbarStylePref = s.navbarStylePref
+      ..navTabOrder = List<String>.from(
+        s.navTabOrder.isEmpty
+            ? AppDefaults.defaultNavTabsOrder
+            : s.navTabOrder,
+      )
+      ..swipeToSwitchTabs = s.swipeToSwitchTabs
+      ..infiniteTabSwipe = s.infiniteTabSwipe
       ..appBlurStylePref = s.appBlurStylePref
       ..playerBlurStylePref = s.playerBlurStylePref
       ..statusBarBlur = s.statusBarBlur
@@ -876,6 +914,7 @@ class Settings extends _$Settings {
       ..progressWaveLength = null
       ..progressWaveSpeed = null
       ..progressThumbStyle = null
+      ..progressBarDesign = null
       ..progressThumbWidth = null
       ..progressThumbHeight = null
       ..progressThumbGap = null
@@ -894,9 +933,6 @@ class Settings extends _$Settings {
 
   Future<void> updateArtworkVisualizerColors(ArtworkVisualizerColors colors) =>
       _update((s) => s..artworkVisualizerColors = colors.index);
-
-  Future<void> updateArtworkVisualizerSyncMs(int ms) =>
-      _update((s) => s..artworkVisualizerSyncMs = ms);
 
   Future<void> updateQualityBadgeLook(QualityBadgeLook look) =>
       _update((s) => s..qualityBadgeLook = look.index);
@@ -960,6 +996,15 @@ class Settings extends _$Settings {
       ..navbarStylePref = value
       ..classicNavbar = value == 'classic',
   );
+
+  Future<void> updateNavTabOrder(List<String> order) =>
+      _update((s) => s..navTabOrder = List<String>.from(order));
+
+  Future<void> updateSwipeToSwitchTabs(bool value) =>
+      _update((s) => s..swipeToSwitchTabs = value);
+
+  Future<void> updateInfiniteTabSwipe(bool value) =>
+      _update((s) => s..infiniteTabSwipe = value);
 
   Future<void> updateKeepSongProgress(bool value) =>
       _update((s) => s..keepSongProgress = value);

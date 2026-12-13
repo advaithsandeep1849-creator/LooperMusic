@@ -81,8 +81,42 @@ extension _OnlineHooks on Playback {
     return true;
   }
 
+  /// Next, next, next: what the app queued is not what the user wants now.
+  /// Waits for the skipping to pause, then swaps those songs for others.
+  void _replanIfRestless() {
+    _replanTimer?.cancel();
+    final skips = ListeningSession.mood.run.length;
+    if (skips < _skipsAtReplan) _skipsAtReplan = 0;
+    if (skips - _skipsAtReplan < 3) return;
+    _replanTimer = Timer(const Duration(milliseconds: 1500), () {
+      final current = playbackState.currentSong;
+      if (_soloQueue || current == null || _autoAdded.isEmpty) return;
+      _skipsAtReplan = skips;
+      if (current.isOnline) {
+        _extendOnlineQueue(current, replaceAutoAdded: true);
+      } else {
+        _dropAutoAdded();
+        unawaited(_ensureDynamicQueue());
+      }
+    });
+  }
+
+  /// Removes upcoming songs the app queued; the user's own choices stay.
+  void _dropAutoAdded() {
+    // A next song already loaded for a crossfade has to stay.
+    final first =
+        _currentIndex + 1 + _manualQueueCount + (_nextIsArmed ? 1 : 0);
+    for (var i = _playlist.length - 1; i >= first; i--) {
+      final song = _playlist[i];
+      if (!_autoAdded.remove(song)) continue;
+      _playlist.removeAt(i);
+      _originalPlaylist.removeWhere((s) => identical(s, song));
+    }
+    _publishQueue();
+  }
+
   /// Queue running low on an online song: append YouTube's radio for it.
-  void _extendOnlineQueue(Song current) {
+  void _extendOnlineQueue(Song current, {bool replaceAutoAdded = false}) {
     if (_extendingOnline || !_onlineNetworkAllowed) return;
     _extendingOnline = true;
     final exclude = {for (final s in _playlist) s.path};
@@ -98,6 +132,8 @@ extension _OnlineHooks on Playback {
             fetched: fetched,
           );
           if (more.isEmpty) return;
+          if (replaceAutoAdded) _dropAutoAdded();
+          _autoAdded.addAll(more);
           // Appended at the end, never mixed into a shuffled user queue.
           _playlist.addAll(more);
           _originalPlaylist.addAll(more);
@@ -118,6 +154,18 @@ extension _OnlineHooks on Playback {
 
   void _prefetchOnline() {
     if (_currentIndex < 0 || !_onlineNetworkAllowed) return;
-    unawaited(OnlineCache.instance.prefetch(_playlist.skip(_currentIndex + 1)));
+    final upcoming = _playlist.skip(_currentIndex + 1).take(3).toList();
+    unawaited(() async {
+      // Next song's source picked now, so its skip starts at once.
+      final next = upcoming.firstOrNull;
+      if (next != null) await SourceResolver.instance.warm(next);
+      // A song that will play from a source needs no YouTube copy; skipping
+      // it leaves the bandwidth to the current (often FLAC) stream.
+      await OnlineCache.instance.prefetch(
+        upcoming.where(
+          (s) => SourceResolver.instance.chosenStreamFor(s.path) == null,
+        ),
+      );
+    }());
   }
 }

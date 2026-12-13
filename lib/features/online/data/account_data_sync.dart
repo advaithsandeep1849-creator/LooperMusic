@@ -175,10 +175,7 @@ abstract final class AccountDataSync {
     revision.value++;
   }
 
-  static Future<void> noteAlbumSaved(
-    OnlineCollection album,
-    bool saved,
-  ) async {
+  static Future<void> noteAlbumSaved(OnlineCollection album, bool saved) async {
     final current = await getAccountAlbums();
     final filtered = current
         .where(

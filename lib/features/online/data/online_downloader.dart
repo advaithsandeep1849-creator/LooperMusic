@@ -25,6 +25,9 @@ import 'package:looper_player/features/online/data/parsers.dart';
 import 'package:looper_player/features/online/data/stream_resolver.dart';
 import 'package:looper_player/features/playback/data/lyrics_cache.dart';
 import 'package:looper_player/features/playback/data/lyrics_fetcher.dart';
+import 'package:looper_player/features/sources/data/source_cache.dart';
+import 'package:looper_player/features/sources/data/source_resolver.dart';
+import 'package:looper_player/features/sources/domain/music_source.dart';
 import 'package:isar_community/isar.dart';
 
 String sanitizeFileName(String input) {
@@ -35,12 +38,12 @@ String sanitizeFileName(String input) {
   return cleaned;
 }
 
-String getTargetFileName(String artist, String title) {
+String getTargetFileName(String artist, String title, {String ext = 'm4a'}) {
   final cleanArtist = sanitizeFileName(
     artist.isEmpty ? 'Unknown Artist' : artist,
   );
   final cleanTitle = sanitizeFileName(title.isEmpty ? 'Unknown Title' : title);
-  return '$cleanArtist - $cleanTitle.m4a';
+  return '$cleanArtist - $cleanTitle.$ext';
 }
 
 File resolveUniqueFile(Directory dir, String baseName) {
@@ -218,19 +221,36 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
       final settings = OnlineSettingsNotifier.current;
       final dir = await getDownloadDirectory();
 
-      final baseName = getTargetFileName(song.artist ?? '', song.title);
-      final finalFile = resolveUniqueFile(dir, baseName);
-      // Built and tagged in our own temp folder, then copied out finished:
-      // without All files access Android only lets us create audio files in
-      // Music/, so a ".partial" there is refused (PathAccessException).
-      partialFile = File(
-        p.join((await getTemporaryDirectory()).path, 'download_$id.m4a'),
-      );
-
       _set(id, (i) => i.copyWith(progress: 0.15));
 
+      // Same file as plays: a song substituted from FLAC / JioSaavn saves
+      // that stream (.flac / .m4a), not YouTube's. Low data keeps YouTube.
+      String? downloadedPath;
+      final srcStream = settings.downloadQuality == OnlineQuality.high
+          ? await SourceResolver.instance.downloadStream(song.toSong())
+          : null;
+      if (cancelled()) return;
+      if (srcStream != null) {
+        // The tiers the resolver caches played copies under, so a song
+        // already played from the source is copied, not fetched again.
+        final tier = srcStream.format.isLossless == true
+            ? const LosslessRequest().tierKey
+            : const BestRequest().tierKey;
+        downloadedPath = await SourceCache.instance.download(
+          'yt:$id',
+          tier,
+          srcStream,
+          onProgress: (p) =>
+              _set(id, (i) => i.copyWith(progress: 0.15 + p * 0.65)),
+        );
+        if (downloadedPath == null) {
+          LoggerHelper.write('$_tag: source copy failed, using YouTube');
+        }
+      }
+      if (cancelled()) return;
+
       // Only an M4A takes tags, so a WebM copy in the cache is not reused.
-      final downloadedPath = await OnlineCache.instance.download(
+      downloadedPath ??= await OnlineCache.instance.download(
         id,
         song: song.toSong(),
         automatic: false,
@@ -246,6 +266,18 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
         );
       }
       if (cancelled()) return;
+
+      final ext = p.extension(downloadedPath).replaceFirst('.', '');
+      final finalFile = resolveUniqueFile(
+        dir,
+        getTargetFileName(song.artist ?? '', song.title, ext: ext),
+      );
+      // Built and tagged in our own temp folder, then copied out finished:
+      // without All files access Android only lets us create audio files in
+      // Music/, so a ".partial" there is refused (PathAccessException).
+      partialFile = File(
+        p.join((await getTemporaryDirectory()).path, 'download_$id.$ext'),
+      );
       await File(downloadedPath).copy(partialFile.path);
       if (cancelled()) return;
 
@@ -276,7 +308,7 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadItem>> {
 
       if (cancelled()) return;
 
-      // The temp copy keeps the .m4a extension the tagger detects formats by.
+      // The temp copy keeps the real extension the tagger detects formats by.
       try {
         await MetadataGod.writeMetadata(
           file: partialFile.path,

@@ -816,10 +816,9 @@ OnlineSong? songFromListItem(
       _at(r, ['playlistItemData', 'playlistSetVideoId']) as String? ??
       findAll(r['overlay'], 'watchEndpoint').firstOrNull?['playlistSetVideoId']
           as String?;
-  final feedbackToken = findAll(
-    r['menu'],
-    'feedbackEndpoint',
-  ).firstOrNull?['feedbackToken'] as String?;
+  final feedbackToken =
+      findAll(r['menu'], 'feedbackEndpoint').firstOrNull?['feedbackToken']
+          as String?;
 
   return OnlineSong(
     videoId: videoId,
@@ -1291,16 +1290,16 @@ OnlinePage parsePage(Map<String, dynamic> json) {
     'musicEditablePlaylistDetailHeaderRenderer',
   ).firstOrNull;
   final subBtn = findAll(header, 'subscribeButtonRenderer').firstOrNull;
-  final bookmarkBtn = findAll(header?['buttons'], 'toggleButtonRenderer')
-      .where((b) {
-        final def = _at(b, ['defaultIcon', 'iconType']);
-        final tog = _at(b, ['toggledIcon', 'iconType']);
-        return def == 'BOOKMARK_BORDER' ||
-            tog == 'BOOKMARK' ||
-            def == 'LIBRARY_ADD' ||
-            tog == 'LIBRARY_SAVED';
-      })
-      .firstOrNull;
+  final bookmarkBtn = findAll(header?['buttons'], 'toggleButtonRenderer').where(
+    (b) {
+      final def = _at(b, ['defaultIcon', 'iconType']);
+      final tog = _at(b, ['toggledIcon', 'iconType']);
+      return def == 'BOOKMARK_BORDER' ||
+          tog == 'BOOKMARK' ||
+          def == 'LIBRARY_ADD' ||
+          tog == 'LIBRARY_SAVED';
+    },
+  ).firstOrNull;
   final playlistId =
       shelf?['playlistId'] as String? ??
       findAll(header, 'watchEndpoint').firstOrNull?['playlistId'] as String? ??

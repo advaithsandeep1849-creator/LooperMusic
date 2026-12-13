@@ -93,6 +93,7 @@ class GuestTasteEngine {
     double totalFullPlays = 0.0;
 
     for (final song in songs) {
+      if (NotInterestedStore.isPathHidden(song.path)) continue;
       final isOnline = song.path.startsWith('yt:');
       final clean = OfflineOnlineResolver.cleanEntity(song.title, song.artist);
       final primaryArtist = clean.primaryArtist;

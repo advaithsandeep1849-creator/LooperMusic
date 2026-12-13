@@ -197,6 +197,7 @@ class AppSettings {
   double? progressWaveLength;
   double? progressWaveSpeed;
   int? progressThumbStyle;
+  int? progressBarDesign;
   double? progressThumbWidth;
   double? progressThumbHeight;
   double? progressThumbGap;
@@ -210,8 +211,8 @@ class AppSettings {
   int? artworkVisualizer;
   int? artworkVisualizerIntensity;
   int? artworkVisualizerColors;
-  // How long the effect waits after the audio is analysed, to line up
-  // with what's actually heard (output buffers, Bluetooth).
+  // No longer read (the delay is fixed, see ArtworkVisualizer.heardAfter);
+  // kept so the stored settings keep their shape.
   int? artworkVisualizerSyncMs;
   bool disableBlur = AppDefaults.disableBlur;
   // Forces the blur behind bottom sheets on regardless of Dynamic Theming --
@@ -253,6 +254,9 @@ class AppSettings {
   @ignore
   String get navbarStyle =>
       navbarStylePref ?? (classicNavbar ? 'classic' : 'premium');
+  List<String> navTabOrder = [...AppDefaults.defaultNavTabsOrder];
+  bool swipeToSwitchTabs = AppDefaults.swipeToSwitchTabs;
+  bool infiniteTabSwipe = AppDefaults.infiniteTabSwipe;
   // The fading blur under Home's pinned status-bar header; on its own toggle,
   // independent of the sheet blur settings.
   bool statusBarBlur = AppDefaults.statusBarBlur;

@@ -54,6 +54,8 @@ class AuthNotifier extends Notifier<AuthState> {
     }
     // History, likes and albums feed the profile too, artists or not.
     TasteProfileStore.invalidate();
+    // invalidate() notifies no one; a forced build bumps the revision Home listens to.
+    unawaited(TasteProfileStore.getOrBuild(force: true));
   }
 
   /// Engine A: pick a GmsCore account and get a one-time web sign-in link
@@ -62,9 +64,8 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<({String url, String account})?> microgLink(MicrogInfo info) async {
     final type = info.accountType!;
     try {
-      final account = await MicrogPlatform.chooseAccount(
-        type,
-      ).timeout(const Duration(seconds: 60));
+      final account = await MicrogPlatform.chooseAccount(type)
+          .timeout(const Duration(seconds: 60));
       if (account == null) return null;
       return (
         url: await MicrogPlatform.webloginUrl(
@@ -83,7 +84,11 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> saveWebSession(AuthSession session) => _verify(session);
 
   /// The account was switched back on for online requests: pull its data.
-  Future<void> resync() => _syncAccountData(force: true);
+  Future<void> resync() async {
+    // Writes drained while the account was off paused the queue on 401.
+    unawaited(SyncQueue.instance.onSessionReady());
+    await _syncAccountData(force: true);
+  }
 
   /// Saves [session] only when YouTube answers as that account.
   Future<void> _verify(AuthSession session) async {

@@ -153,6 +153,28 @@ extension _SettingsSearch on _SettingsViewState {
             '${l10n.catPlayerInterface} · ${l10n.themeGroupBlurBackgrounds}',
         widget: const NavbarStyleTile(),
       ),
+      SettingsSearchItem(
+        title: l10n.reorderNavbarTabs,
+        subtitle: l10n.reorderNavbarTabsDesc,
+        category:
+            '${l10n.catPlayerInterface} · ${l10n.themeGroupBlurBackgrounds}',
+        widget: const ReorderNavbarTabsTile(),
+      ),
+      SettingsSearchItem(
+        title: l10n.swipeToSwitchTabs,
+        subtitle: l10n.swipeToSwitchTabsDesc,
+        category:
+            '${l10n.catPlayerInterface} · ${l10n.themeGroupBlurBackgrounds}',
+        widget: const SwipeToSwitchTabsTile(),
+      ),
+      if (settings.swipeToSwitchTabs)
+        SettingsSearchItem(
+          title: l10n.infiniteTabSwipe,
+          subtitle: l10n.infiniteTabSwipeDesc,
+          category:
+              '${l10n.catPlayerInterface} · ${l10n.themeGroupBlurBackgrounds}',
+          widget: const InfiniteTabSwipeTile(),
+        ),
       if (settings.musicBarShouldBlur)
         SettingsSearchItem(
           title: l10n.frostedMusicBar,
@@ -283,7 +305,7 @@ extension _SettingsSearch on _SettingsViewState {
             '${l10n.progressBarStyleDesc} · ${l10n.flatProgressBar} · '
             '${l10n.progressWaveHeight} · ${l10n.progressWaveLength} · '
             '${l10n.progressBarThickness} · ${l10n.progressThumb}',
-        category: '${l10n.nowPlaying} · ${l10n.sectionClassicLayout}',
+        category: '${l10n.nowPlaying} · ${l10n.sectionPlayer}',
         widget: const ProgressBarStyleTile(),
       ),
       SettingsSearchItem(
@@ -553,12 +575,38 @@ extension _SettingsSearch on _SettingsViewState {
         category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
         widget: const FadePlayPauseStopTile(),
       ),
-      if (settings.fadePlayPauseStop)
+      if (settings.fadePlayPauseStop) ...[
         SettingsSearchItem(
           title: l10n.fadeDuration,
           subtitle: l10n.fadeDurationDesc,
           category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
           widget: const FadeDurationSlider(),
+        ),
+        SettingsSearchItem(
+          title: l10n.fadeOutOnPause,
+          subtitle: l10n.fadeOutOnPauseDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const FadeOutOnPauseTile(),
+        ),
+        SettingsSearchItem(
+          title: l10n.fadeInOnResume,
+          subtitle: l10n.fadeInOnResumeDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const FadeInOnResumeTile(),
+        ),
+      ],
+      SettingsSearchItem(
+        title: l10n.fadeOnSeek,
+        subtitle: l10n.fadeOnSeekDesc,
+        category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+        widget: const FadeOnSeekTile(),
+      ),
+      if (ref.watch(crossmixSettingsProvider).fadeOnSeek)
+        SettingsSearchItem(
+          title: l10n.fadeOnSeekDuration,
+          subtitle: l10n.fadeOnSeekDurationDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const FadeOnSeekDurationSlider(),
         ),
 
       SettingsSearchItem(
@@ -567,24 +615,32 @@ extension _SettingsSearch on _SettingsViewState {
         category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
         widget: const CrossfadeTile(),
       ),
-      SettingsSearchItem(
-        title: l10n.crossfadeDuration,
-        subtitle: l10n.crossfadeDurationDesc,
-        category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
-        widget: const CrossfadeDurationSlider(),
-      ),
-      SettingsSearchItem(
-        title: l10n.smartTransitions,
-        subtitle: l10n.smartTransitionsDesc,
-        category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
-        widget: const SmartTransitionsTile(),
-      ),
-      SettingsSearchItem(
-        title: l10n.beatMixing,
-        subtitle: l10n.beatMixingDesc,
-        category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
-        widget: const BeatMixingTile(),
-      ),
+      if (ref.watch(crossmixSettingsProvider).crossfadeEnabled) ...[
+        SettingsSearchItem(
+          title: l10n.crossfadeDuration,
+          subtitle: l10n.crossfadeDurationDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const CrossfadeDurationSlider(),
+        ),
+        SettingsSearchItem(
+          title: l10n.crossfadeType,
+          subtitle: l10n.crossfadeTypeDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const CrossfadeCurveTile(),
+        ),
+        SettingsSearchItem(
+          title: l10n.smartTransitions,
+          subtitle: l10n.smartTransitionsDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const SmartTransitionsTile(),
+        ),
+        SettingsSearchItem(
+          title: l10n.beatMixing,
+          subtitle: l10n.beatMixingDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const BeatMixingTile(),
+        ),
+      ],
 
       if (Platform.isAndroid) ...[
         SettingsSearchItem(

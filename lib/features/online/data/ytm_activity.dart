@@ -73,11 +73,9 @@ abstract final class YtmActivity {
     final settings = OnlineSettingsNotifier.current;
     if (!settings.sendHistoryToYouTube || settings.isPrivateSession) return;
     if (!await _hasAuth()) return;
-    await SyncQueue.instance.enqueue(
-      SyncWriteKind.history,
-      {'videoId': videoId},
-      accountKey: _accountKey(),
-    );
+    await SyncQueue.instance.enqueue(SyncWriteKind.history, {
+      'videoId': videoId,
+    }, accountKey: _accountKey());
   }
 
   /// Follow / unfollow an artist channel (`UC...`).
@@ -189,19 +187,17 @@ abstract final class YtmActivity {
     } on InnerTubeException catch (e) {
       LoggerHelper.write('$_tag: addToPlaylist failed (${e.status})', e);
       if (e.status == 400 || e.status == 403 || e.status == 404) return false;
-      await SyncQueue.instance.enqueue(
-        SyncWriteKind.playlistAdd,
-        {'playlistId': raw, 'videoIds': ids},
-        accountKey: _accountKey(),
-      );
+      await SyncQueue.instance.enqueue(SyncWriteKind.playlistAdd, {
+        'playlistId': raw,
+        'videoIds': ids,
+      }, accountKey: _accountKey());
       return true;
     } catch (e) {
       LoggerHelper.write('$_tag: addToPlaylist queued offline', e);
-      await SyncQueue.instance.enqueue(
-        SyncWriteKind.playlistAdd,
-        {'playlistId': raw, 'videoIds': ids},
-        accountKey: _accountKey(),
-      );
+      await SyncQueue.instance.enqueue(SyncWriteKind.playlistAdd, {
+        'playlistId': raw,
+        'videoIds': ids,
+      }, accountKey: _accountKey());
       return true;
     }
   }
@@ -244,19 +240,19 @@ abstract final class YtmActivity {
     } on InnerTubeException catch (e) {
       LoggerHelper.write('$_tag: removeFromPlaylist failed (${e.status})', e);
       if (e.status == 400 || e.status == 403 || e.status == 404) return false;
-      await SyncQueue.instance.enqueue(
-        SyncWriteKind.playlistRemove,
-        {'playlistId': raw, 'videoId': videoId, 'setVideoId': resolvedSetId},
-        accountKey: _accountKey(),
-      );
+      await SyncQueue.instance.enqueue(SyncWriteKind.playlistRemove, {
+        'playlistId': raw,
+        'videoId': videoId,
+        'setVideoId': resolvedSetId,
+      }, accountKey: _accountKey());
       return true;
     } catch (e) {
       LoggerHelper.write('$_tag: removeFromPlaylist queued offline', e);
-      await SyncQueue.instance.enqueue(
-        SyncWriteKind.playlistRemove,
-        {'playlistId': raw, 'videoId': videoId, 'setVideoId': resolvedSetId},
-        accountKey: _accountKey(),
-      );
+      await SyncQueue.instance.enqueue(SyncWriteKind.playlistRemove, {
+        'playlistId': raw,
+        'videoId': videoId,
+        'setVideoId': resolvedSetId,
+      }, accountKey: _accountKey());
       return true;
     }
   }
@@ -306,11 +302,9 @@ abstract final class YtmActivity {
     if (removedHistoryVideoId != null) {
       unawaited(AccountDataSync.removeHistoryItem(removedHistoryVideoId));
     }
-    await SyncQueue.instance.enqueue(
-      SyncWriteKind.feedback,
-      {'feedbackToken': feedbackToken},
-      accountKey: _accountKey(),
-    );
+    await SyncQueue.instance.enqueue(SyncWriteKind.feedback, {
+      'feedbackToken': feedbackToken,
+    }, accountKey: _accountKey());
   }
 
   static Future<void> _executeQueued(PendingWrite w) async {

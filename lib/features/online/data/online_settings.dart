@@ -120,8 +120,7 @@ class OnlineSettings {
         : this.contentLanguage,
     useAccount: useAccount ?? this.useAccount,
     sendHistoryToYouTube: sendHistoryToYouTube ?? this.sendHistoryToYouTube,
-    sendDislikesToYouTube:
-        sendDislikesToYouTube ?? this.sendDislikesToYouTube,
+    sendDislikesToYouTube: sendDislikesToYouTube ?? this.sendDislikesToYouTube,
     privateSessionUntilMs: privateSessionUntilMs != null
         ? privateSessionUntilMs()
         : this.privateSessionUntilMs,
@@ -191,6 +190,10 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
 
   @override
   OnlineSettings build() {
+    final cached = LocalJsonStore.readSync(_key);
+    if (cached is Map) {
+      current = OnlineSettings.fromJson(cached);
+    }
     _load();
     return current;
   }
@@ -238,9 +241,7 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
   Future<void> setPrivateSession(bool on) => update(
     (s) => s.copyWith(
       privateSessionUntilMs: () => on
-          ? DateTime.now()
-                .add(const Duration(hours: 6))
-                .millisecondsSinceEpoch
+          ? DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch
           : null,
     ),
   );

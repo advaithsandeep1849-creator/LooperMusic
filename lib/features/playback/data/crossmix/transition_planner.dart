@@ -14,6 +14,7 @@ class TransitionPlanner {
     bool isRepeatOne = false,
     bool isSleepTimerAtEnd = false,
     bool isManualUserSkip = false,
+    Duration? currentDurationOverride,
   }) {
     // 1. Setting is off
     if (!settings.crossfadeEnabled) return true;
@@ -27,10 +28,17 @@ class TransitionPlanner {
     // 4. Sleep timer set to "end of song"
     if (isSleepTimerAtEnd) return true;
 
-    // 5. Short songs under 45 seconds
-    final curDurationSecs = (currentSong.duration ?? 0) / 1000.0;
+    // 5. Short songs under 45 seconds (allow unknown/0 nextSong.duration so
+    // online/unscanned tracks can still arm and reveal their real length).
+    final curMs =
+        (currentDurationOverride != null &&
+            currentDurationOverride > Duration.zero)
+        ? currentDurationOverride.inMilliseconds
+        : (currentSong.duration ?? 0);
+    final curDurationSecs = curMs / 1000.0;
     final nextDurationSecs = (nextSong.duration ?? 0) / 1000.0;
-    if (curDurationSecs < 45.0 || nextDurationSecs < 45.0) return true;
+    if (curDurationSecs <= 0 || curDurationSecs < 45.0) return true;
+    if (nextDurationSecs > 0 && nextDurationSecs < 45.0) return true;
 
     // 6. Same album in order (must play gapless)
     if (_isConsecutiveAlbumTrack(currentSong, nextSong)) return true;
@@ -64,11 +72,18 @@ class TransitionPlanner {
     CrossmixAnalysis? incomingAnalysis,
     List<LyricLine> outgoingLyrics = const [],
     bool isManualUserSkip = false,
+    Duration? outgoingDurationOverride,
   }) {
+    final resolvedOutMs =
+        (outgoingDurationOverride != null &&
+            outgoingDurationOverride > Duration.zero)
+        ? outgoingDurationOverride.inMilliseconds
+        : (outgoingSong.duration ?? 0);
+
     // Handle manual user skips: short outgoing fade of at most 1.5s
     if (isManualUserSkip) {
       const skipFade = Duration(milliseconds: 1500);
-      final outDur = Duration(milliseconds: outgoingSong.duration ?? 0);
+      final outDur = Duration(milliseconds: resolvedOutMs);
       return TransitionPlan(
         outgoingSong: outgoingSong,
         incomingSong: incomingSong,
@@ -84,7 +99,7 @@ class TransitionPlanner {
 
     // Gapless if consecutive album tracks
     if (_isConsecutiveAlbumTrack(outgoingSong, incomingSong)) {
-      final outDur = Duration(milliseconds: outgoingSong.duration ?? 0);
+      final outDur = Duration(milliseconds: resolvedOutMs);
       return TransitionPlan(
         outgoingSong: outgoingSong,
         incomingSong: incomingSong,
@@ -96,9 +111,12 @@ class TransitionPlanner {
     }
 
     // Direct cut if crossfade is disabled or either song is under 45s
-    final outDurMs = outgoingSong.duration ?? 0;
+    // (when incoming duration is unknown/0, allow planning and let Go/No-Go verify).
+    final outDurMs = resolvedOutMs;
     final inDurMs = incomingSong.duration ?? 0;
-    if (!settings.crossfadeEnabled || outDurMs < 45000 || inDurMs < 45000) {
+    if (!settings.crossfadeEnabled ||
+        outDurMs < 45000 ||
+        (inDurMs > 0 && inDurMs < 45000)) {
       final outDur = Duration(milliseconds: outDurMs);
       return TransitionPlan(
         outgoingSong: outgoingSong,
@@ -201,6 +219,7 @@ class TransitionPlanner {
       outgoingSong: outgoingSong,
       incomingSong: incomingSong,
       style: style,
+      curve: settings.curve,
       outgoingTriggerOffset: triggerOffset,
       incomingStartOffset: leadInOffset,
       overlapDuration: effectiveOverlap,

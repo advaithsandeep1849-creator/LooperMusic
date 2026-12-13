@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/android/player/expanded/visualizer_full_screen.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
@@ -165,38 +166,35 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     damping: 41.0, // Critically damped: fast, 120Hz-smooth, zero overshoot.
   );
 
-  // Outgoing tab: fades 1->0 over the first 35% of the transition with an
-  // ease-in curve, then stays hidden.
+  // Outgoing tab: fades 1->0 smoothly over the first 65% so it overlaps
+  // cleanly with the incoming tab without a mid-transition dark flash.
   static final CurveTween _tabFadeOutCurve = CurveTween(
-    curve: const Cubic(0.4, 0.0, 1.0, 1.0),
+    curve: AppCurves.emphasized,
   );
   static final TweenSequence<double> _tabFadeOutOpacity =
       TweenSequence<double>([
         TweenSequenceItem(
           tween: Tween(begin: 1.0, end: 0.0).chain(_tabFadeOutCurve),
-          weight: 7 / 20,
+          weight: 13 / 20,
         ),
-        TweenSequenceItem(tween: ConstantTween(0.0), weight: 13 / 20),
+        TweenSequenceItem(tween: ConstantTween(0.0), weight: 7 / 20),
       ]);
 
-  // Incoming tab: overlaps slightly (starts fading in at 15%) and scales
-  // gently 0.98->1.0 with an emphasized ease-out so tap switches feel
-  // immediate without a blank dip in the middle.
+  // Incoming tab: starts fading in and scaling 0.98->1.0 immediately with an
+  // emphasized ease-out so tap switches feel instant and never dip to blank.
   static final CurveTween _tabFadeInCurve = CurveTween(
     curve: AppCurves.emphasized,
   );
   static final TweenSequence<double> _tabFadeInOpacity = TweenSequence<double>([
-    TweenSequenceItem(tween: ConstantTween(0.0), weight: 3 / 20),
     TweenSequenceItem(
       tween: Tween(begin: 0.0, end: 1.0).chain(_tabFadeInCurve),
-      weight: 17 / 20,
+      weight: 1,
     ),
   ]);
   static final TweenSequence<double> _tabScaleIn = TweenSequence<double>([
-    TweenSequenceItem(tween: ConstantTween(0.98), weight: 3 / 20),
     TweenSequenceItem(
       tween: Tween(begin: 0.98, end: 1.0).chain(_tabFadeInCurve),
-      weight: 17 / 20,
+      weight: 1,
     ),
   ]);
 
@@ -209,7 +207,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     _tabFadeController =
         AnimationController(
           vsync: this,
-          duration: AppDurations.medium1,
+          duration: AppDurations.medium4,
           value: 1.0,
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed) {
@@ -830,17 +828,6 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     // Scaffold adds the system inset itself.
     final double snackBarInset = barsTop - systemBottom + 10.0;
 
-    final activeDarkness = () {
-      final val = rootItem == NavItem.home
-          ? settings.homeDarkness
-          : rootItem == NavItem.songs
-          ? settings.songsDarkness
-          : rootItem == NavItem.library
-          ? settings.libraryDarkness
-          : 0.72;
-      return val.isNaN ? 0.72 : val;
-    }();
-
     final isSetupComplete = isWelcomeBypassed;
 
     if (!isSetupComplete) {
@@ -854,6 +841,13 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
           if (didPop) return;
+
+          // 0. The full-screen visualizer goes back to the player.
+          if (ref.read(visualizerFullScreenProvider).isOn) {
+            _lastBackPressTime = null;
+            ref.read(visualizerFullScreenProvider.notifier).exit();
+            return;
+          }
 
           // 1. If sliding player is open/expanded (vertical motion), collapse it
           final double slideProgress = ref
@@ -967,90 +961,67 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                                 child:
                                     song?.artPath != null &&
                                         settings.enableDynamicTheming
-                                    ? SizedBox.expand(
-                                        key: ValueKey((
-                                          'art',
-                                          song!.artPath,
-                                          settings.appBlurStyle,
-                                        )),
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            // Fixed: Player blur is a Now Playing
-                                            // setting and must not change Home.
-                                            if (settings.appBlurStyle ==
-                                                ArtBlurStyle.classic)
-                                              BlurredBackgroundArt(
-                                                song: song,
-                                                sigma: AppDefaults
-                                                    .playerBlurIntensity,
-                                              )
-                                            else
-                                              ArtBlurBackground(
-                                                song: song,
-                                                style: settings.appBlurStyle,
-                                              ),
-                                            // Dark overlay
-                                            ColoredBox(
-                                              color: Colors.black.withValues(
-                                                alpha: activeDarkness,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : settings.animateBackgroundGradient
-                                    // Animated Background: the player's flowing
-                                    // gradient, with the same per-screen darkness
-                                    // sliders as its darkness layer.
-                                    ? SizedBox.expand(
-                                        key: const ValueKey('animatedGradient'),
-                                        child: AnimatedPlayerGradient(
-                                          darkness: activeDarkness,
-                                          pauseUnderPlayer: true,
-                                        ),
-                                      )
-                                    : SizedBox.expand(
-                                        key: const ValueKey('gradient'),
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 600,
-                                              ),
-                                              curve: AppCurves.inOut,
-                                              decoration: BoxDecoration(
-                                                gradient: RadialGradient(
-                                                  center: Alignment.topRight,
-                                                  radius: 1.5,
-                                                  colors: [
-                                                    Theme.of(context)
-                                                        .colorScheme
-                                                        .primary
-                                                        .withValues(
-                                                          alpha: 0.18,
-                                                        ),
-                                                    Theme.of(
-                                                      context,
-                                                    ).colorScheme.surface,
-                                                  ],
-                                                  stops: const [0.0, 1.0],
+                                      ? SizedBox.expand(
+                                          key: ValueKey((
+                                            'art',
+                                            song!.artPath,
+                                            settings.appBlurStyle,
+                                          )),
+                                          child: settings.appBlurStyle ==
+                                                  ArtBlurStyle.classic
+                                              ? BlurredBackgroundArt(
+                                                  song: song,
+                                                  sigma: AppDefaults
+                                                      .playerBlurIntensity,
+                                                )
+                                              : ArtBlurBackground(
+                                                  song: song,
+                                                  style: settings.appBlurStyle,
                                                 ),
+                                        )
+                                      : settings.animateBackgroundGradient
+                                      // Animated Background: the player's flowing
+                                      // gradient; darkness is applied once above.
+                                      ? const SizedBox.expand(
+                                          key: ValueKey('animatedGradient'),
+                                          child: AnimatedPlayerGradient(
+                                            darkness: 0,
+                                            pauseUnderPlayer: true,
+                                          ),
+                                        )
+                                      : SizedBox.expand(
+                                          key: const ValueKey('gradient'),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 600,
+                                            ),
+                                            curve: AppCurves.inOut,
+                                            decoration: BoxDecoration(
+                                              gradient: RadialGradient(
+                                                center: Alignment.topRight,
+                                                radius: 1.5,
+                                                colors: [
+                                                  Theme.of(context)
+                                                      .colorScheme
+                                                      .primary
+                                                      .withValues(alpha: 0.18),
+                                                  Theme.of(
+                                                    context,
+                                                  ).colorScheme.surface,
+                                                ],
+                                                stops: const [0.0, 1.0],
                                               ),
                                             ),
-                                            // Dark overlay - same per-screen darkness
-                                            // sliders as the dynamic-art background, so
-                                            // they aren't dead controls in gradient mode.
-                                            ColoredBox(
-                                              color: Colors.black.withValues(
-                                                alpha: activeDarkness,
-                                              ),
-                                            ),
-                                          ],
+                                          ),
                                         ),
-                                      ),
                               ),
+                            ),
+                            Positioned.fill(
+                              child: _buildDarknessOverlay((
+                                home: settings.homeDarkness,
+                                songs: settings.songsDarkness,
+                                library: settings.libraryDarkness,
+                              )),
                             ),
                           ],
 
@@ -1369,6 +1340,55 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
           ),
         ),
       ),
+    );
+  }
+
+  double _darknessForTabIndex(
+    int index,
+    ({double home, double songs, double library}) darkness,
+  ) {
+    final double val = switch (index) {
+      0 => darkness.home,
+      1 => darkness.songs,
+      2 => darkness.library,
+      _ => 0.72,
+    };
+    return (val.isNaN ? 0.72 : val).clamp(0.0, 1.0);
+  }
+
+  Widget _buildDarknessOverlay(
+    ({double home, double songs, double library}) darkness,
+  ) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([_tabFadeController, _swipeFraction]),
+      builder: (context, _) {
+        final double currentD = _darknessForTabIndex(
+          _currentTabIndex,
+          darkness,
+        );
+        final double alpha;
+        if (_isSwipingTabs && _swipeTargetRootIndex != null) {
+          final double targetD = _darknessForTabIndex(
+            _swipeTargetRootIndex!,
+            darkness,
+          );
+          final double progress = _swipeFraction.value.abs().clamp(0.0, 1.0);
+          alpha = currentD + (targetD - currentD) * progress;
+        } else if (_tabFadeController.isAnimating &&
+            _previousTabIndex != null) {
+          final double prevD = _darknessForTabIndex(
+            _previousTabIndex!,
+            darkness,
+          );
+          final double t = AppCurves.emphasized.transform(
+            _tabFadeController.value,
+          );
+          alpha = prevD + (currentD - prevD) * t;
+        } else {
+          alpha = currentD;
+        }
+        return ColoredBox(color: Colors.black.withValues(alpha: alpha));
+      },
     );
   }
 

@@ -41,7 +41,7 @@ final class AppNavigationProvider
   }
 }
 
-String _$appNavigationHash() => r'3ee45287beb1c644696a9ba2e3913fa80bb022c8';
+String _$appNavigationHash() => r'32fb57e97cc0db1c598ab11816eb4a62606b53a8';
 
 abstract class _$AppNavigation extends $Notifier<NavigationState> {
   NavigationState build();

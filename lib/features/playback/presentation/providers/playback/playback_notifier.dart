@@ -4,7 +4,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:home_widget/home_widget.dart';
-import 'package:looper_player/ui/widgets/common/optimized_image.dart' show artFile;
+import 'package:looper_player/ui/widgets/common/optimized_image.dart'
+    show artFile;
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/core/services/audio/android_audio_focus_manager.dart';
 import 'package:looper_player/core/services/storage/media_store_write_service.dart';
@@ -33,15 +34,22 @@ import 'package:share_plus/share_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/online/data/innertube.dart';
+import 'package:looper_player/features/online/data/listening_session.dart';
+import 'package:looper_player/features/online/data/not_interested_store.dart';
+import 'package:looper_player/features/online/data/taste_profile_engine.dart';
 import 'package:looper_player/features/online/data/taste_profile_store.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:looper_player/features/sources/data/source_resolver.dart';
+import 'package:looper_player/features/sources/domain/music_source.dart';
+import 'package:looper_player/features/sources/domain/source_config.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/data/recommendation_engine.dart';
 import 'package:looper_player/features/online/data/stream_resolver.dart';
 import 'package:looper_player/features/online/data/ytm_activity.dart';
+import 'package:looper_player/features/online/data/account_data_sync.dart';
+import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/playback/domain/crossmix_models.dart';
 import 'package:looper_player/features/playback/data/crossmix/crossmix_settings.dart';
 import 'package:looper_player/features/playback/data/crossmix/cue_analyzer.dart';
@@ -73,11 +81,21 @@ class Playback extends _$Playback {
   int _onlineRecoveries = 0;
   int _onlineFailStreak = 0;
   bool _extendingOnline = false;
+
+  // Songs the app queued by itself, by identity: only these may be swapped
+  // out when skipping shows the user wants something else.
+  final _autoAdded = Set<Song>.identity();
+  Timer? _replanTimer;
+  int _skipsAtReplan = 0;
   Duration? _pendingSeek;
   Timer? _bufferingDebounceTimer;
   Timer? _bufferingStallTimer;
   bool _rawBuffering = false;
   bool _eofCached = false;
+
+  bool get _nextIsArmed =>
+      _isTransitionArming ||
+      ref.read(audioServiceProvider).transitionDirector.isArmed;
 
   void _publishQueue() => state = state.copyWith(queue: List.from(_playlist));
   bool get _internetAllowed => ref.read(settingsProvider).enableInternet;
@@ -205,9 +223,9 @@ class Playback extends _$Playback {
         artist: song.artist ?? currentL10n().unknownArtist,
         album: song.album ?? currentL10n().unknownAlbum,
         artPath: song.artPath,
-        duration: song.duration != null
+        duration: (song.duration != null && song.duration! > 0)
             ? Duration(milliseconds: song.duration!)
-            : null,
+            : (state.duration > Duration.zero ? state.duration : null),
         isFavorite: song.isFavorite,
         forceFresh: forceFresh,
       );
@@ -379,11 +397,65 @@ class Playback extends _$Playback {
     );
 
     _subscriptions.add(
-      p.stream.buffering.skip(1).listen((_) => _updateBuffering()),
+      p.stream.buffering.skip(1).listen((buffering) {
+        if (DateTime.now().difference(_lastSeekTime).inSeconds < 5) {
+          LoggerHelper.write(
+            'MediaSessionSeekDiag: stream.buffering=$buffering '
+            'seekable=${p.state.playback.seekable} '
+            'pbDur=${p.state.playback.duration.inMilliseconds}ms '
+            'pbPos=${p.state.playback.position.inMilliseconds}ms '
+            'msDur=${p.state.settings.mediaSession?.duration?.inMilliseconds}ms',
+          );
+        }
+        _updateBuffering();
+      }),
     );
 
     _subscriptions.add(
-      p.stream.seeking.skip(1).listen((_) => _updateBuffering()),
+      p.stream.seeking.skip(1).listen((seeking) {
+        if (DateTime.now().difference(_lastSeekTime).inSeconds < 5) {
+          LoggerHelper.write(
+            'MediaSessionSeekDiag: stream.seeking=$seeking '
+            'seekable=${p.state.playback.seekable} '
+            'buffering=${p.state.network.buffering} '
+            'pbDur=${p.state.playback.duration.inMilliseconds}ms '
+            'msDur=${p.state.settings.mediaSession?.duration?.inMilliseconds}ms',
+          );
+        }
+        _updateBuffering();
+      }),
+    );
+
+    _subscriptions.add(
+      p.stream.seekable.skip(1).listen((seekable) {
+        if (!seekable ||
+            DateTime.now().difference(_lastSeekTime).inSeconds < 5) {
+          LoggerHelper.write(
+            'MediaSessionSeekDiag: stream.seekable=$seekable '
+            'partial=${p.state.playback.partiallySeekable} '
+            'buffering=${p.state.network.buffering} '
+            'pbDur=${p.state.playback.duration.inMilliseconds}ms '
+            'pbPos=${p.state.playback.position.inMilliseconds}ms '
+            'msDur=${p.state.settings.mediaSession?.duration?.inMilliseconds}ms '
+            'completed=${p.state.playback.completed}',
+          );
+        }
+      }),
+    );
+
+    _subscriptions.add(
+      p.stream.seekCompleted.listen((_) {
+        if (DateTime.now().difference(_lastSeekTime).inSeconds < 5) {
+          LoggerHelper.write(
+            'MediaSessionSeekDiag: stream.seekCompleted '
+            'seekable=${p.state.playback.seekable} '
+            'buffering=${p.state.network.buffering} '
+            'pbDur=${p.state.playback.duration.inMilliseconds}ms '
+            'pbPos=${p.state.playback.position.inMilliseconds}ms '
+            'msDur=${p.state.settings.mediaSession?.duration?.inMilliseconds}ms',
+          );
+        }
+      }),
     );
 
     _subscriptions.add(
@@ -419,10 +491,22 @@ class Playback extends _$Playback {
 
     _subscriptions.add(
       p.stream.duration.skip(1).listen((duration) {
+        if (duration == Duration.zero ||
+            DateTime.now().difference(_lastSeekTime).inSeconds < 5) {
+          LoggerHelper.write(
+            'MediaSessionSeekDiag: stream.duration=${duration.inMilliseconds}ms '
+            'seekable=${p.state.playback.seekable} '
+            'buffering=${p.state.network.buffering} '
+            'msDur=${p.state.settings.mediaSession?.duration?.inMilliseconds}ms',
+          );
+        }
         if (duration != Duration.zero) {
           state = state.copyWith(
             duration: duration,
             buffer: _eofCached && state.isStreaming ? duration : state.buffer,
+          );
+          unawaited(
+            ref.read(audioServiceProvider).syncMediaSessionDuration(duration),
           );
         }
       }),
@@ -566,7 +650,14 @@ class Playback extends _$Playback {
         }
       });
       _bufferingStallTimer?.cancel();
-      _bufferingStallTimer = Timer(const Duration(seconds: 15), () {
+      final activeCfg = state.currentSong == null
+          ? null
+          : SourceResolver.instance.activeConfigIdFor(state.currentSong!.path);
+      final stallTimeout =
+          (activeCfg != null && activeCfg != SourceConfig.youtubeId)
+          ? const Duration(seconds: 35)
+          : const Duration(seconds: 15);
+      _bufferingStallTimer = Timer(stallTimeout, () {
         if (_rawBuffering && state.isStreaming) {
           _bufferingDebounceTimer?.cancel();
           state = state.copyWith(isBuffering: false);
@@ -695,6 +786,7 @@ class Playback extends _$Playback {
     int? sourcePlaylistId,
   }) {
     _soloQueue = false;
+    _autoAdded.clear();
     _originalPlaylist = List.from(songs);
 
     if (state.isShuffle) {
@@ -756,10 +848,14 @@ class Playback extends _$Playback {
     });
   }
 
+  /// The load whose crossfade failed its go/no-go; it plays out plainly.
+  int _crossmixGaveUpGen = -1;
+
   void _checkCrossmixTransition(Duration position) {
     if (!state.isPlaying || state.isScrubbing) return;
     final crossmixSettings = ref.read(crossmixSettingsProvider);
     if (!crossmixSettings.crossfadeEnabled) return;
+    if (ref.read(settingsProvider).exclusiveHardwareMode) return;
 
     final director = ref.read(audioServiceProvider).transitionDirector;
     if (director.isRunning) return;
@@ -769,35 +865,48 @@ class Playback extends _$Playback {
     final remaining = dur - position;
 
     final crossfadeDuration = crossmixSettings.duration;
-    // Arming window: at [duration - crossfadeLength - 9s]
-    final armingThreshold = crossfadeDuration + const Duration(seconds: 9);
+    // Arming window: 9s before crossfade starts, plus up to 12s when smart
+    // transitions can pull realMusicEnd earlier via leadOutMs.
+    final armingThreshold =
+        crossfadeDuration +
+        Duration(seconds: crossmixSettings.smartTransitions ? 21 : 9);
 
-    if (remaining <= armingThreshold && remaining > crossfadeDuration) {
-      if (!director.isArmed && !_isTransitionArming) {
+    if (remaining <= armingThreshold &&
+        remaining > const Duration(seconds: 1)) {
+      if (!director.isArmed &&
+          !_isTransitionArming &&
+          _crossmixGaveUpGen != _loadGeneration) {
         unawaited(_armTransition(crossmixSettings, position));
       }
     }
 
     if (director.isArmed && !director.isRunning) {
-      // Go/no-go at [crossfadeLength + 1.2s]
-      final goNoGoThreshold =
-          crossfadeDuration + const Duration(milliseconds: 1200);
-      if (remaining <= goNoGoThreshold) {
-        if (!director.checkGoNoGo()) {
-          LoggerHelper.write(
-            'Playback: Go/No-Go check failed. Cancelling crossmix.',
-          );
-          director.cancelArming();
-          return;
-        }
-      }
-
-      // Check if trigger point reached
       final plan = director.currentPlan;
       final triggerOffset =
           plan?.outgoingTriggerOffset ?? (dur - crossfadeDuration);
+
+      // Check if trigger point reached; retry go/no-go until trigger point
+      // instead of giving up permanently on a single buffering tick at -1.2s.
       if (position >= triggerOffset || remaining <= crossfadeDuration) {
-        _startCrossmix(director, plan);
+        if (!director.checkGoNoGo()) {
+          // Give buffering streams until the last 500 ms before giving up.
+          if (remaining <= const Duration(milliseconds: 500) ||
+              position >= triggerOffset + const Duration(milliseconds: 500)) {
+            final idleState =
+                ref.read(audioServiceProvider).idlePlayer.state;
+            LoggerHelper.write(
+              'Playback: Go/No-Go check failed at trigger '
+              '(idleDur: ${idleState.playback.duration.inMilliseconds}ms, '
+              'buffering: ${idleState.network.buffering}, '
+              'idleAo: ${idleState.output.currentAo}, '
+              'remaining: ${remaining.inMilliseconds}ms). Cancelling crossmix.',
+            );
+            _crossmixGaveUpGen = _loadGeneration;
+            director.cancelArming();
+          }
+          return;
+        }
+        _startCrossmix(director, plan, remaining: remaining);
       }
     }
   }
@@ -826,6 +935,7 @@ class Playback extends _$Playback {
       nextSong: nextSong,
       isRepeatOne: state.repeatMode == RepeatMode.one,
       isSleepTimerAtEnd: isSleepTimerAtEnd,
+      currentDurationOverride: state.duration,
     )) {
       return;
     }
@@ -849,10 +959,11 @@ class Playback extends _$Playback {
         outgoingAnalysis: outAnalysis,
         incomingAnalysis: inAnalysis,
         outgoingLyrics: lyrics,
+        outgoingDurationOverride: state.duration,
       );
 
       final director = ref.read(audioServiceProvider).transitionDirector;
-      await director.arm(
+      final armed = await director.arm(
         plan: plan,
         generation: generation,
         loadMedia: (idlePlayer) async {
@@ -897,6 +1008,28 @@ class Playback extends _$Playback {
           }
         },
       );
+      // The incoming song's own levelling, set now while it is silent: arm()
+      // copied the outgoing song's, and switching at the swap jumped mid-fade.
+      if (armed && generation == _loadGeneration) {
+        final idle = ref.read(audioServiceProvider).idlePlayer;
+        final gain = await _applyNormalization(
+          nextSong,
+          _armedLoudnessDb,
+          target: idle,
+          index: nextIndex < _playlist.length ? nextIndex : 0,
+        );
+        await idle.setVolumeGain(gain);
+        LoggerHelper.write(
+          'Playback: Armed "${nextSong.title}" '
+          '(gen: $generation, trigger: ${plan.outgoingTriggerOffset.inMilliseconds}ms, '
+          'overlap: ${plan.overlapDuration.inMilliseconds}ms, gain: ${gain.toStringAsFixed(2)}dB)',
+        );
+      } else {
+        LoggerHelper.write(
+          'Playback: Arming aborted/stale for "${nextSong.title}" '
+          '(armed: $armed, gen: $generation/$_loadGeneration)',
+        );
+      }
     } catch (e) {
       LoggerHelper.write('Playback: Failed to arm transition: $e');
     } finally {
@@ -904,16 +1037,40 @@ class Playback extends _$Playback {
     }
   }
 
-  void _startCrossmix(TransitionDirector director, TransitionPlan? plan) {
+  void _startCrossmix(
+    TransitionDirector director,
+    TransitionPlan? plan, {
+    Duration? remaining,
+  }) {
     final nextIndex = _currentIndex + 1;
     final nextSong = (nextIndex < _playlist.length)
         ? _playlist[nextIndex]
         : (_playlist.isNotEmpty ? _playlist.first : null);
     if (nextSong == null) return;
 
+    var effectiveDuration = plan?.overlapDuration;
+    if (remaining != null &&
+        effectiveDuration != null &&
+        remaining > Duration.zero &&
+        remaining < effectiveDuration) {
+      effectiveDuration = remaining >= const Duration(seconds: 1)
+          ? remaining
+          : const Duration(seconds: 1);
+    }
+
+    LoggerHelper.write(
+      'Playback: Starting crossmix "${state.currentSong?.title}" -> "${nextSong.title}" '
+      '(overlap: ${effectiveDuration?.inMilliseconds}ms, remaining: ${remaining?.inMilliseconds}ms, '
+      'bt: ${director.isBluetoothOutput})',
+    );
+
+    _isTransitioning = true;
+    director.onCancel = () {
+      _isTransitioning = false;
+    };
     director.startTransition(
       generation: _loadGeneration,
-      customDuration: plan?.overlapDuration,
+      customDuration: effectiveDuration,
       onSwapCallback: () {
         _currentIndex = nextIndex < _playlist.length ? nextIndex : 0;
         if (_manualQueueCount > 0) _manualQueueCount--;
@@ -921,43 +1078,64 @@ class Playback extends _$Playback {
         _pauseListenSegment();
         unawaited(_flushListenedTime());
 
+        final audio = ref.read(audioServiceProvider);
+        final playerDur = audio.player.state.playback.duration;
         state = state.copyWith(
           currentSong: nextSong,
-          duration: nextSong.duration != null
-              ? Duration(milliseconds: nextSong.duration!)
-              : Duration.zero,
+          duration: playerDur > Duration.zero
+              ? playerDur
+              : (nextSong.duration != null
+                    ? Duration(milliseconds: nextSong.duration!)
+                    : Duration.zero),
           position: plan?.incomingStartOffset ?? Duration.zero,
         );
 
         _updateNotification(forceFresh: true);
         ref.read(lyricsProvider.notifier).fetchForSong(nextSong);
         ref.read(equalizerProvider.notifier).onSongChanged(nextSong);
-        final audio = ref.read(audioServiceProvider);
         unawaited(
           _applyNormalization(
             nextSong,
             _armedLoudnessDb,
+            target: audio.player,
           ).then(audio.setOnlineLoudnessGain),
         );
 
         // The director flipped roles before this callback: `player` is now
         // the incoming song's player.
+        _pendingCompletion = false;
+        _completedResetSinceLoad = !audio.player.state.playback.completed;
         _bindPlayerSubscriptions(audio.player);
+        LoggerHelper.write(
+          'Playback: Crossmix swap landed on "${nextSong.title}" '
+          '(playing: ${audio.player.state.playback.playing}, '
+          'ao: ${audio.player.state.output.currentAo})',
+        );
       },
       onCompleteCallback: () {
         _isTransitioning = false;
         _saveQueueState();
+        LoggerHelper.write(
+          'Playback: Crossmix complete for "${state.currentSong?.title}"',
+        );
       },
     );
   }
 
   /// Per-song volume normalization (doc 25 §3.2): ReplayGain for local
   /// files, YouTube loudness for online songs. Returns the online gain.
-  Future<double> _applyNormalization(Song song, double? loudnessDb) async {
+  /// [target]: write only that player (crossfades); [index]: the song's
+  /// queue position for album mode.
+  Future<double> _applyNormalization(
+    Song song,
+    double? loudnessDb, {
+    Player? target,
+    int? index,
+  }) async {
     final eqState = ref.read(equalizerProvider);
     final audio = ref.read(audioServiceProvider);
     if (song.isOnline) {
-      await audio.configureReplayGain(mode: 0, preamp: 0.0);
+      await audio.configureReplayGain(mode: 0, preamp: 0.0, target: target);
       return eqState.replayGainMode != 0
           ? AudioNormalization.computeOnlineLoudnessGain(loudnessDb)
           : 0.0;
@@ -966,15 +1144,16 @@ class Playback extends _$Playback {
       final albumMode = AudioNormalization.isAlbumInOrder(
         song: song,
         playlist: _playlist,
-        currentIndex: _currentIndex,
+        currentIndex: index ?? _currentIndex,
         isShuffle: state.isShuffle,
       );
       await audio.configureReplayGain(
         mode: albumMode ? 2 : 1,
         preamp: eqState.replayGainPreamp,
+        target: target,
       );
     } else {
-      await audio.configureReplayGain(mode: 0, preamp: 0.0);
+      await audio.configureReplayGain(mode: 0, preamp: 0.0, target: target);
     }
     return 0.0;
   }
@@ -1069,6 +1248,12 @@ class Playback extends _$Playback {
         return;
       }
     }
+
+    // A song picked mid-crossfade (or mid skip fade-out) ends it: the old
+    // fade would otherwise fade the new song out and swap the queued one in.
+    final director = ref.read(audioServiceProvider).transitionDirector;
+    director.cancelPendingSkip();
+    if (director.isArmed || director.isRunning) director.cancelArming();
 
     final loadId = ++_loadGeneration;
     _isTransitioning = true;
@@ -1239,7 +1424,11 @@ class Playback extends _$Playback {
       // and pause playback right after it started.
     }
 
-    if (shouldFade && crossfadeId == _loadGeneration) {
+    // A stream still buffering would finish the fade before any sound: then
+    // the `playing` listener fades in once output really starts.
+    if (shouldFade &&
+        crossfadeId == _loadGeneration &&
+        player.state.playback.playing) {
       unawaited(_fader.fadeTo(1.0, Duration(milliseconds: fadeLength)));
     }
 
@@ -1289,8 +1478,22 @@ class Playback extends _$Playback {
       await DbService.isar.songs.put(songToUpdate);
     });
 
-    // Online plays also go to the account's YouTube Music history.
     final videoId = song.videoId;
+    // A song liked on YouTube Music shows liked here too, so a tap unlikes it.
+    if (song.isOnline &&
+        videoId != null &&
+        !song.isFavorite &&
+        (await AccountAuth.instance.headers()).isNotEmpty &&
+        (await AccountDataSync.getAccountFavorites()).any(
+          (s) => s.videoId == videoId,
+        )) {
+      song.isFavorite = true;
+      if (state.currentSong?.path == song.path) {
+        state = state.copyWith(currentSong: song);
+      }
+    }
+
+    // Online plays also go to the account's YouTube Music history.
     if (play && song.isOnline && videoId != null) {
       unawaited(YtmActivity.report(videoId));
     }
@@ -1599,8 +1802,11 @@ class Playback extends _$Playback {
     _updateNotification();
 
     final settings = ref.read(settingsProvider);
+    final fadeOutOnPause = ref.read(crossmixSettingsProvider).fadeOutOnPause;
     try {
-      if (settings.fadePlayPauseStop && settings.playPauseStopFadeLength > 0) {
+      if (settings.fadePlayPauseStop &&
+          fadeOutOnPause &&
+          settings.playPauseStopFadeLength > 0) {
         final finished = await _fader.fadeTo(
           0.0,
           Duration(milliseconds: settings.playPauseStopFadeLength),
@@ -1688,16 +1894,17 @@ class Playback extends _$Playback {
     }
 
     if (mpvAlreadyPlaying) {
-      _fadeIn();
+      _fadeIn(forResume: true);
       return;
     }
     // Start from silence only if mpv is really paused; a pause fade that
     // was cut short is still audible and just reverses from where it is.
-    if (!player.state.playback.playWhenReady && _fadeLength() > Duration.zero) {
+    if (!player.state.playback.playWhenReady &&
+        _fadeLength(forResume: true) > Duration.zero) {
       _fader.set(0.0);
     }
     await ref.read(audioServiceProvider).resume();
-    _fadeIn();
+    _fadeIn(forResume: true);
   }
 
   /// Playback ran out on its own: end of the queue, or the song-count sleep
@@ -1796,6 +2003,25 @@ class Playback extends _$Playback {
     nextRepeatMode();
   }
 
+  /// "Play from": reloads the current song from [configId] where it is;
+  /// null goes back to automatic choice.
+  Future<void> playCurrentFrom(String? configId, {SourceStream? hit}) async {
+    final song = state.currentSong;
+    if (song == null || !song.isRemote) return;
+    if (configId == null) {
+      SourceResolver.instance.clearForce(song.path);
+    } else {
+      SourceResolver.instance.forceSource(song, configId, hit: hit);
+    }
+    await play(
+      song,
+      play: state.isPlaying,
+      initialPosition: state.position,
+      forceDisableCrossfade: true,
+      blockDuringCall: false,
+    );
+  }
+
   Future<void> skipNext({bool isManual = true}) async {
     if (_playlist.isEmpty) return;
 
@@ -1805,10 +2031,19 @@ class Playback extends _$Playback {
       return;
     }
 
+    final leaving = state.currentSong;
+    if (isManual && leaving != null) {
+      ListeningSession.onNext(leaving, state.position, state.duration);
+      _replanIfRestless();
+    }
+
     if (isManual && state.isPlaying) {
       final crossmixSettings = ref.read(crossmixSettingsProvider);
       if (crossmixSettings.crossfadeEnabled) {
-        director.handleUserSkip(executeSkip: _executeSkipNext);
+        // A pause during the fade-out must not start the next song playing.
+        await director.handleUserSkip(
+          executeSkip: () => _executeSkipNext(play: state.isPlaying),
+        );
         return;
       }
     }
@@ -1816,7 +2051,7 @@ class Playback extends _$Playback {
     await _executeSkipNext();
   }
 
-  Future<void> _executeSkipNext() async {
+  Future<void> _executeSkipNext({bool play = true}) async {
     if (_playlist.isEmpty) return;
 
     final nextIndex = _currentIndex + 1;
@@ -1855,7 +2090,7 @@ class Playback extends _$Playback {
       _manualQueueCount--;
     }
 
-    await play(_playlist[_currentIndex]);
+    await this.play(_playlist[_currentIndex], play: play);
   }
 
   Future<void> skipPrevious({bool force = false}) async {
@@ -1995,10 +2230,22 @@ class Playback extends _$Playback {
       return;
     }
 
+    final crossmix = ref.read(crossmixSettingsProvider);
+    final doSeekFade =
+        crossmix.fadeOnSeek && state.isPlaying && !state.isScrubbing;
+    final seekFadeDur = Duration(milliseconds: crossmix.fadeOnSeekMs);
+    if (doSeekFade) {
+      final finished = await _fader.fadeTo(0.0, seekFadeDur);
+      if (!finished) return;
+    }
+
     try {
       await player.seek(position);
       state = state.copyWith(position: position);
       if (!state.isScrubbing) _applyVolume();
+      if (doSeekFade) {
+        unawaited(_fader.fadeTo(1.0, seekFadeDur));
+      }
       if (ref.read(settingsProvider).persistQueue) {
         ref
             .read(settingsProvider.notifier)
@@ -2836,6 +3083,7 @@ class Playback extends _$Playback {
   }
 
   void _disposePlayback() {
+    _replanTimer?.cancel();
     // Best-effort: flush whatever real listening time is pending. There's no
     // synchronous flush available here, so a hard process kill in the same
     // instant can still lose the last few seconds - unavoidable without a
@@ -3052,14 +3300,27 @@ class Playback extends _$Playback {
       _extendOnlineQueue(current);
       return;
     }
-    final allSongs = await DbService.isar.songs.where().findAll();
+    await NotInterestedStore.load();
+    final library = await DbService.isar.songs.where().findAll();
+    final wanted = [
+      for (final s in library)
+        if (!NotInterestedStore.isPathHidden(s.path) &&
+            !NotInterestedStore.isArtistBlocked(s.artist))
+          s,
+    ];
+    final allSongs = wanted.isEmpty ? library : wanted;
     if (allSongs.isEmpty) return;
+    final scorer = TasteScorer(
+      await TasteProfileStore.getOrBuild(),
+      mood: ListeningSession.mood,
+    );
 
     bool playlistChanged = false;
 
     // 1. If playlist is empty, populate it with a random song
     if (_playlist.isEmpty) {
-      final randomSong = allSongs[math.Random().nextInt(allSongs.length)];
+      final randomSong = pickFromLibrary(allSongs, scorer)!;
+      _autoAdded.clear();
       _playlist = [randomSong];
       _originalPlaylist = [randomSong];
       _currentIndex = 0;
@@ -3077,7 +3338,14 @@ class Playback extends _$Playback {
       if (candidates.isEmpty) {
         candidates = allSongs;
       }
-      final nextSong = candidates[math.Random().nextInt(candidates.length)];
+      final nextSong =
+          pickFromLibrary(
+            candidates,
+            scorer,
+            exclude: {for (final s in _playlist) s.path},
+          ) ??
+          candidates[math.Random().nextInt(candidates.length)];
+      _autoAdded.add(nextSong);
       _playlist.add(nextSong);
       _originalPlaylist.add(nextSong);
       playlistChanged = true;
@@ -3090,15 +3358,19 @@ class Playback extends _$Playback {
   }
 
   /// Duration of the play/pause/stop fade, or zero when fading is off.
-  Duration _fadeLength() {
+  Duration _fadeLength({bool forResume = false}) {
     final settings = ref.read(settingsProvider);
-    return settings.fadePlayPauseStop && settings.playPauseStopFadeLength > 0
-        ? Duration(milliseconds: settings.playPauseStopFadeLength)
-        : Duration.zero;
+    if (!settings.fadePlayPauseStop || settings.playPauseStopFadeLength <= 0) {
+      return Duration.zero;
+    }
+    if (forResume && !ref.read(crossmixSettingsProvider).fadeInOnResume) {
+      return Duration.zero;
+    }
+    return Duration(milliseconds: settings.playPauseStopFadeLength);
   }
 
   /// Brings the fade gain back to full, fading if fades are enabled.
-  void _fadeIn() {
-    unawaited(_fader.fadeTo(1.0, _fadeLength()));
+  void _fadeIn({bool forResume = false}) {
+    unawaited(_fader.fadeTo(1.0, _fadeLength(forResume: forResume)));
   }
 }

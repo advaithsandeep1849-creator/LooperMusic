@@ -29,8 +29,8 @@ Route<T> drillRoute<T>(Widget page, {RouteSettings? settings}) {
   return PageRouteBuilder<T>(
     settings: settings,
     opaque: true,
-    transitionDuration: AppDurations.medium1,
-    reverseTransitionDuration: AppDurations.medium1,
+    transitionDuration: AppDurations.medium4,
+    reverseTransitionDuration: AppDurations.medium4,
     pageBuilder: (context, animation, secondaryAnimation) =>
         SheetBackdrop(child: page),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -39,19 +39,18 @@ Route<T> drillRoute<T>(Widget page, {RouteSettings? settings}) {
         curve: AppCurves.emphasized,
         reverseCurve: AppCurves.emphasizedExit,
       );
-      // On push, fade the surface backdrop in over the first 35% (matching the
-      // tab crossfade) so the outgoing page below visibly slides/fades out.
-      // On pop, clear the backdrop in the first half so the page below eases
-      // in instead of snapping on in the last frame (the old "black flash").
+      // Match push and pop curves across backdrop, content, and the covered
+      // route below so leavingOpacity + returningOpacity stays ~1.0 throughout
+      // with zero mid-transition black dip or flash.
       final backdrop = CurvedAnimation(
         parent: animation,
-        curve: const Interval(0.0, 0.35, curve: AppCurves.emphasized),
-        reverseCurve: const Interval(0.5, 1.0, curve: AppCurves.emphasizedExit),
+        curve: AppCurves.emphasized,
+        reverseCurve: AppCurves.emphasizedExit,
       );
       final content = CurvedAnimation(
         parent: animation,
         curve: AppCurves.emphasized,
-        reverseCurve: const Interval(0.4, 1.0, curve: AppCurves.emphasizedExit),
+        reverseCurve: AppCurves.emphasizedExit,
       );
       return Stack(
         children: [
@@ -85,8 +84,7 @@ Route<T> drillRoute<T>(Widget page, {RouteSettings? settings}) {
 }
 
 /// How a page moves while a [drillRoute] covers it (push) or uncovers it
-/// (pop). On pop it waits out the first 40% - while the leaving page and its
-/// backdrop clear - then decelerates back into place.
+/// (pop). Uses the same curve as the route above it so both travel together.
 Widget coveredTransition(Animation<double> secondaryAnimation, Widget child) =>
     _coveredTransitionWithEnter(secondaryAnimation, child);
 
@@ -99,7 +97,7 @@ Widget _coveredTransitionWithEnter(
     parent: secondaryAnimation,
     // Same curve as the page coming over it, so the two travel together.
     curve: AppCurves.emphasized,
-    reverseCurve: const Interval(0.0, 0.6, curve: AppCurves.emphasizedExit),
+    reverseCurve: AppCurves.emphasizedExit,
   );
   return SlideTransition(
     position: Tween<Offset>(
@@ -109,7 +107,8 @@ Widget _coveredTransitionWithEnter(
     child: FadeTransition(
       opacity: Tween<double>(begin: 1, end: 0).animate(covered),
       child: FrozenByAnimations(
-        animations: [covered, ?enterAnimation],
+        animations: [covered],
+        reverseOnlyAnimations: [?enterAnimation],
         child: child,
       ),
     ),
@@ -236,15 +235,18 @@ Widget _rise(
 }
 
 /// Freezes [child] into a `ui.Image` snapshot while any animation in
-/// [animations] is in flight (`0 < value < 1`).
+/// [animations] is in flight (`0 < value < 1`), or while any animation in
+/// [reverseOnlyAnimations] is reversing (`0 < value < 1`).
 class FrozenByAnimations extends StatefulWidget {
   const FrozenByAnimations({
     super.key,
     required this.animations,
+    this.reverseOnlyAnimations = const [],
     required this.child,
   });
 
   final List<Animation<double>> animations;
+  final List<Animation<double>> reverseOnlyAnimations;
   final Widget child;
 
   @override
@@ -255,7 +257,13 @@ class _FrozenByAnimationsState extends State<FrozenByAnimations> {
   late bool _frozen = _shouldFreeze();
 
   bool _shouldFreeze() =>
-      widget.animations.any((a) => a.value > 0.0 && a.value < 1.0);
+      widget.animations.any((a) => a.value > 0.0 && a.value < 1.0) ||
+      widget.reverseOnlyAnimations.any(
+        (a) =>
+            a.status == AnimationStatus.reverse &&
+            a.value > 0.0 &&
+            a.value < 1.0,
+      );
 
   void _onTick() {
     final next = _shouldFreeze();
@@ -270,16 +278,26 @@ class _FrozenByAnimationsState extends State<FrozenByAnimations> {
     for (final a in widget.animations) {
       a.addListener(_onTick);
     }
+    for (final a in widget.reverseOnlyAnimations) {
+      a.addListener(_onTick);
+    }
   }
 
   @override
   void didUpdateWidget(FrozenByAnimations oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.animations != widget.animations) {
+    if (oldWidget.animations != widget.animations ||
+        oldWidget.reverseOnlyAnimations != widget.reverseOnlyAnimations) {
       for (final a in oldWidget.animations) {
         a.removeListener(_onTick);
       }
+      for (final a in oldWidget.reverseOnlyAnimations) {
+        a.removeListener(_onTick);
+      }
       for (final a in widget.animations) {
+        a.addListener(_onTick);
+      }
+      for (final a in widget.reverseOnlyAnimations) {
         a.addListener(_onTick);
       }
       _frozen = _shouldFreeze();
@@ -289,6 +307,9 @@ class _FrozenByAnimationsState extends State<FrozenByAnimations> {
   @override
   void dispose() {
     for (final a in widget.animations) {
+      a.removeListener(_onTick);
+    }
+    for (final a in widget.reverseOnlyAnimations) {
       a.removeListener(_onTick);
     }
     super.dispose();

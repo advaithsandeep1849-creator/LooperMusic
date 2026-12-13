@@ -52,7 +52,9 @@ void main() {
     expect(scale.scale.value, greaterThan(0.98));
     expect(scale.scale.value, lessThan(1.0));
 
-    // Verify FrozenSnapshot for Detail Page is frozen while pushing.
+    // Verify FrozenSnapshot for Detail Page is NOT frozen during initial push
+    // (so newly built screens / async images don't lock to Frame 1 placeholders),
+    // and IS frozen during pop (reverse).
     final detailFrozenFinder = find.ancestor(
       of: find.text('Detail Page'),
       matching: find.byType(FrozenSnapshot),
@@ -60,7 +62,7 @@ void main() {
     final snapshotsPush = tester
         .widgetList<FrozenSnapshot>(detailFrozenFinder)
         .toList();
-    expect(snapshotsPush.any((s) => s.frozen), isTrue);
+    expect(snapshotsPush.every((s) => !s.frozen), isTrue);
 
     // Settle at rest: all FrozenSnapshots unfreeze.
     await tester.pumpAndSettle();
@@ -94,12 +96,12 @@ void main() {
     expect(find.text('Open'), findsOneWidget);
   });
 
-  testWidgets('drillRoute uses medium1 duration and respects reduced motion', (
+  testWidgets('drillRoute uses medium4 duration and respects reduced motion', (
     tester,
   ) async {
     final route = drillRoute<void>(const SizedBox()) as PageRouteBuilder<void>;
-    expect(route.transitionDuration, AppDurations.medium1);
-    expect(route.reverseTransitionDuration, AppDurations.medium1);
+    expect(route.transitionDuration, AppDurations.medium4);
+    expect(route.reverseTransitionDuration, AppDurations.medium4);
 
     await tester.pumpWidget(
       MediaQuery(

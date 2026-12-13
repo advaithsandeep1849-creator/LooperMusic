@@ -345,7 +345,8 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
                       ),
                     ],
                     selected: {privacy},
-                    onSelectionChanged: (v) => setLocal(() => privacy = v.first),
+                    onSelectionChanged: (v) =>
+                        setLocal(() => privacy = v.first),
                   ),
                 ],
               ],

@@ -6,6 +6,7 @@ import 'package:looper_player/features/sources/data/addon/addon_source.dart';
 import 'package:looper_player/features/sources/data/jellyfin/jellyfin_api.dart';
 import 'package:looper_player/features/sources/data/jellyfin/jellyfin_source.dart';
 import 'package:looper_player/features/sources/data/jiosaavn/jiosaavn_source.dart';
+import 'package:looper_player/features/sources/data/monochrome/monochrome_source.dart';
 import 'package:looper_player/features/sources/data/secret_store.dart';
 import 'package:looper_player/features/sources/data/subsonic/subsonic_api.dart';
 import 'package:looper_player/features/sources/data/subsonic/subsonic_source.dart';
@@ -22,6 +23,7 @@ class SourceRegistry {
   static const _storeKey = 'sources';
 
   static const _defaults = [
+    SourceConfig.monochromeDefault,
     SourceConfig.jiosaavnDefault,
     SourceConfig.youtubeDefault,
   ];
@@ -101,11 +103,20 @@ class SourceRegistry {
       if (!parsed.any((c) => c.isYouTube)) {
         parsed.add(SourceConfig.youtubeDefault);
       }
-      // Older saves predate JioSaavn: slot it in just above YouTube, off.
+      // Older saves predate JioSaavn / Monochrome: slot them above YouTube, off.
       if (!parsed.any((c) => c.id == SourceConfig.jiosaavnId)) {
         parsed.insert(
           parsed.indexWhere((c) => c.isYouTube),
           SourceConfig.jiosaavnDefault,
+        );
+      }
+      if (!parsed.any((c) => c.id == SourceConfig.monochromeId)) {
+        final anchor = parsed.indexWhere(
+          (c) => c.id == SourceConfig.jiosaavnId || c.isYouTube,
+        );
+        parsed.insert(
+          anchor == -1 ? parsed.length : anchor,
+          SourceConfig.monochromeDefault,
         );
       }
       _configs = parsed;
@@ -155,7 +166,8 @@ class SourceRegistry {
 
   Future<void> remove(String configId) async {
     if (configId == SourceConfig.youtubeId ||
-        configId == SourceConfig.jiosaavnId) {
+        configId == SourceConfig.jiosaavnId ||
+        configId == SourceConfig.monochromeId) {
       return;
     }
     await load();
@@ -227,6 +239,9 @@ class SourceRegistry {
         : null;
     if (cfg.kind == SourceKind.jiosaavn) {
       return JioSaavnSource(config: cfg);
+    }
+    if (cfg.kind == SourceKind.monochrome) {
+      return MonochromeSource(config: cfg);
     }
     if (cfg.kind == SourceKind.subsonic) {
       return SubsonicSource(

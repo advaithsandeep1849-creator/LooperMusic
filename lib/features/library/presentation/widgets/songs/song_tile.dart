@@ -3,6 +3,7 @@ import 'package:looper_player/ui/widgets/common/song_artist_picker.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/song_metadata.dart';
 import 'package:flutter/material.dart';
+import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/ui/widgets/common/highlighted_text.dart';
@@ -268,15 +269,25 @@ class SongTile extends ConsumerWidget {
                             color: selected
                                 ? Colors.black.withValues(alpha: 0.35)
                                 : Colors.transparent,
-                            child: selected
-                                ? Icon(
-                                    LucideIcons.checkCircle2,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    size: 24,
-                                  )
-                                : null,
+                            // The check fades and grows in with the
+                            // overlay instead of appearing on its own.
+                            child: AnimatedOpacity(
+                              opacity: selected ? 1 : 0,
+                              duration: AppDurations.short3,
+                              curve: AppCurves.emphasized,
+                              child: AnimatedScale(
+                                scale: selected || Motion.reducedOf(context)
+                                    ? 1
+                                    : 0.9,
+                                duration: AppDurations.short3,
+                                curve: AppCurves.emphasized,
+                                child: Icon(
+                                  LucideIcons.checkCircle2,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  size: 24,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                     ],

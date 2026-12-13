@@ -42,9 +42,14 @@ class SourceResolver {
   static final instance = SourceResolver._();
 
   static const _choiceTtl = Duration(minutes: 30);
-  static const ytBudget = Duration(seconds: 4);
+  static const ytBudget = Duration(seconds: 8);
   static const srcBudget = Duration(seconds: 10);
   static const downloadBudget = Duration(seconds: 20);
+
+  /// How much longer a play waits for FLAC once a lossy hit is in hand:
+  /// Monochrome answers in ~3.7 s warm (search 1.5 s + probe 2.2 s, measured
+  /// 2026-12-07); a failing one used to hold the song for all of [ytBudget].
+  static const lossyGrace = Duration(seconds: 4);
 
   /// One source per play (`StreamChoice`), 30-min TTL.
   final _choices = <String, _ChosenStream>{};
@@ -69,6 +74,10 @@ class SourceResolver {
 
   void markFailed(String songPath, String? configId) {
     _choices.remove(songPath);
+    // A forced source that fails goes back to automatic choice.
+    if (configId != null && _forced[songPath] == configId) {
+      _forced.remove(songPath);
+    }
     if (configId != null) {
       _failed.add((songPath, configId));
     }
@@ -91,6 +100,113 @@ class SourceResolver {
       SourceQuality.high => const BestRequest(),
       SourceQuality.low => const CappedRequest(128),
     };
+  }
+
+  /// "Play from": the source the user forced for a song, this session.
+  final _forced = <String, String>{};
+
+  String? forcedConfigFor(String songPath) => _forced[songPath];
+
+  /// Every active source that has [song], for the "Play from" list. YouTube
+  /// is not searched for a `yt:` song: it is that song's own source.
+  Future<List<AlternativeSourceHit>> findAlternatives(Song song) async {
+    final req = await requestForNow();
+    final target = MatchTarget.fromSong(song);
+    final own = SourcePath.parse(song.path);
+    final active = await SourceRegistry.instance.activeSources();
+    final found = await Future.wait([
+      for (final src in active)
+        if (!(song.isOnline && src.configId == SourceConfig.youtubeId))
+          () async {
+            try {
+              final stream = await _streamFrom(src, song, own, target, req)
+                  .timeout(srcBudget);
+              return stream == null
+                  ? null
+                  : AlternativeSourceHit(
+                      configId: src.configId,
+                      label: src.displayName,
+                      stream: stream,
+                    );
+            } catch (_) {
+              return null;
+            }
+          }(),
+    ]);
+    final hits = found.whereType<AlternativeSourceHit>().toList();
+    _alternatives[song.path] = hits;
+    return hits;
+  }
+
+  /// [src]'s stream for [song]: by id from its own source, else by matching.
+  Future<SourceStream?> _streamFrom(
+    MusicSource src,
+    Song song,
+    ({String configId, String trackId})? own,
+    MatchTarget target,
+    StreamRequest req,
+  ) async {
+    if (own != null && own.configId == src.configId) {
+      final s = await src.stream(own.trackId, req);
+      return s?.copyWith(configId: src.configId);
+    }
+    return matchAndStream(src, target, req);
+  }
+
+  /// Forces [configId] for [song] until the session ends or it fails.
+  /// [hit] is its already-found stream; YouTube for a `yt:` song needs none.
+  void forceSource(Song song, String configId, {SourceStream? hit}) {
+    _failed.removeWhere((f) => f.$1 == song.path);
+    _forced[song.path] = configId;
+    if (hit != null) {
+      _choices[song.path] = _ChosenStream(hit, DateTime.now(), 'forced');
+    } else {
+      _choices.remove(song.path);
+    }
+  }
+
+  /// Back to automatic choice for [songPath].
+  void clearForce(String songPath) {
+    _forced.remove(songPath);
+    _choices.remove(songPath);
+  }
+
+  /// The forced source's playable, or null when none is forced (or it no
+  /// longer has the song, which drops the force).
+  Future<PlayableSource?> _forcedPlayable(Song song, bool allowNetwork) async {
+    final id = _forced[song.path];
+    if (id == null) return null;
+    if (id == SourceConfig.youtubeId && song.isOnline) {
+      _activeConfigForSong[song.path] = id;
+      return OnlinePlayback.sourceFor(song, allowNetwork: allowNetwork);
+    }
+    var chosen = _choices[song.path];
+    if (chosen == null ||
+        chosen.stream.configId != id ||
+        DateTime.now().difference(chosen.at) >= _choiceTtl) {
+      if (!allowNetwork) return null;
+      final src = (await SourceRegistry.instance.activeSources())
+          .where((s) => s.configId == id)
+          .firstOrNull;
+      final req = await requestForNow();
+      final stream = src == null
+          ? null
+          : await _streamFrom(
+              src,
+              song,
+              SourcePath.parse(song.path),
+              MatchTarget.fromSong(song),
+              req,
+            );
+      if (stream == null) {
+        _forced.remove(song.path);
+        return null;
+      }
+      chosen = _ChosenStream(stream, DateTime.now(), req.tierKey);
+      _choices[song.path] = chosen;
+    }
+    _activeConfigForSong[song.path] = id;
+    return _toPlayable(song, chosen.stream);
   }
 
   static PlayableSource _toPlayable(Song song, SourceStream stream) {
@@ -120,6 +236,10 @@ class SourceResolver {
     bool allowNetwork = true,
     bool isVideo = false,
   }) async {
+    if (!isVideo) {
+      final forced = await _forcedPlayable(song, allowNetwork);
+      if (forced != null) return forced;
+    }
     final s = SourceSettingsNotifier.current;
     final req =
         s.substituteYoutube &&
@@ -136,6 +256,8 @@ class SourceResolver {
           !_failed.contains((song.path, cachedChoice.stream.configId ?? ''))) {
         _activeConfigForSong[song.path] =
             cachedChoice.stream.configId ?? SourceConfig.youtubeId;
+        // A choice made by [warm] was never cached; single-flight, so cheap.
+        _maybeCache(song.path, req, cachedChoice.stream);
         return _toPlayable(song, cachedChoice.stream);
       }
 
@@ -158,18 +280,7 @@ class SourceResolver {
       }
 
       if (allowNetwork) {
-        final active = await SourceRegistry.instance.activeSources();
-        final ytIdx = active.indexWhere(
-          (src) => src.configId == SourceConfig.youtubeId,
-        );
-        final above = (ytIdx == -1 ? active : active.sublist(0, ytIdx))
-            .where(
-              (src) =>
-                  SourceRegistry.canBeatYouTube(src.kind) &&
-                  !_failed.contains((song.path, src.configId)),
-            )
-            .toList();
-
+        final above = await _aboveYouTube(song.path);
         if (above.isNotEmpty) {
           final pick = await bestAcross(
             above,
@@ -177,6 +288,7 @@ class SourceResolver {
             req,
             ytBudget,
             songPathForAlternatives: song.path,
+            graceAfterHit: lossyGrace,
           );
           if (pick != null && _beatsYouTube(pick.format)) {
             _choices[song.path] = _ChosenStream(
@@ -197,6 +309,90 @@ class SourceResolver {
     return OnlinePlayback.sourceFor(song, allowNetwork: allowNetwork);
   }
 
+  /// Active sources ranked above YouTube that can beat it for [songPath].
+  Future<List<MusicSource>> _aboveYouTube(String songPath) async {
+    final active = await SourceRegistry.instance.activeSources();
+    final ytIdx = active.indexWhere(
+      (src) => src.configId == SourceConfig.youtubeId,
+    );
+    return (ytIdx == -1 ? active : active.sublist(0, ytIdx))
+        .where(
+          (src) =>
+              SourceRegistry.canBeatYouTube(src.kind) &&
+              !_failed.contains((songPath, src.configId)),
+        )
+        .toList();
+  }
+
+  /// What a download of the `yt:` [song] should save, so the file is what
+  /// plays (FLAC stays FLAC): the current pick, else a fresh search of the
+  /// sources above YouTube. Null means download from YouTube.
+  Future<SourceStream?> downloadStream(Song song) async {
+    if (_forced[song.path] == SourceConfig.youtubeId) return null;
+    final chosen = _choices[song.path];
+    if (chosen != null &&
+        DateTime.now().difference(chosen.at) < _choiceTtl &&
+        chosen.stream.transport == StreamTransport.progressive &&
+        !_failed.contains((song.path, chosen.stream.configId ?? ''))) {
+      return chosen.stream;
+    }
+    final s = SourceSettingsNotifier.current;
+    if (!s.substituteYoutube ||
+        !SourceRegistry.instance.hasBetterAboveYouTube) {
+      return null;
+    }
+    final req = await requestForNow();
+    if (req is CappedRequest) return null;
+    final pick = await bestAcross(
+      await _aboveYouTube(song.path),
+      MatchTarget.fromSong(song),
+      req,
+      downloadBudget,
+    );
+    return pick != null &&
+            pick.transport == StreamTransport.progressive &&
+            _beatsYouTube(pick.format)
+        ? pick
+        : null;
+  }
+
+  /// Picks the source for the upcoming `yt:` [song] ahead of time, so the
+  /// skip starts without the search and probe. The probe also wakes
+  /// Monochrome's proxy, whose cold first request can 502 after ~7 s.
+  Future<void> warm(Song song) async {
+    if (!song.isOnline || _forced.containsKey(song.path)) return;
+    final s = SourceSettingsNotifier.current;
+    if (!s.substituteYoutube ||
+        !SourceRegistry.instance.hasBetterAboveYouTube) {
+      return;
+    }
+    final req = await requestForNow();
+    if (req is CappedRequest) return;
+    final have = _choices[song.path];
+    if (have != null &&
+        have.tierKey == req.tierKey &&
+        DateTime.now().difference(have.at) < _choiceTtl) {
+      return;
+    }
+    if (await SourceCache.instance.cachedPath(song.path, req.tierKey) !=
+        null) {
+      return;
+    }
+    try {
+      final pick = await bestAcross(
+        await _aboveYouTube(song.path),
+        MatchTarget.fromSong(song),
+        req,
+        srcBudget,
+      );
+      if (pick != null && _beatsYouTube(pick.format)) {
+        _choices[song.path] = _ChosenStream(pick, DateTime.now(), req.tierKey);
+      }
+    } catch (e) {
+      LoggerHelper.write('SourceResolver: warm failed for ${song.path}', e);
+    }
+  }
+
   static bool _beatsYouTube(StreamFormat f) =>
       f.isLossless == true || (f.kbps ?? 0) > 256;
 
@@ -209,6 +405,8 @@ class SourceResolver {
     if (parsed == null) {
       throw StreamUnavailableException('invalid source path');
     }
+    final forced = await _forcedPlayable(song, allowNetwork);
+    if (forced != null) return forced;
 
     if (OnlineSettingsNotifier.current.preferLocal) {
       final twin = await OnlinePlayback.localTwin(song);
@@ -333,7 +531,17 @@ class SourceResolver {
   void _maybeCache(String songPath, StreamRequest req, SourceStream stream) {
     final os = OnlineSettingsNotifier.current;
     if (!os.cachePlayed) return;
+    // Monochrome's proxy can't keep one FLAC stream at bitrate (bursts and
+    // 20-30 s gaps, measured 2026-12-07); a second full copy of the same
+    // track halves what mpv gets and the song stops and starts.
+    if (stream.configId == SourceConfig.monochromeId) return;
     unawaited(() async {
+      // Give the active mpv stream the network first (playback-principles):
+      // starting a second download at t=0 starves cold-TTFB proxies like
+      // Monochrome and trips the playback stall timer.
+      await Future<void>.delayed(const Duration(seconds: 15));
+      if (_activeConfigForSong[songPath] != stream.configId) return;
+      if (_failed.contains((songPath, stream.configId ?? ''))) return;
       if (!os.cachePlayedOnMobile && await isNetworkMetered()) return;
       // A lossy pick for a lossless ask is filed as 'high', so the next
       // lossless play still looks for a real lossless copy.
@@ -402,6 +610,7 @@ class SourceResolver {
     StreamRequest request,
     Duration budget, {
     String? songPathForAlternatives,
+    Duration? graceAfterHit,
   }) async {
     if (sources.isEmpty) return null;
     final completer = Completer<SourceStream?>();
@@ -434,7 +643,9 @@ class SourceResolver {
       completer.complete(best?.stream);
     }
 
-    final timer = Timer(budget, finish);
+    final clock = Stopwatch()..start();
+    var timer = Timer(budget, finish);
+    var graceStarted = false;
 
     for (var i = 0; i < sources.length; i++) {
       final idx = i;
@@ -453,6 +664,16 @@ class SourceResolver {
               timer.cancel();
               finish();
               return;
+            }
+            // First usable hit: wait [graceAfterHit] more for a better one,
+            // never past [budget].
+            if (graceAfterHit != null && !graceStarted && !done) {
+              graceStarted = true;
+              final left = budget - clock.elapsed;
+              if (graceAfterHit < left) {
+                timer.cancel();
+                timer = Timer(graceAfterHit, finish);
+              }
             }
           }
         } catch (_) {

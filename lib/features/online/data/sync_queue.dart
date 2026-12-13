@@ -264,7 +264,7 @@ class SyncQueue {
             LoggerHelper.write('$_tag: paused on 401 for ${item.kind.name}');
             break;
           }
-          if (e.status == 400 || e.status == 404) {
+          if (e.status == 400 || e.status == 403 || e.status == 404) {
             // Unrecoverable payload/target (e.g. deleted playlist): drop so it
             // does not block newer writes.
             _items.removeAt(idx);

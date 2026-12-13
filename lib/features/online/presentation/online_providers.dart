@@ -8,6 +8,7 @@ import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/motion/scroll_settler.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
+import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/microg/domain/auth_state.dart';
 import 'package:looper_player/features/microg/presentation/providers/auth_provider.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
@@ -335,6 +336,8 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
       } else if (StreamResolver.instance.status == OnlineStatus.offline) {
         StreamResolver.instance.statusNotifier.value = OnlineStatus.online;
       }
+      // Cold start: the saved sign-in may not be restored yet.
+      await AccountAuth.instance.restore();
       final isConnected = ref.read(isOnlineConnectedProvider);
       List<OnlineShelf> rawShelves;
       List<OnlineSong> forYouSongs = const [];

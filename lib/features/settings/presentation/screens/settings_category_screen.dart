@@ -15,6 +15,7 @@ import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/app_links.dart';
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
+import 'package:looper_player/features/settings/domain/artwork_visualizer_style.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/settings/domain/settings_visibility.dart';
 import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
@@ -129,6 +130,11 @@ class SettingsCategoryScreen extends ConsumerWidget {
           tiles: [
             const NavbarStyleTile(),
             if (settings.showNavbarBlur) const NavbarBlurCard(),
+            const ReorderNavbarTabsTile(),
+            const SwipeToSwitchTabsTile(),
+            sub(settings.swipeToSwitchTabs, const [
+              InfiniteTabSwipeTile(),
+            ]),
           ],
         ),
         (
@@ -286,6 +292,12 @@ class SettingsCategoryScreen extends ConsumerWidget {
               ),
             const LikeCelebrationAnimationTile(),
             const ShowRemainingTimeTile(),
+            const WaveStylesTile(),
+            sub(!settings.disableSquiggle, const [ProgressBarStyleTile()]),
+            const ArtworkVisualizerToggleTile(),
+            sub(ArtworkVisualizerStyle.fromSettings(settings).isEnabled, const [
+              ArtworkVisualizerTile(),
+            ]),
             const KeepScreenAwakeTile(),
           ],
         ),
@@ -297,9 +309,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
                 SettingsDemoKind.segmentedButtons,
                 const SegmentedUtilityButtonsTile(),
               ),
-              const ProgressBarStyleTile(),
               const PlainTimestampsTile(),
-              const ArtworkVisualizerTile(),
             ],
           ),
       ];
@@ -374,10 +384,17 @@ class SettingsCategoryScreen extends ConsumerWidget {
           tiles: [
             const EqualizerTile(),
             demo(SettingsDemoKind.fade, const FadePlayPauseStopTile()),
-            sub(settings.fadePlayPauseStop, const [FadeDurationSlider()]),
+            sub(settings.fadePlayPauseStop, const [
+              FadeDurationSlider(),
+              FadeOutOnPauseTile(),
+              FadeInOnResumeTile(),
+            ]),
+            const FadeOnSeekTile(),
+            sub(crossmix.fadeOnSeek, const [FadeOnSeekDurationSlider()]),
             demo(SettingsDemoKind.crossfade, const CrossfadeTile()),
             sub(crossmix.crossfadeEnabled, const [
               CrossfadeDurationSlider(),
+              CrossfadeCurveTile(),
               SmartTransitionsTile(),
               BeatMixingTile(),
             ]),

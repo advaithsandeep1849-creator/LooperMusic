@@ -118,7 +118,9 @@ class ArtworkVisualizerTile extends ConsumerWidget {
       title: Text(l10n.artworkVisualizer, style: _tileTitleStyle()),
       subtitle: Text(
         effect == null
-            ? l10n.artworkVisualizerDesc
+            ? (style.type.isScene
+                  ? visualizerSceneLabel(l10n, style.type)
+                  : l10n.artworkVisualizerDesc)
             : styleVisualizerEffectLabel(l10n, effect),
         style: _tileSubtitleStyle(),
       ),

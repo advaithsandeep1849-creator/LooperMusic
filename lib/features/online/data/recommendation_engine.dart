@@ -6,9 +6,11 @@ import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
+import 'package:looper_player/features/online/data/listening_session.dart';
 import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/online_api.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
+import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
 import 'package:looper_player/features/online/data/taste_profile_engine.dart';
@@ -66,7 +68,18 @@ abstract final class RecommendationEngine {
   }) async {
     await NotInterestedStore.load();
     final snapshot = await TasteProfileStore.getOrBuild();
+    final mood = ListeningSession.mood;
     final results = <OnlineSong>[];
+
+    // Old favourites, as often as the user enjoys meeting them again.
+    final comebacks = await _onlineComebacks(snapshot);
+    results.addAll(
+      comebacks.take(
+        mood.wantsFamiliar
+            ? limit ~/ 2
+            : (limit * snapshot.oldAppetite / 2).round(),
+      ),
+    );
 
     int fresh() => results
         .where(
@@ -78,6 +91,19 @@ abstract final class RecommendationEngine {
 
     try {
       var seed = current.videoId;
+      if (mood.restless) {
+        // Next, next, next: more like this is exactly what is not wanted.
+        final skipped = {for (final s in mood.recentSkips) s.path};
+        seed =
+            (snapshot.topOnlineIds
+                    .where((id) => !skipped.contains('yt:$id'))
+                    .take(5)
+                    .toList()
+                  ..shuffle())
+                .firstOrNull ??
+            seed;
+        if (mood.wantsNew) results.addAll(await discover(await buildProfile()));
+      }
       if (seed == null) {
         // A local song: find it online and use its radio.
         final (found, _) = await OnlineApi.searchSongs(
@@ -129,12 +155,10 @@ abstract final class RecommendationEngine {
     }
 
     final recentPlays = await _recentSongPaths(days: 3);
-    final ranked = rankCandidates(
+    final ranked = _rank(
       results,
       snapshot,
-      recentPaths: recentPlays,
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
+      recent: recentPlays,
       limit: limit * 2,
     );
 
@@ -144,6 +168,18 @@ abstract final class RecommendationEngine {
         .take(limit)
         .map((s) => s.toSong())
         .toList();
+  }
+
+  static Future<List<OnlineSong>> _onlineComebacks(
+    TasteProfileSnapshot snapshot,
+  ) async {
+    final paths = snapshot.comebacks.where((p) => p.startsWith('yt:')).toList();
+    if (paths.isEmpty) return const [];
+    final songs = await DbService.isar.songs
+        .filter()
+        .anyOf(paths, (q, String p) => q.pathEqualTo(p))
+        .findAll();
+    return [for (final s in songs..shuffle()) s.toOnlineSong()];
   }
 
   /// "For you": interleaves radio from a favourite online song, songs by
@@ -176,14 +212,7 @@ abstract final class RecommendationEngine {
     final unranked = _interleave(await Future.wait(sources), 60);
     final recentPlays = await _recentSongPaths(days: 3);
 
-    return rankCandidates(
-      unranked,
-      snapshot,
-      recentPaths: recentPlays,
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
-      limit: 30,
-    );
+    return _rank(unranked, snapshot, recent: recentPlays, limit: 30);
   }
 
   /// "Discover": songs the user has not heard, from new releases of their
@@ -218,14 +247,7 @@ abstract final class RecommendationEngine {
 
     final recentPlays = await _recentSongPaths(days: 3);
 
-    return rankCandidates(
-      unranked,
-      snapshot,
-      recentPaths: recentPlays,
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
-      limit: 30,
-    );
+    return _rank(unranked, snapshot, recent: recentPlays, limit: 30);
   }
 
   /// Home shows one shelf per profile ("Mix: Rock", localized "Mix: %s"),
@@ -254,14 +276,7 @@ abstract final class RecommendationEngine {
       ];
 
       final unranked = _interleave(await Future.wait(sources), 30);
-      final ranked = rankCandidates(
-        unranked,
-        snapshot,
-        recentPaths: recentPlays,
-        blockedArtists: NotInterestedStore.blockedArtists,
-        hiddenSongs: NotInterestedStore.hiddenSongIds,
-        limit: 15,
-      );
+      final ranked = _rank(unranked, snapshot, recent: recentPlays, limit: 15);
 
       if (ranked.isNotEmpty) {
         shelves.add(OnlineShelf(cluster.displayTitle, songs: ranked));
@@ -277,12 +292,10 @@ abstract final class RecommendationEngine {
     if (songs.isEmpty) return songs;
     await NotInterestedStore.load();
     final snapshot = await TasteProfileStore.getOrBuild();
-    return rankCandidates(
+    return _rank(
       songs,
       snapshot,
-      recentPaths: await _recentSongPaths(days: 1),
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
+      recent: await _recentSongPaths(days: 1),
       limit: songs.length,
     );
   }
@@ -342,12 +355,10 @@ abstract final class RecommendationEngine {
             !NotInterestedStore.isBlocked(s))
           s,
     ];
-    final ranked = rankCandidates(
+    final ranked = _rank(
       candidates,
       snapshot,
-      recentPaths: await _recentSongPaths(days: 1),
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
+      recent: await _recentSongPaths(days: 1),
       limit: limit * 2,
     );
     final seen = <String>{};
@@ -371,7 +382,9 @@ abstract final class RecommendationEngine {
       pool.addAll(favs.take(10));
       if (favs.isNotEmpty) {
         pool.addAll(
-          await _safe(() => OnlineApi.radio(favs.first.videoId, automatic: true)),
+          await _safe(
+            () => OnlineApi.radio(favs.first.videoId, automatic: true),
+          ),
         );
       }
     }
@@ -387,12 +400,10 @@ abstract final class RecommendationEngine {
       pool.addAll(await forYou(profile));
     }
 
-    final ranked = rankCandidates(
+    final ranked = _rank(
       pool,
       snapshot,
-      recentPaths: await _recentSongPaths(days: 1),
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
+      recent: await _recentSongPaths(days: 1),
       limit: limit * 2,
     );
     final seen = <String>{};
@@ -401,6 +412,21 @@ abstract final class RecommendationEngine {
         if (seen.add(s.videoId)) s.toSong(),
     ].take(limit).toList();
   }
+
+  static List<OnlineSong> _rank(
+    List<OnlineSong> songs,
+    TasteProfileSnapshot snapshot, {
+    required Set<String> recent,
+    required int limit,
+  }) => rankCandidates(
+    songs,
+    snapshot,
+    recentPaths: recent,
+    blockedArtists: NotInterestedStore.blockedArtists,
+    hiddenSongs: NotInterestedStore.hiddenSongIds,
+    mood: ListeningSession.mood,
+    limit: limit,
+  );
 
   static Future<Set<String>> _recentSongPaths({int days = 3}) async {
     try {
