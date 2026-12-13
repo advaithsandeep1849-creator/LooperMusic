@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "Şarkı değiştirirken parçaları yumuşak bir şekilde üst üste bindir",
   "crossfadeDuration": "Geçiş Süresi",
   "crossfadeDurationDesc": "Şarkılar arasındaki üst üste binme süresi",
+  "trueOverlap": "Gerçek Örtüşme",
+  "trueOverlapDesc": "Bir şarkı boşluksuz olarak diğerine karışır. Klasik geçiş için kapatın.",
   "smartTransitions": "Akıllı Geçişler",
   "smartTransitionsDesc": "Geçişleri işaret noktalarına hizalar, sessizliği atlar ve sözlerin kesilmesini önler",
   "beatMixing": "Ritim Karıştırma (Deneysel)",

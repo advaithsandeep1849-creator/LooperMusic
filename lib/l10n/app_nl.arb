@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "Laat nummers soepel in elkaar overlopen bij het wisselen",
   "crossfadeDuration": "Crossfade-duur",
   "crossfadeDurationDesc": "Duur van de overlappende overgang tussen nummers",
+  "trueOverlap": "Echte overlap",
+  "trueOverlapDesc": "Het ene nummer vloeit zonder pauze over in het volgende. Zet uit voor de klassieke fade.",
   "smartTransitions": "Slimme overgangen",
   "smartTransitionsDesc": "Lijnt overgangen uit op cues, slaat stilte over en voorkomt afkappen van songteksten",
   "beatMixing": "Beatmixing (Experimenteel)",

@@ -46,6 +46,8 @@ class CrossmixSettings {
     this.smartTransitions = AppDefaults.crossmixSmartTransitions,
     this.beatMixing = AppDefaults.crossmixBeatMixing,
     this.curve = CrossfadeCurve.equalPower,
+    this.trueOverlap = AppDefaults.crossmixTrueOverlap,
+    this.overlapCurve = CrossfadeCurve.smoothSCurve,
     this.fadeOnSeek = false,
     this.fadeOnSeekMs = 150,
     this.fadeOutOnPause = true,
@@ -64,8 +66,17 @@ class CrossmixSettings {
   /// Stage 3: Beat-matched transitions (experimental, off by default).
   final bool beatMixing;
 
-  /// Volume curve shape used during the crossfade overlap.
+  /// Volume curve shape of the classic crossfade.
   final CrossfadeCurve curve;
+
+  /// One song melts into the next at constant loudness; off = classic.
+  final bool trueOverlap;
+
+  /// Volume curve shape of True Overlap, kept apart from [curve].
+  final CrossfadeCurve overlapCurve;
+
+  /// The curve of the method in use.
+  CrossfadeCurve get activeCurve => trueOverlap ? overlapCurve : curve;
 
   /// Whether seeking fades out/in smoothly around the jump.
   final bool fadeOnSeek;
@@ -88,6 +99,8 @@ class CrossmixSettings {
     bool? smartTransitions,
     bool? beatMixing,
     CrossfadeCurve? curve,
+    bool? trueOverlap,
+    CrossfadeCurve? overlapCurve,
     bool? fadeOnSeek,
     int? fadeOnSeekMs,
     bool? fadeOutOnPause,
@@ -98,6 +111,8 @@ class CrossmixSettings {
     smartTransitions: smartTransitions ?? this.smartTransitions,
     beatMixing: beatMixing ?? this.beatMixing,
     curve: curve ?? this.curve,
+    trueOverlap: trueOverlap ?? this.trueOverlap,
+    overlapCurve: overlapCurve ?? this.overlapCurve,
     fadeOnSeek: fadeOnSeek ?? this.fadeOnSeek,
     fadeOnSeekMs: (fadeOnSeekMs ?? this.fadeOnSeekMs).clamp(20, 1000),
     fadeOutOnPause: fadeOutOnPause ?? this.fadeOutOnPause,
@@ -110,6 +125,8 @@ class CrossmixSettings {
     'smartTransitions': smartTransitions,
     'beatMixing': beatMixing,
     'curve': curve.name,
+    'trueOverlap': trueOverlap,
+    'overlapCurve': overlapCurve.name,
     'fadeOnSeek': fadeOnSeek,
     'fadeOnSeekMs': fadeOnSeekMs,
     'fadeOutOnPause': fadeOutOnPause,
@@ -125,6 +142,11 @@ class CrossmixSettings {
         smartTransitions: json['smartTransitions'] as bool? ?? true,
         beatMixing: json['beatMixing'] as bool? ?? true,
         curve: CrossfadeCurve.fromName(json['curve'] as String?),
+        trueOverlap:
+            json['trueOverlap'] as bool? ?? AppDefaults.crossmixTrueOverlap,
+        overlapCurve: CrossfadeCurve.fromName(
+          json['overlapCurve'] as String? ?? CrossfadeCurve.smoothSCurve.name,
+        ),
         fadeOnSeek: json['fadeOnSeek'] as bool? ?? false,
         fadeOnSeekMs: (json['fadeOnSeekMs'] as num?)?.toInt().clamp(20, 1000) ?? 150,
         fadeOutOnPause: json['fadeOutOnPause'] as bool? ?? true,

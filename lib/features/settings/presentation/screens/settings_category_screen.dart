@@ -393,6 +393,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
             sub(crossmix.fadeOnSeek, const [FadeOnSeekDurationSlider()]),
             demo(SettingsDemoKind.crossfade, const CrossfadeTile()),
             sub(crossmix.crossfadeEnabled, const [
+              TrueOverlapTile(),
               CrossfadeDurationSlider(),
               CrossfadeCurveTile(),
               SmartTransitionsTile(),

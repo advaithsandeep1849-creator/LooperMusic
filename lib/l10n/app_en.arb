@@ -84,6 +84,8 @@
   "audioCrossfadeDesc": "When one song ends and the next begins, the current track fades out while the next track fades in at the same time. This gives a continuous, DJ-like flow.",
   "crossfadeDuration": "Crossfade Duration",
   "crossfadeDurationDesc": "Duration of the overlapping transition between songs",
+  "trueOverlap": "True Overlap",
+  "trueOverlapDesc": "One song melts into the next with no gap. Turn off for the classic fade.",
   "smartTransitions": "Smart Transitions",
   "smartTransitionsDesc": "Aligns transitions to cue points, skips silent intros/outros, and prevents cutting off active lyrics",
   "beatMixing": "Beat Mixing (Experimental)",

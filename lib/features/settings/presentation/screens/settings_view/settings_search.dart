@@ -617,6 +617,12 @@ extension _SettingsSearch on _SettingsViewState {
       ),
       if (ref.watch(crossmixSettingsProvider).crossfadeEnabled) ...[
         SettingsSearchItem(
+          title: l10n.trueOverlap,
+          subtitle: l10n.trueOverlapDesc,
+          category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',
+          widget: const TrueOverlapTile(),
+        ),
+        SettingsSearchItem(
           title: l10n.crossfadeDuration,
           subtitle: l10n.crossfadeDurationDesc,
           category: '${l10n.playbackAndAudio} · ${l10n.sectionSound}',

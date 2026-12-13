@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "곡이 바뀔 때 트랙을 부드럽게 겹칩니다",
   "crossfadeDuration": "크로스페이드 지속 시간",
   "crossfadeDurationDesc": "곡 사이의 겹치는 전환 지속 시간",
+  "trueOverlap": "트루 오버랩",
+  "trueOverlapDesc": "한 곡이 끊김 없이 다음 곡으로 녹아듭니다. 끄면 기존 페이드를 사용합니다.",
   "smartTransitions": "스마트 전환",
   "smartTransitionsDesc": "큐 포인트에 맞추고 무음을 건너뛰며 가사가 끊기지 않도록 보호합니다",
   "beatMixing": "비트 믹싱 (실험적)",

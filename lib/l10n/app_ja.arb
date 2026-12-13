@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "曲が変わるときにトラックを滑らかに重ねます",
   "crossfadeDuration": "クロスフェード時間",
   "crossfadeDurationDesc": "曲間のオーバーラップトランジションの長さ",
+  "trueOverlap": "トゥルーオーバーラップ",
+  "trueOverlapDesc": "曲が途切れずに次の曲へ溶け込みます。オフにすると従来のフェードになります。",
   "smartTransitions": "スマートトランジション",
   "smartTransitionsDesc": "キュー位置に合わせ、無音をスキップし、歌詞の途中切れを防ぎます",
   "beatMixing": "ビートミキシング（実験的）",

@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "Sovrappone i brani gradualmente durante il cambio traccia",
   "crossfadeDuration": "Durata dissolvenza incrociata",
   "crossfadeDurationDesc": "Durata della transizione sovrapposta tra i brani",
+  "trueOverlap": "Sovrapposizione reale",
+  "trueOverlapDesc": "Un brano si fonde nel successivo senza pause. Disattiva per la dissolvenza classica.",
   "smartTransitions": "Transizioni intelligenti",
   "smartTransitionsDesc": "Allinea le transizioni ai punti chiave, salta i silenzi ed evita interruzioni dei testi",
   "beatMixing": "Beat Mixing (Sperimentale)",

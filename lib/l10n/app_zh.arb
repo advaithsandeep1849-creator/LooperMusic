@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "在切歌时平滑重叠轨道",
   "crossfadeDuration": "交叉淡化时长",
   "crossfadeDurationDesc": "歌曲之间重叠过渡的持续时间",
+  "trueOverlap": "真正重叠",
+  "trueOverlapDesc": "一首歌无缝融入下一首。关闭则使用经典淡入淡出。",
   "smartTransitions": "智能过渡",
   "smartTransitionsDesc": "对齐提示点、跳过静音片段并防止歌词被截断",
   "beatMixing": "节奏混音（实验性）",

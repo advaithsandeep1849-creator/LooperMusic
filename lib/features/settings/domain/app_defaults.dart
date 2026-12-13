@@ -322,6 +322,7 @@ abstract final class AppDefaults {
   static const double crossmixDurationSeconds = 6.0;
   static const bool crossmixSmartTransitions = true;
   static const bool crossmixBeatMixing = true;
+  static const bool crossmixTrueOverlap = true;
 
   // ===========================================================================
   // SECTION 10: ANIMATED ARTWORK DEFAULTS (LocalJsonStore)

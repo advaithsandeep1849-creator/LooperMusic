@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "Titel beim Songwechsel sanft ineinander übergehen lassen",
   "crossfadeDuration": "Überblendungsdauer",
   "crossfadeDurationDesc": "Dauer der überlappenden Audio-Überblendung zwischen Titeln",
+  "trueOverlap": "Echte Überlappung",
+  "trueOverlapDesc": "Ein Song geht ohne Lücke in den nächsten über. Ausschalten für die klassische Überblendung.",
   "smartTransitions": "Intelligente Übergänge",
   "smartTransitionsDesc": "Richtet Übergänge an Cues aus, überspringt Stille und schneidet Liedtexte nicht ab",
   "beatMixing": "Beat-Mixing (Experimentell)",

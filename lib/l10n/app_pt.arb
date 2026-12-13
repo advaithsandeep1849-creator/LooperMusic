@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "Sobreposição suave entre faixas ao mudar de música",
   "crossfadeDuration": "Duração do Crossfade",
   "crossfadeDurationDesc": "Duração da transição sobreposta entre músicas",
+  "trueOverlap": "Sobreposição real",
+  "trueOverlapDesc": "Uma música se funde à próxima sem pausa. Desative para o fade clássico.",
   "smartTransitions": "Transições Inteligentes",
   "smartTransitionsDesc": "Alinha transições com pontos de entrada, pula silêncios e preserva as letras",
   "beatMixing": "Mistura de Batidas (Experimental)",

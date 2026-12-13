@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "Superpone las pistas suavemente al cambiar de canción",
   "crossfadeDuration": "Duración del fundido cruzado",
   "crossfadeDurationDesc": "Duración de la transición superpuesta entre canciones",
+  "trueOverlap": "Superposición real",
+  "trueOverlapDesc": "Una canción se funde con la siguiente sin pausas. Desactívalo para el fundido clásico.",
   "smartTransitions": "Transiciones inteligentes",
   "smartTransitionsDesc": "Alinea las transiciones con puntos clave, omite silencios y respeta las letras",
   "beatMixing": "Mezcla de ritmos (Experimental)",

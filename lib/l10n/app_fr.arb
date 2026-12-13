@@ -122,6 +122,8 @@
   "audioCrossfadeDesc": "Superposer les pistes en douceur lors du changement de chanson",
   "crossfadeDuration": "Durée du fondu enchaîné",
   "crossfadeDurationDesc": "Durée de la transition superposée entre les chansons",
+  "trueOverlap": "Vrai chevauchement",
+  "trueOverlapDesc": "Un titre se fond dans le suivant sans coupure. Désactivez pour le fondu classique.",
   "smartTransitions": "Transitions intelligentes",
   "smartTransitionsDesc": "Aligne les transitions sur les points clés, ignore les silences et préserve les paroles",
   "beatMixing": "Mixage des temps (Expérimental)",
