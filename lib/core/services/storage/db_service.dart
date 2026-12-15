@@ -1,7 +1,6 @@
 import 'package:isar_community/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../features/library/domain/models/models.dart';
-import '../../../features/settings/domain/progress_bar_style.dart';
 export '../../../features/library/domain/models/models.dart';
 import '../../utils/logger_helper.dart';
 
@@ -9,7 +8,6 @@ class DbService {
   static late Isar isar;
 
   static Future<void> init() async {
-    await ProgressBarKindStore.init();
     if (Isar.getInstance() != null) {
       isar = Isar.getInstance()!;
       LoggerHelper.write(
@@ -30,8 +28,6 @@ class DbService {
         PlaylistSchema,
         AppSettingsSchema,
         PlayEventSchema,
-        DownloadJobSchema,
-        DestinationReservationSchema,
       ], directory: dir.path);
       LoggerHelper.write('DbService: Isar opened successfully.');
     } catch (e, stack) {

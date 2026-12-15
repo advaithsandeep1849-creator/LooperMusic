@@ -9,8 +9,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:looper_player/features/online/data/online_downloader.dart';
-export 'package:looper_player/features/online/data/flac_background_worker.dart'
-    show flacBackgroundMain;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/foundation.dart';
@@ -44,19 +42,6 @@ final dbInitializerProvider = FutureProvider<void>((ref) async {
   await DbService.init();
   await ref.read(settingsProvider.notifier).initialization;
   await SourceRegistry.instance.load();
-  unawaited(
-    ref
-        .read(downloadsProvider.notifier)
-        .recoverPersistedLosslessJobs()
-        .catchError((Object e, StackTrace s) {
-          LoggerHelper.write(
-            'dbInitializerProvider: Lossless download recovery failed',
-            e,
-            s,
-          );
-          return const <DownloadJob>[];
-        }),
-  );
   LoggerHelper.write('dbInitializerProvider: Initialization finished.');
 });
 

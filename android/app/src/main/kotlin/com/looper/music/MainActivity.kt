@@ -593,11 +593,6 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MicrogAuth.CHANNEL)
             .setMethodCallHandler(auth::onMethodCall)
 
-        (applicationContext as? LooperApplication)?.let { looperApp ->
-            com.looper.music.flac.FlacRuntimeBridge(looperApp)
-                .attach(flutterEngine.dartExecutor.binaryMessenger)
-        }
-
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SecretBox.CHANNEL)
             .setMethodCallHandler(SecretBox::onMethodCall)
 

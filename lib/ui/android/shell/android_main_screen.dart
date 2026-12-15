@@ -52,8 +52,6 @@ import '../widgets/premium_section.dart';
 
 import 'package:looper_player/features/library/presentation/screens/smart_views.dart';
 import 'package:looper_player/features/library/presentation/screens/queue_view.dart';
-import 'package:looper_player/features/achievements/presentation/achievements_notifier.dart';
-import 'package:looper_player/features/achievements/presentation/widgets/achievement_unlock_overlay.dart';
 import 'package:looper_player/features/analyze/presentation/screens/looper_analyze_view.dart';
 import 'package:looper_player/ui/widgets/player/player_gradient/animated_player_gradient.dart';
 
@@ -791,20 +789,6 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       }
     });
 
-    ref.listen(playbackProvider.select((s) => s.currentSong), (prev, next) {
-      if (next != null && next.path != prev?.path) {
-        ref.read(achievementsProvider.notifier).onSongPlayed(next);
-      }
-    });
-    ref.listen(settingsProvider.select((s) => s.playerStyle), (
-      prev,
-      next,
-    ) {
-      if (prev != null && next != prev) {
-        ref.read(achievementsProvider.notifier).onPlayerStyleUsed(next);
-      }
-    });
-
     final settings = ref.watch(settingsProvider);
     final isWelcomeBypassed = ref.watch(welcomeBypassedProvider);
     // Stable ValueNotifier - watching it never rebuilds this screen.
@@ -1350,7 +1334,6 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                       ),
                     ),
                   ],
-                  const AchievementUnlockOverlay(),
                 ],
               ),
             ),

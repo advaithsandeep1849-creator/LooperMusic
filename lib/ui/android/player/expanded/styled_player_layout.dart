@@ -4262,16 +4262,14 @@ class _StyledQualityBadge extends ConsumerWidget {
         ? AudioAnalyzer.getCachedAnalysis(path)
         : null;
     final QualityInfo qualityInfo = cachedAnalysis != null
-        ? QualityInfo.fromSongAndAnalysis(song, cachedAnalysis)
+        ? QualityInfo.fromAnalysis(cachedAnalysis)
         : ref
                   .watch(currentSongAnalysisProvider)
                   .whenOrNull(
-                    data: (a) => a == null
-                        ? null
-                        : QualityInfo.fromSongAndAnalysis(song, a),
+                    data: (a) => a == null ? null : QualityInfo.fromAnalysis(a),
                   ) ??
               (path.isNotEmpty
-                  ? QualityInfo.fromSongAndAnalysis(song, null)
+                  ? QualityInfo.fromPath(path)
                   : const QualityInfo(tier: QualityTier.high));
 
     final settings = ref.watch(settingsProvider);
