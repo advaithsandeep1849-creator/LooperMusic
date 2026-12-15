@@ -171,7 +171,7 @@ Future<void> showEditNameDialog(BuildContext context, WidgetRef ref) async {
     Navigator.pop(dialogContext);
   }
 
-  await showDialog<void>(
+  await showTaskDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       backgroundColor: Theme.of(dialogContext).colorScheme.surfaceContainer,

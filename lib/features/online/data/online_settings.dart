@@ -28,6 +28,9 @@ class OnlineSettings {
     this.contentRegion,
     this.contentLanguage,
     this.useAccount = true,
+    this.sendHistoryToYouTube = true,
+    this.sendDislikesToYouTube = true,
+    this.privateSessionUntilMs,
   });
 
   /// Master switch: off hides every online surface ("local only").
@@ -66,6 +69,19 @@ class OnlineSettings {
   /// before signing in; the session stays saved.
   final bool useAccount;
 
+  /// Report online plays to YouTube Music history while signed in.
+  final bool sendHistoryToYouTube;
+
+  /// Forward "Not interested" song actions to YouTube Music as dislikes.
+  final bool sendDislikesToYouTube;
+
+  /// Epoch ms until private session expires (auto-off after 6 hours).
+  final int? privateSessionUntilMs;
+
+  bool get isPrivateSession =>
+      privateSessionUntilMs != null &&
+      DateTime.now().millisecondsSinceEpoch < privateSessionUntilMs!;
+
   OnlineSettings copyWith({
     bool? enabled,
     bool? disclaimerAccepted,
@@ -82,6 +98,9 @@ class OnlineSettings {
     String? Function()? contentRegion,
     String? Function()? contentLanguage,
     bool? useAccount,
+    bool? sendHistoryToYouTube,
+    bool? sendDislikesToYouTube,
+    int? Function()? privateSessionUntilMs,
   }) => OnlineSettings(
     enabled: enabled ?? this.enabled,
     disclaimerAccepted: disclaimerAccepted ?? this.disclaimerAccepted,
@@ -100,6 +119,11 @@ class OnlineSettings {
         ? contentLanguage()
         : this.contentLanguage,
     useAccount: useAccount ?? this.useAccount,
+    sendHistoryToYouTube: sendHistoryToYouTube ?? this.sendHistoryToYouTube,
+    sendDislikesToYouTube: sendDislikesToYouTube ?? this.sendDislikesToYouTube,
+    privateSessionUntilMs: privateSessionUntilMs != null
+        ? privateSessionUntilMs()
+        : this.privateSessionUntilMs,
   );
 
   Map<String, dynamic> toJson() => {
@@ -118,6 +142,10 @@ class OnlineSettings {
     if (contentRegion != null) 'contentRegion': contentRegion,
     if (contentLanguage != null) 'contentLanguage': contentLanguage,
     'useAccount': useAccount,
+    'sendHistoryToYouTube': sendHistoryToYouTube,
+    'sendDislikesToYouTube': sendDislikesToYouTube,
+    if (privateSessionUntilMs != null)
+      'privateSessionUntilMs': privateSessionUntilMs,
   };
 
   static OnlineQuality _q(Object? v, OnlineQuality d) =>
@@ -145,6 +173,9 @@ class OnlineSettings {
     contentRegion: _validateRegion(j['contentRegion']),
     contentLanguage: j['contentLanguage'] as String?,
     useAccount: j['useAccount'] as bool? ?? true,
+    sendHistoryToYouTube: j['sendHistoryToYouTube'] as bool? ?? true,
+    sendDislikesToYouTube: j['sendDislikesToYouTube'] as bool? ?? true,
+    privateSessionUntilMs: j['privateSessionUntilMs'] as int?,
   );
 }
 
@@ -159,6 +190,10 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
 
   @override
   OnlineSettings build() {
+    final cached = LocalJsonStore.readSync(_key);
+    if (cached is Map) {
+      current = OnlineSettings.fromJson(cached);
+    }
     _load();
     return current;
   }
@@ -196,6 +231,20 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
     await update((s) => s.copyWith(useAccount: on));
     await LocalJsonStore.delete('online_home_v1');
   }
+
+  Future<void> setSendHistoryToYouTube(bool on) =>
+      update((s) => s.copyWith(sendHistoryToYouTube: on));
+
+  Future<void> setSendDislikesToYouTube(bool on) =>
+      update((s) => s.copyWith(sendDislikesToYouTube: on));
+
+  Future<void> setPrivateSession(bool on) => update(
+    (s) => s.copyWith(
+      privateSessionUntilMs: () => on
+          ? DateTime.now().add(const Duration(hours: 6)).millisecondsSinceEpoch
+          : null,
+    ),
+  );
 
   /// Sets content region with validation, clearing home cache and resetting visitor (Doc 21 §3.2).
   Future<void> setContentRegion(String? region) async {

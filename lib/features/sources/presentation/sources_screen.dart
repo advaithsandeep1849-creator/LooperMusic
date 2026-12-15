@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/sources/data/source_registry.dart';
@@ -76,11 +77,9 @@ class SourcesScreen extends ConsumerWidget {
               icon: const Icon(LucideIcons.plus, size: 18),
               label: const Text('Add a source'),
               onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SourceEditorSheet(),
-                  ),
-                );
+                Navigator.of(
+                  context,
+                ).push(riseRoute<void>(const SourceEditorSheet()));
               },
             ),
           ),
@@ -171,6 +170,8 @@ class _SourceRow extends ConsumerWidget {
         ? 'Built in'
         : config.kind == SourceKind.jiosaavn
         ? 'Built in · up to 320 kbps AAC'
+        : config.kind == SourceKind.monochrome
+        ? 'Built in · Lossless FLAC'
         : [
             if (host.isNotEmpty) host,
             config.kind.name,
@@ -234,11 +235,9 @@ class _SourceRow extends ConsumerWidget {
       onTap: config.isBuiltIn
           ? null
           : () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SourceEditorSheet(existing: config),
-                ),
-              );
+              Navigator.of(
+                context,
+              ).push(riseRoute<void>(SourceEditorSheet(existing: config)));
             },
     );
   }

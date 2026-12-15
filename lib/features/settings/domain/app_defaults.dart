@@ -61,7 +61,15 @@ abstract final class AppDefaults {
   ];
 
   /// Default bottom navigation bar items order (Android).
-  static const List<String> defaultNavTabsOrder = ['home', 'songs', 'library'];
+  static const List<String> defaultNavTabsOrder = [
+    'home',
+    'search',
+    'songs',
+    'library',
+  ];
+
+  static const bool swipeToSwitchTabs = false;
+  static const bool infiniteTabSwipe = false;
 
   /// Default settings categories order (Android).
   static const List<String> defaultSettingsCategoriesOrder = [
@@ -276,7 +284,6 @@ abstract final class AppDefaults {
   static const int artworkVisualizerType = 0; // none
   static const int artworkVisualizerIntensity = 1; // normal
   static const int artworkVisualizerColors = 0; // artwork
-  static const int artworkVisualizerSyncMs = 150;
 
   // ===========================================================================
   // SECTION 7: QUALITY BADGE DEFAULTS
@@ -315,6 +322,7 @@ abstract final class AppDefaults {
   static const double crossmixDurationSeconds = 6.0;
   static const bool crossmixSmartTransitions = true;
   static const bool crossmixBeatMixing = true;
+  static const bool crossmixTrueOverlap = true;
 
   // ===========================================================================
   // SECTION 10: ANIMATED ARTWORK DEFAULTS (LocalJsonStore)

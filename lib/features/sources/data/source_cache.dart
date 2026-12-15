@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -20,7 +19,6 @@ class SourceCache {
   SourceCache._();
   static final instance = SourceCache._();
 
-  static const _chunk = 2 * 1024 * 1024;
   static const _exts = [
     'flac',
     'm4a',
@@ -164,16 +162,13 @@ class SourceCache {
       var pos = 0;
       int? total;
       while (total == null || pos < total) {
-        final end = total == null
-            ? pos + _chunk - 1
-            : math.min(pos + _chunk, total) - 1;
         final req = http.Request('GET', Uri.parse(stream.url));
         req.headers.addAll(stream.headers);
         if (stream.userAgent != null) {
           req.headers['User-Agent'] = stream.userAgent!;
         }
         if (stream.seekable) {
-          req.headers['Range'] = 'bytes=$pos-$end';
+          req.headers['Range'] = 'bytes=$pos-';
         }
         final res = await httpClient
             .send(req)

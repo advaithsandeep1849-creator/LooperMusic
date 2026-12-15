@@ -7,6 +7,8 @@ import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:looper_player/features/playlists/presentation/widgets/playlist_artwork.dart';
+import 'package:looper_player/features/online/data/ytm_activity.dart';
+import 'package:looper_player/ui/widgets/sheets/add_to_playlist_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
@@ -290,34 +292,103 @@ class _PlaylistViewState extends ConsumerState<PlaylistView> {
   void _showCreateDialog(BuildContext context, WidgetRef ref) {
     final controller = TextEditingController();
     final l10n = AppLocalizations.of(context)!;
-    showTaskDialog(
+    final isConnected = ref.read(isOnlineConnectedProvider);
+    var targetYouTube = false;
+    var privacy = 'PRIVATE';
+
+    showTaskDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.newPlaylist),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(hintText: l10n.playlistNameHint),
-          autofocus: true,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setLocal) => AlertDialog(
+          title: Text(l10n.newPlaylist),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: controller,
+                decoration: InputDecoration(hintText: l10n.playlistNameHint),
+                autofocus: true,
+              ),
+              if (isConnected) ...[
+                const SizedBox(height: AppSpacing.s12),
+                SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      label: Text(l10n.onDevicePlaylists),
+                    ),
+                    const ButtonSegment(
+                      value: true,
+                      label: Text('YouTube Music'),
+                    ),
+                  ],
+                  selected: {targetYouTube},
+                  onSelectionChanged: (v) =>
+                      setLocal(() => targetYouTube = v.first),
+                ),
+                if (targetYouTube) ...[
+                  const SizedBox(height: AppSpacing.s10),
+                  SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'PRIVATE',
+                        label: Text(l10n.privacyPrivate),
+                      ),
+                      ButtonSegment(
+                        value: 'UNLISTED',
+                        label: Text(l10n.privacyUnlisted),
+                      ),
+                      ButtonSegment(
+                        value: 'PUBLIC',
+                        label: Text(l10n.privacyPublic),
+                      ),
+                    ],
+                    selected: {privacy},
+                    onSelectionChanged: (v) =>
+                        setLocal(() => privacy = v.first),
+                  ),
+                ],
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () async {
+                final name = controller.text.trim();
+                if (name.isEmpty) return;
+                if (targetYouTube) {
+                  Navigator.pop(dialogContext);
+                  final created = await YtmActivity.createPlaylist(
+                    name,
+                    privacyStatus: privacy,
+                  );
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        created != null
+                            ? l10n.addedTo(name)
+                            : l10n.ytPlaylistEditFailed,
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                } else {
+                  ref.read(playlistProvider.notifier).createPlaylist(name);
+                  Navigator.pop(dialogContext);
+                }
+              },
+              child: Text(l10n.create),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              if (controller.text.isNotEmpty) {
-                ref
-                    .read(playlistProvider.notifier)
-                    .createPlaylist(controller.text);
-                Navigator.pop(context);
-              }
-            },
-            child: Text(l10n.create),
-          ),
-        ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 }
 

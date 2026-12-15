@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
@@ -288,6 +289,9 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     // Reload when the account connects / disconnects (cloud extras) or when
     // the song sort strategy / direction changes for Favorites / Downloads.
     ref.watch(isOnlineConnectedProvider);
+    if (kind != PagedQueryKind.downloads) {
+      ref.watch(accountDataRevisionProvider);
+    }
     if (_usesLibrarySort) {
       ref.watch(libraryProvider.select((s) => (s.sortStrategy, s.isAscending)));
     }

@@ -64,6 +64,11 @@ abstract final class OnlineApi {
         await _it.music('music/get_search_suggestions', {'input': input}),
       );
 
+  static Future<List<OnlineSuggestion>> richSuggestions(String input) async =>
+      parseRichSuggestions(
+        await _it.music('music/get_search_suggestions', {'input': input}),
+      );
+
   /// YouTube radio / mix station for any playlist id (RDAMVM, RDAMPL, RDEM, RDAO, RDTMAK).
   static Future<List<OnlineSong>> radioPlaylist(
     String playlistId, {
@@ -250,6 +255,11 @@ abstract final class OnlineApi {
               continuation: page.continuation,
               moreSongsBrowseId: page.moreSongsBrowseId,
               moreSongsParams: page.moreSongsParams,
+              playlistId: page.playlistId,
+              channelId: page.channelId,
+              isSubscribed: page.isSubscribed,
+              isSaved: page.isSaved,
+              isOwned: page.isOwned,
             );
           }
         } catch (_) {}
@@ -282,6 +292,11 @@ abstract final class OnlineApi {
       thumbnail: page.thumbnail,
       songs: songs,
       shelves: page.shelves,
+      playlistId: page.playlistId,
+      channelId: page.channelId,
+      isSubscribed: page.isSubscribed,
+      isSaved: page.isSaved,
+      isOwned: page.isOwned,
     );
   }
 

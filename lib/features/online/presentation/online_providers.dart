@@ -8,6 +8,7 @@ import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/motion/scroll_settler.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
+import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/microg/domain/auth_state.dart';
 import 'package:looper_player/features/microg/presentation/providers/auth_provider.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
@@ -189,6 +190,14 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
         }
       }
     });
+    ref.listen(isOnlineConnectedProvider, (previous, next) {
+      if (previous == false && next == true) {
+        TasteProfileStore.invalidate();
+        LocalJsonStore.delete('online_artists_for_you_v1');
+        ref.invalidate(onlineArtistsForYouProvider);
+        unawaited(load(force: true));
+      }
+    });
     final syncCached = _parseCached(LocalJsonStore.readSync(_cacheKey));
     if (syncCached != null && savedAt is int) {
       _loadedAt = DateTime.fromMillisecondsSinceEpoch(savedAt);
@@ -327,6 +336,8 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
       } else if (StreamResolver.instance.status == OnlineStatus.offline) {
         StreamResolver.instance.statusNotifier.value = OnlineStatus.online;
       }
+      // Cold start: the saved sign-in may not be restored yet.
+      await AccountAuth.instance.restore();
       final isConnected = ref.read(isOnlineConnectedProvider);
       List<OnlineShelf> rawShelves;
       List<OnlineSong> forYouSongs = const [];
@@ -939,6 +950,35 @@ final onlineSuggestionsProvider = FutureProvider.autoDispose
       }
     });
 
+/// Rich search suggestions (account search history + completions + direct hits).
+final onlineRichSuggestionsProvider = FutureProvider.autoDispose
+    .family<List<OnlineSuggestion>, String>((ref, input) async {
+      if (!ref.watch(onlineActiveProvider)) return const [];
+      final trimmed = input.trim();
+      final connected = ref.watch(isOnlineConnectedProvider);
+      if (trimmed.isEmpty && !connected) return const [];
+      try {
+        return await OnlineApi.richSuggestions(trimmed);
+      } catch (_) {
+        return const [];
+      }
+    });
+
+/// Account search history items shown when search input is empty and signed in.
+final onlineAccountSearchRecentsProvider =
+    FutureProvider.autoDispose<List<OnlineSuggestion>>((ref) async {
+      if (!ref.watch(isOnlineConnectedProvider)) return const [];
+      try {
+        final all = await OnlineApi.richSuggestions('');
+        return [
+          for (final s in all)
+            if (s.isHistory) s,
+        ];
+      } catch (_) {
+        return const [];
+      }
+    });
+
 /// True only when online features are enabled AND the user has a signed-in Google account.
 final isOnlineConnectedProvider = Provider<bool>((ref) {
   final active = ref.watch(onlineActiveProvider);
@@ -952,7 +992,13 @@ final isOnlineConnectedProvider = Provider<bool>((ref) {
 /// Revision counter bumped whenever account data sync writes new cache entries.
 class AccountDataRevisionNotifier extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    final rev = AccountDataSync.revision;
+    void listener() => state = rev.value;
+    rev.addListener(listener);
+    ref.onDispose(() => rev.removeListener(listener));
+    return rev.value;
+  }
 
   void bump() => state++;
 }
@@ -961,6 +1007,26 @@ final accountDataRevisionProvider =
     NotifierProvider<AccountDataRevisionNotifier, int>(
       AccountDataRevisionNotifier.new,
     );
+
+/// Video ids currently liked on YouTube Music or marked favorite locally.
+final onlineFavoriteVideoIdsProvider = FutureProvider<Set<String>>((ref) async {
+  ref.watch(accountDataRevisionProvider);
+  final favs = ref.watch(onlineAccountFavoritesProvider).value ?? const [];
+  final ids = <String>{for (final s in favs) s.videoId};
+  try {
+    final localPaths = await DbService.isar.songs
+        .filter()
+        .pathStartsWith('yt:')
+        .and()
+        .isFavoriteEqualTo(true)
+        .pathProperty()
+        .findAll();
+    for (final p in localPaths) {
+      if (p.length > 3) ids.add(p.substring(3));
+    }
+  } catch (_) {}
+  return ids;
+});
 
 final onlineAccountPlaylistsProvider = FutureProvider<List<OnlineCollection>>((
   ref,

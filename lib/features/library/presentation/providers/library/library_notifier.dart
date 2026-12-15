@@ -1,3 +1,4 @@
+import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
 import 'package:looper_player/core/utils/refresh_slot.dart';
@@ -468,9 +469,15 @@ class Library extends _$Library {
   Future<void> toggleFavorite(Song song) async {
     final newFavorite = !song.isFavorite;
     song.isFavorite = newFavorite;
+    // A favourite can't stay hidden or disliked.
+    if (newFavorite && NotInterestedStore.isPathHidden(song.path)) {
+      unawaited(NotInterestedStore.clear(song.path));
+    }
     final videoId = song.videoId;
     if (song.isOnline && videoId != null) {
-      unawaited(YtmActivity.like(videoId, newFavorite));
+      unawaited(
+        YtmActivity.like(videoId, newFavorite, song: song.toOnlineSong()),
+      );
     }
 
     try {
@@ -508,7 +515,7 @@ class Library extends _$Library {
     for (final s in songs) {
       final videoId = s.videoId;
       if (s.isOnline && videoId != null && s.isFavorite != value) {
-        unawaited(YtmActivity.like(videoId, value));
+        unawaited(YtmActivity.like(videoId, value, song: s.toOnlineSong()));
       }
     }
     await OnlinePlayback.persist(songs);

@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
+import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/online_api.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
+import 'package:looper_player/features/online/data/recommendation_engine.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 
 /// Lightweight query descriptor for finding related tracks for a specific song.
@@ -65,10 +67,12 @@ final relatedSongsProvider = FutureProvider.autoDispose
       final seenPaths = <String>{query.path};
       final results = <Song>[];
 
-      // 1. Online discovery via YouTube Music radio
+      // 1. Online discovery via YouTube Music radio, filtered and ranked
+      // against the user's account taste & blocked items.
       final isOnlineActive = ref.watch(onlineActiveProvider);
       if (isOnlineActive) {
         try {
+          await NotInterestedStore.load();
           var seedId = query.videoId;
           if (seedId == null && query.title.trim().isNotEmpty) {
             // Local song: search online for title + artist to find matching YouTube videoId
@@ -82,11 +86,17 @@ final relatedSongsProvider = FutureProvider.autoDispose
 
           if (seedId != null && seedId.isNotEmpty) {
             final radioSongs = await OnlineApi.radio(seedId, automatic: true);
-            final filtered = radioSongs
-                .where((s) => s.videoType != videoTypeFanUpload)
-                .map((s) => s.toSong())
-                .where((s) => seenPaths.add(s.path));
-            results.addAll(filtered);
+            final candidates = radioSongs
+                .where(
+                  (s) =>
+                      s.videoType != videoTypeFanUpload &&
+                      !NotInterestedStore.isBlocked(s),
+                )
+                .toList();
+            final ranked = await RecommendationEngine.rerank(candidates);
+            results.addAll(
+              ranked.map((s) => s.toSong()).where((s) => seenPaths.add(s.path)),
+            );
           }
         } catch (e) {
           LoggerHelper.write('relatedSongsProvider: online radio failed', e);

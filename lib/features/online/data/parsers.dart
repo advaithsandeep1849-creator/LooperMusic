@@ -20,6 +20,9 @@ class OnlineSong {
     this.thumbnail,
     this.videoType,
     this.year,
+    this.setVideoId,
+    this.feedbackToken,
+    this.likeStatus,
   });
 
   final String videoId;
@@ -35,6 +38,33 @@ class OnlineSong {
 
   /// Release year, only where the response states it.
   final int? year;
+
+  /// Playlist item id needed to remove/reorder a track via `browse/edit_playlist`.
+  final String? setVideoId;
+
+  /// Optional feedback token (e.g. "Remove from history" / "Not interested").
+  final String? feedbackToken;
+
+  /// Optional YouTube rating (`LIKE`, `DISLIKE`, `INDIFFERENT`).
+  final String? likeStatus;
+
+  OnlineSong copyWith({
+    String? setVideoId,
+    String? feedbackToken,
+    String? likeStatus,
+  }) => OnlineSong(
+    videoId: videoId,
+    title: title,
+    artist: artist,
+    album: album,
+    durationMs: durationMs,
+    thumbnail: thumbnail,
+    videoType: videoType,
+    year: year,
+    setVideoId: setVideoId ?? this.setVideoId,
+    feedbackToken: feedbackToken ?? this.feedbackToken,
+    likeStatus: likeStatus ?? this.likeStatus,
+  );
 
   /// The album recording: its timing matches album-timed lyrics.
   bool get isAlbumAudio => videoType == videoTypeAlbum;
@@ -61,6 +91,9 @@ class OnlineSong {
     'th': thumbnail,
     if (videoType != null) 'vt': videoType,
     if (year != null) 'y': year,
+    if (setVideoId != null) 'sv': setVideoId,
+    if (feedbackToken != null) 'fb': feedbackToken,
+    if (likeStatus != null) 'ls': likeStatus,
   };
 
   static OnlineSong? fromJson(Object? j) {
@@ -74,6 +107,9 @@ class OnlineSong {
       thumbnail: j['th'] as String?,
       videoType: j['vt'] as String?,
       year: j['y'] as int?,
+      setVideoId: j['sv'] as String?,
+      feedbackToken: j['fb'] as String?,
+      likeStatus: j['ls'] as String?,
     );
   }
 }
@@ -258,6 +294,8 @@ class OnlineCollection {
     this.mixKind,
     this.artists = const [],
     bool? isRadio,
+    this.isOwned = false,
+    this.playlistId,
   }) : _explicitRadio = isRadio;
 
   final String browseId;
@@ -268,6 +306,12 @@ class OnlineCollection {
   final MixKind? mixKind;
   final List<String> artists;
   final bool? _explicitRadio;
+
+  /// True when the signed-in user owns/can edit this playlist.
+  final bool isOwned;
+
+  /// Underlying playlist id when distinct from [browseId] (e.g. `OLAK5uy_...`).
+  final String? playlistId;
 
   bool get isRadio =>
       _explicitRadio ??
@@ -282,6 +326,8 @@ class OnlineCollection {
     MixKind? mixKind,
     List<String>? artists,
     bool? isRadio,
+    bool? isOwned,
+    String? playlistId,
   }) => OnlineCollection(
     browseId: browseId ?? this.browseId,
     title: title ?? this.title,
@@ -291,6 +337,8 @@ class OnlineCollection {
     mixKind: mixKind ?? this.mixKind,
     artists: artists ?? this.artists,
     isRadio: isRadio ?? this.isRadio,
+    isOwned: isOwned ?? this.isOwned,
+    playlistId: playlistId ?? this.playlistId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -302,6 +350,8 @@ class OnlineCollection {
     if (mixKind != null) 'mk': mixKind!.name,
     if (artists.isNotEmpty) 'ar': artists,
     if (isRadio) 'r': true,
+    if (isOwned) 'ow': true,
+    if (playlistId != null) 'pl': playlistId,
   };
 
   static OnlineCollection? fromJson(Object? j) {
@@ -322,6 +372,8 @@ class OnlineCollection {
       artists: [for (final a in (j['ar'] as List? ?? const [])) a.toString()],
       isRadio:
           j['r'] as bool? ?? (mk != null && mk != MixKind.editorialPlaylist),
+      isOwned: j['ow'] == true,
+      playlistId: j['pl'] as String?,
     );
   }
 }
@@ -553,6 +605,11 @@ class OnlinePage {
     this.continuation,
     this.moreSongsBrowseId,
     this.moreSongsParams,
+    this.playlistId,
+    this.channelId,
+    this.isSubscribed,
+    this.isSaved,
+    this.isOwned = false,
   });
   final String title;
   final String? subtitle;
@@ -562,6 +619,11 @@ class OnlinePage {
   final String? continuation;
   final String? moreSongsBrowseId;
   final String? moreSongsParams;
+  final String? playlistId;
+  final String? channelId;
+  final bool? isSubscribed;
+  final bool? isSaved;
+  final bool isOwned;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -750,6 +812,14 @@ OnlineSong? songFromListItem(
     duration ??= parseDuration(run['text'] as String?);
   }
 
+  final setVideoId =
+      _at(r, ['playlistItemData', 'playlistSetVideoId']) as String? ??
+      findAll(r['overlay'], 'watchEndpoint').firstOrNull?['playlistSetVideoId']
+          as String?;
+  final feedbackToken =
+      findAll(r['menu'], 'feedbackEndpoint').firstOrNull?['feedbackToken']
+          as String?;
+
   return OnlineSong(
     videoId: videoId,
     title: title,
@@ -758,6 +828,8 @@ OnlineSong? songFromListItem(
     durationMs: duration,
     thumbnail: bestThumbnail(r['thumbnail']) ?? thumbFallback,
     videoType: type,
+    setVideoId: setVideoId,
+    feedbackToken: feedbackToken,
   );
 }
 
@@ -819,6 +891,20 @@ OnlineCollection? _collection(
   if (kind == null) return null;
 
   final mk = mixKindFromId(id);
+  final owned =
+      findAll(endpointHolder?['menu'], 'deletePlaylistEndpoint').isNotEmpty ||
+      findAll(endpointHolder?['menu'], 'playlistEditEndpoint').isNotEmpty;
+  final overlayPlaylistId =
+      findAll(
+            endpointHolder?['overlay'] ?? endpointHolder?['thumbnailOverlay'],
+            'watchPlaylistEndpoint',
+          ).firstOrNull?['playlistId']
+          as String? ??
+      findAll(
+            endpointHolder?['overlay'] ?? endpointHolder?['thumbnailOverlay'],
+            'watchEndpoint',
+          ).firstOrNull?['playlistId']
+          as String?;
 
   return OnlineCollection(
     browseId: id,
@@ -828,6 +914,8 @@ OnlineCollection? _collection(
     thumbnail: bestThumbnail(thumbNode),
     mixKind: mk,
     artists: artists,
+    isOwned: owned,
+    playlistId: overlayPlaylistId,
   );
 }
 
@@ -1197,6 +1285,33 @@ OnlinePage parsePage(Map<String, dynamic> json) {
       ? bottomBrowse['params'] as String?
       : null;
 
+  final editableHeader = findAll(
+    json,
+    'musicEditablePlaylistDetailHeaderRenderer',
+  ).firstOrNull;
+  final subBtn = findAll(header, 'subscribeButtonRenderer').firstOrNull;
+  final bookmarkBtn = findAll(header?['buttons'], 'toggleButtonRenderer').where(
+    (b) {
+      final def = _at(b, ['defaultIcon', 'iconType']);
+      final tog = _at(b, ['toggledIcon', 'iconType']);
+      return def == 'BOOKMARK_BORDER' ||
+          tog == 'BOOKMARK' ||
+          def == 'LIBRARY_ADD' ||
+          tog == 'LIBRARY_SAVED';
+    },
+  ).firstOrNull;
+  final playlistId =
+      shelf?['playlistId'] as String? ??
+      findAll(header, 'watchEndpoint').firstOrNull?['playlistId'] as String? ??
+      findAll(header, 'watchPlaylistEndpoint').firstOrNull?['playlistId']
+          as String? ??
+      findAll(header, 'likeEndpoint').firstOrNull?['target']?['playlistId']
+          as String?;
+  final isOwned =
+      editableHeader != null ||
+      findAll(json, 'deletePlaylistEndpoint').isNotEmpty ||
+      findAll(header?['menu'], 'playlistEditEndpoint').isNotEmpty;
+
   return OnlinePage(
     title: title,
     // Artists have no subtitle; their audience line takes its place.
@@ -1210,6 +1325,11 @@ OnlinePage parsePage(Map<String, dynamic> json) {
     continuation: token,
     moreSongsBrowseId: moreSongsBrowseId,
     moreSongsParams: moreSongsParams,
+    playlistId: playlistId,
+    channelId: subBtn?['channelId'] as String?,
+    isSubscribed: subBtn?['subscribed'] as bool?,
+    isSaved: bookmarkBtn?['isToggled'] as bool?,
+    isOwned: isOwned,
   );
 }
 
@@ -1267,10 +1387,72 @@ OnlinePage parsePage(Map<String, dynamic> json) {
   return (songs, token);
 }
 
+/// One search suggestion row (text query, account search history, or direct hit).
+class OnlineSuggestion {
+  const OnlineSuggestion({
+    required this.text,
+    this.isHistory = false,
+    this.feedbackToken,
+    this.song,
+    this.collection,
+  });
+
+  final String text;
+  final bool isHistory;
+  final String? feedbackToken;
+  final OnlineSong? song;
+  final OnlineCollection? collection;
+}
+
+/// Query completions and account search history + direct hits.
+List<OnlineSuggestion> parseRichSuggestions(Map<String, dynamic> json) {
+  final out = <OnlineSuggestion>[];
+  final seenText = <String>{};
+
+  for (final h in findAll(json, 'historySuggestionRenderer')) {
+    final text = runText(h['suggestion'])?.trim();
+    if (text == null || text.isEmpty) continue;
+    if (!seenText.add('h:${text.toLowerCase()}')) continue;
+    final token =
+        _at(h, [
+              'serviceEndpoint',
+              'deleteSearchHistoryEndpoint',
+              'feedbackToken',
+            ])
+            as String? ??
+        _at(h, ['serviceEndpoint', 'feedbackEndpoint', 'feedbackToken'])
+            as String?;
+    out.add(
+      OnlineSuggestion(text: text, isHistory: true, feedbackToken: token),
+    );
+  }
+
+  for (final s in findAll(json, 'searchSuggestionRenderer')) {
+    final text = runText(s['suggestion'])?.trim();
+    if (text == null || text.isEmpty) continue;
+    if (!seenText.add('q:${text.toLowerCase()}')) continue;
+    out.add(OnlineSuggestion(text: text));
+  }
+
+  for (final r in findAll(json, 'musicResponsiveListItemRenderer')) {
+    final song = songFromListItem(r);
+    if (song != null) {
+      out.add(OnlineSuggestion(text: song.title, song: song));
+      continue;
+    }
+    final col = collectionFromListItem(r);
+    if (col != null) {
+      out.add(OnlineSuggestion(text: col.title, collection: col));
+    }
+  }
+
+  return out;
+}
+
 /// Query completions.
 List<String> parseSuggestions(Map<String, dynamic> json) => [
-  for (final s in findAll(json, 'searchSuggestionRenderer'))
-    ?runText(s['suggestion']),
+  for (final s in parseRichSuggestions(json))
+    if (s.song == null && s.collection == null) s.text,
 ];
 
 /// The signed-in name from `account/account_menu`, or null when YouTube

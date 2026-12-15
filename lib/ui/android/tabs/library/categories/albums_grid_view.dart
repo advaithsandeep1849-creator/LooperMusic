@@ -2,6 +2,7 @@ import 'package:looper_player/core/motion/list_wave.dart';
 import 'package:looper_player/core/providers/collection_navigation.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:looper_player/ui/widgets/common/premium_section.dart';
 import 'package:looper_player/ui/widgets/common/filter_pill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
@@ -195,13 +196,16 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                             itemBuilder: waveItems((context, index) {
                               if (index < displayLocal.length) {
                                 final album = displayLocal[index];
-                                return InkWell(
+                                final heroTag =
+                                    'albums-grid:${album.name}:${album.artist}';
+                                return BouncyTap(
                                   onTap: () async {
                                     await ref
                                         .read(appNavigationProvider.notifier)
                                         .showAlbum(
                                           album,
                                           unknownArtist: l10n.unknownArtist,
+                                          heroTag: heroTag,
                                         );
                                   },
                                   child: Column(
@@ -214,9 +218,12 @@ class _AlbumsGridViewState extends ConsumerState<AlbumsGridView> {
                                           borderRadius: BorderRadius.circular(
                                             16,
                                           ),
-                                          child: OptimizedImage(
-                                            imagePath: album.artPath,
-                                            fit: BoxFit.cover,
+                                          child: Hero(
+                                            tag: heroTag,
+                                            child: OptimizedImage(
+                                              imagePath: album.artPath,
+                                              fit: BoxFit.cover,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -268,8 +275,7 @@ class _OnlineAlbumCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.xl),
+    return BouncyTap(
       onTap: () => openOnlineCollection(context, album),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

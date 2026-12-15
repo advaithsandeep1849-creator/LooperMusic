@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/ui/widgets/common/app_skeleton.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -521,8 +524,9 @@ class HomeCardRowSkeleton extends StatelessWidget {
 }
 
 /// Cross-fades a tab between its load states (skeleton, scanning, empty,
-/// content).
-class LoadStateSwitcher extends StatelessWidget {
+/// content). Delays showing the `'loading'` skeleton by 150 ms so fast local
+/// database loads never flash a skeleton frame.
+class LoadStateSwitcher extends StatefulWidget {
   const LoadStateSwitcher({
     super.key,
     required this.state,
@@ -533,14 +537,69 @@ class LoadStateSwitcher extends StatelessWidget {
   final Widget child;
 
   @override
+  State<LoadStateSwitcher> createState() => _LoadStateSwitcherState();
+}
+
+class _LoadStateSwitcherState extends State<LoadStateSwitcher> {
+  static const _skeletonDelay = Duration(milliseconds: 150);
+  Timer? _delayTimer;
+  bool _showLoadingSkeleton = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncDelay();
+  }
+
+  @override
+  void didUpdateWidget(LoadStateSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state != widget.state) {
+      _syncDelay();
+    }
+  }
+
+  void _syncDelay() {
+    _delayTimer?.cancel();
+    _delayTimer = null;
+    if (widget.state == 'loading') {
+      _showLoadingSkeleton = false;
+      _delayTimer = Timer(_skeletonDelay, () {
+        if (mounted && widget.state == 'loading') {
+          setState(() => _showLoadingSkeleton = true);
+        }
+      });
+    } else {
+      _showLoadingSkeleton = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _delayTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final effectiveState = widget.state == 'loading' && !_showLoadingSkeleton
+        ? 'loading-wait'
+        : widget.state;
+    final effectiveChild = widget.state == 'loading' && !_showLoadingSkeleton
+        ? const SizedBox.shrink()
+        : widget.child;
+
     return AnimatedSwitcher(
       duration: AppDurations.medium2,
       switchInCurve: AppCurves.standard,
       switchOutCurve: AppCurves.exit,
+      transitionBuilder: frozenFadeTransition,
       layoutBuilder: (current, previous) =>
           Stack(fit: StackFit.expand, children: [...previous, ?current]),
-      child: KeyedSubtree(key: ValueKey(state), child: child),
+      child: KeyedSubtree(
+        key: ValueKey(effectiveState),
+        child: effectiveChild,
+      ),
     );
   }
 }

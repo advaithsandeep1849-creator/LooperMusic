@@ -1,3 +1,4 @@
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/motion/scroll_settler.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
@@ -806,6 +807,7 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
         child: RepaintBoundary(
           child: AnimatedSwitcher(
             duration: AppDurations.short4,
+            transitionBuilder: frozenFadeTransition,
             child: _reordering
                 ? Padding(
                     padding: EdgeInsets.only(

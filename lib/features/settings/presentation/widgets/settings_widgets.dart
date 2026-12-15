@@ -244,8 +244,12 @@ class SettingsSliderTile extends StatelessWidget
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: toggleValue == null ? 24 : 28,
+          // As tall as the title's text needs, at least the reset button or
+          // the switch beside it.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: toggleValue == null ? 24 : 28,
+            ),
             child: Row(
               children: [
                 Expanded(
@@ -431,18 +435,27 @@ class SettingsValuePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 33,
-    constraints: const BoxConstraints(minWidth: 74),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s18),
-    alignment: Alignment.center,
+    // 33 px at the default text size: a 23 px line with 5 px above and below
+    // it. Taller when larger text makes the line taller.
+    constraints: const BoxConstraints(minWidth: 74, minHeight: 33),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.s18,
+      vertical: AppSpacing.s5,
+    ),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.1),
       borderRadius: BorderRadius.circular(16.5),
     ),
-    child: Text(
-      label,
-      maxLines: 1,
-      style: AppFonts.settingsStyle(color: AppColors.grey80, fontSize: 16),
+    // No taller or wider than the label: a parent that offers a height must
+    // not stretch the pill to it.
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Text(
+        label,
+        maxLines: 1,
+        style: AppFonts.settingsStyle(color: AppColors.grey80, fontSize: 16),
+      ),
     ),
   );
 }

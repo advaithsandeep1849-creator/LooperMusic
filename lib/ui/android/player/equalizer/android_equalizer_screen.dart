@@ -268,7 +268,10 @@ class AndroidEqualizerScreen extends ConsumerWidget {
       await ref
           .read(settingsProvider.notifier)
           .updateEqualizerGlobalMode(global);
-      eqNotifier.onSongChanged(ref.read(playbackProvider).currentSong);
+      eqNotifier.onSongChanged(
+        ref.read(playbackProvider).currentSong,
+        preserveMode: true,
+      );
       eqNotifier.applyEqualizerInstant();
     }
 

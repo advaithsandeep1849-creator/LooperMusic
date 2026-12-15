@@ -7,8 +7,10 @@ import 'package:looper_player/features/microg/data/microg_platform.dart';
 import 'package:looper_player/features/microg/domain/auth_state.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
 import 'package:looper_player/features/online/data/online_api.dart';
+import 'package:looper_player/features/online/data/sync_queue.dart';
 import 'package:looper_player/features/online/data/taste_profile_store.dart';
 import 'package:looper_player/features/online/data/taste_store.dart';
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/settings/presentation/screens/account_view.dart'
@@ -18,10 +20,12 @@ import 'package:looper_player/features/settings/presentation/screens/account_vie
 class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() {
+    YtmActivity.ensureInitialized();
     final source = AccountAuth.instance.state;
     void listener() {
       state = source.value;
       if (source.value.status == AuthStatus.signedIn) {
+        unawaited(SyncQueue.instance.onSessionReady());
         unawaited(_syncAccountData());
       }
     }
@@ -31,6 +35,7 @@ class AuthNotifier extends Notifier<AuthState> {
     unawaited(
       AccountAuth.instance.restore().then((_) {
         if (AccountAuth.instance.signedIn) {
+          unawaited(SyncQueue.instance.onSessionReady());
           unawaited(_syncAccountData());
           unawaited(_adoptAccountPhoto());
         }
@@ -49,6 +54,8 @@ class AuthNotifier extends Notifier<AuthState> {
     }
     // History, likes and albums feed the profile too, artists or not.
     TasteProfileStore.invalidate();
+    // invalidate() notifies no one; a forced build bumps the revision Home listens to.
+    unawaited(TasteProfileStore.getOrBuild(force: true));
   }
 
   /// Engine A: pick a GmsCore account and get a one-time web sign-in link
@@ -57,9 +64,8 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<({String url, String account})?> microgLink(MicrogInfo info) async {
     final type = info.accountType!;
     try {
-      final account = await MicrogPlatform.chooseAccount(
-        type,
-      ).timeout(const Duration(seconds: 60));
+      final account = await MicrogPlatform.chooseAccount(type)
+          .timeout(const Duration(seconds: 60));
       if (account == null) return null;
       return (
         url: await MicrogPlatform.webloginUrl(
@@ -78,7 +84,11 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> saveWebSession(AuthSession session) => _verify(session);
 
   /// The account was switched back on for online requests: pull its data.
-  Future<void> resync() => _syncAccountData(force: true);
+  Future<void> resync() async {
+    // Writes drained while the account was off paused the queue on 401.
+    unawaited(SyncQueue.instance.onSessionReady());
+    await _syncAccountData(force: true);
+  }
 
   /// Saves [session] only when YouTube answers as that account.
   Future<void> _verify(AuthSession session) async {
@@ -119,6 +129,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Future<void> signOut() async {
     await AccountAuth.instance.signOut();
+    await SyncQueue.instance.clear();
     await AccountDataSync.clear();
     unawaited(ref.read(onlineHomeProvider.notifier).refresh());
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/microg/data/account_auth.dart';
@@ -13,6 +14,9 @@ abstract final class AccountDataSync {
   static const accountAlbumsCacheKey = 'online_account_albums_v1';
   static const accountFavoritesCacheKey = 'online_account_favorites_v1';
   static const accountHistoryCacheKey = 'online_account_history_v1';
+
+  /// Bumped whenever account caches change (full sync or optimistic local edit).
+  static final revision = ValueNotifier<int>(0);
 
   static bool _syncing = false;
 
@@ -111,6 +115,8 @@ abstract final class AccountDataSync {
         ]);
       }
 
+      revision.value++;
+
       if (artistsShelf.collections.isNotEmpty) {
         return [
           for (final c in artistsShelf.collections)
@@ -124,6 +130,151 @@ abstract final class AccountDataSync {
     } finally {
       _syncing = false;
     }
+  }
+
+  static Future<void> noteFavorite(
+    String videoId,
+    bool liked, {
+    OnlineSong? song,
+  }) async {
+    final current = await getAccountFavorites();
+    final filtered = current.where((s) => s.videoId != videoId).toList();
+    if (liked) {
+      final existing = current.where((s) => s.videoId == videoId).firstOrNull;
+      final item = song ?? existing;
+      if (item != null) {
+        filtered.insert(0, item);
+      }
+    }
+    await LocalJsonStore.write(accountFavoritesCacheKey, [
+      for (final s in filtered) s.toJson(),
+    ]);
+    TasteProfileStore.invalidate();
+    revision.value++;
+  }
+
+  static Future<void> noteArtistSubscription(
+    OnlineCollection artist,
+    bool subscribed,
+  ) async {
+    final current = await getAccountArtists();
+    final filtered = current
+        .where(
+          (a) =>
+              a.browseId != artist.browseId &&
+              a.title.toLowerCase() != artist.title.toLowerCase(),
+        )
+        .toList();
+    if (subscribed) {
+      filtered.insert(0, artist.copyWith(kind: CollectionKind.artist));
+    }
+    await LocalJsonStore.write(accountArtistsCacheKey, [
+      for (final c in filtered) c.toJson(),
+    ]);
+    TasteProfileStore.invalidate();
+    revision.value++;
+  }
+
+  static Future<void> noteAlbumSaved(OnlineCollection album, bool saved) async {
+    final current = await getAccountAlbums();
+    final filtered = current
+        .where(
+          (a) =>
+              a.browseId != album.browseId &&
+              (album.playlistId == null || a.playlistId != album.playlistId),
+        )
+        .toList();
+    if (saved) {
+      filtered.insert(0, album.copyWith(kind: CollectionKind.album));
+    }
+    await LocalJsonStore.write(accountAlbumsCacheKey, [
+      for (final c in filtered) c.toJson(),
+    ]);
+    TasteProfileStore.invalidate();
+    revision.value++;
+  }
+
+  static Future<void> notePlaylistSaved(
+    OnlineCollection playlist,
+    bool saved,
+  ) async {
+    final current = await getAccountPlaylists();
+    final normId = playlist.browseId.startsWith('VL')
+        ? playlist.browseId
+        : 'VL${playlist.browseId}';
+    final filtered = current
+        .where((p) => p.browseId != playlist.browseId && p.browseId != normId)
+        .toList();
+    if (saved) {
+      filtered.insert(
+        0,
+        playlist.copyWith(browseId: normId, kind: CollectionKind.playlist),
+      );
+    }
+    await LocalJsonStore.write(accountPlaylistsCacheKey, [
+      for (final c in filtered) c.toJson(),
+    ]);
+    TasteProfileStore.invalidate();
+    revision.value++;
+  }
+
+  static Future<void> notePlaylistCreated(OnlineCollection playlist) =>
+      notePlaylistSaved(playlist.copyWith(isOwned: true), true);
+
+  static Future<void> notePlaylistRenamed(
+    String playlistId,
+    String title,
+  ) async {
+    final raw = playlistId.startsWith('VL')
+        ? playlistId.substring(2)
+        : playlistId;
+    final vl = 'VL$raw';
+    final current = await getAccountPlaylists();
+    final updated = [
+      for (final p in current)
+        if (p.browseId == playlistId ||
+            p.browseId == raw ||
+            p.browseId == vl ||
+            p.playlistId == raw)
+          p.copyWith(title: title)
+        else
+          p,
+    ];
+    await LocalJsonStore.write(accountPlaylistsCacheKey, [
+      for (final c in updated) c.toJson(),
+    ]);
+    revision.value++;
+  }
+
+  static Future<void> notePlaylistRemoved(String playlistId) async {
+    final raw = playlistId.startsWith('VL')
+        ? playlistId.substring(2)
+        : playlistId;
+    final vl = 'VL$raw';
+    final current = await getAccountPlaylists();
+    final filtered = current
+        .where(
+          (p) =>
+              p.browseId != playlistId &&
+              p.browseId != raw &&
+              p.browseId != vl &&
+              p.playlistId != raw,
+        )
+        .toList();
+    await LocalJsonStore.write(accountPlaylistsCacheKey, [
+      for (final c in filtered) c.toJson(),
+    ]);
+    revision.value++;
+  }
+
+  static Future<void> removeHistoryItem(String videoId) async {
+    final current = await getAccountHistory();
+    final filtered = current.where((s) => s.videoId != videoId).toList();
+    await LocalJsonStore.write(accountHistoryCacheKey, [
+      for (final s in filtered) s.toJson(),
+    ]);
+    TasteProfileStore.invalidate();
+    revision.value++;
   }
 
   static Future<List<OnlineCollection>> getAccountPlaylists() async {
@@ -163,5 +314,6 @@ abstract final class AccountDataSync {
     await LocalJsonStore.delete(accountAlbumsCacheKey);
     await LocalJsonStore.delete(accountFavoritesCacheKey);
     await LocalJsonStore.delete(accountHistoryCacheKey);
+    revision.value++;
   }
 }

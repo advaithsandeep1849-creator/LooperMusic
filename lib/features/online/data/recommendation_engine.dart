@@ -4,9 +4,14 @@ import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
+import 'package:looper_player/features/microg/data/account_auth.dart';
+import 'package:looper_player/features/online/data/account_data_sync.dart';
+import 'package:looper_player/features/online/data/listening_session.dart';
 import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/online_api.dart';
 import 'package:looper_player/features/online/data/online_cache.dart';
+import 'package:looper_player/features/online/data/online_downloader.dart';
+import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
 import 'package:looper_player/features/online/data/taste_profile_engine.dart';
 import 'package:looper_player/features/online/data/taste_profile_store.dart';
@@ -63,7 +68,18 @@ abstract final class RecommendationEngine {
   }) async {
     await NotInterestedStore.load();
     final snapshot = await TasteProfileStore.getOrBuild();
+    final mood = ListeningSession.mood;
     final results = <OnlineSong>[];
+
+    // Old favourites, as often as the user enjoys meeting them again.
+    final comebacks = await _onlineComebacks(snapshot);
+    results.addAll(
+      comebacks.take(
+        mood.wantsFamiliar
+            ? limit ~/ 2
+            : (limit * snapshot.oldAppetite / 2).round(),
+      ),
+    );
 
     int fresh() => results
         .where(
@@ -75,6 +91,19 @@ abstract final class RecommendationEngine {
 
     try {
       var seed = current.videoId;
+      if (mood.restless) {
+        // Next, next, next: more like this is exactly what is not wanted.
+        final skipped = {for (final s in mood.recentSkips) s.path};
+        seed =
+            (snapshot.topOnlineIds
+                    .where((id) => !skipped.contains('yt:$id'))
+                    .take(5)
+                    .toList()
+                  ..shuffle())
+                .firstOrNull ??
+            seed;
+        if (mood.wantsNew) results.addAll(await discover(await buildProfile()));
+      }
       if (seed == null) {
         // A local song: find it online and use its radio.
         final (found, _) = await OnlineApi.searchSongs(
@@ -110,13 +139,26 @@ abstract final class RecommendationEngine {
       }
     }
 
+    if (fresh() < limit &&
+        AccountAuth.instance.signedIn &&
+        OnlineSettingsNotifier.current.useAccount) {
+      final liked = (await AccountDataSync.getAccountFavorites()).toList()
+        ..shuffle();
+      results.addAll(liked.take(6));
+      if (liked.isNotEmpty && fresh() < limit) {
+        try {
+          results.addAll(
+            await OnlineApi.radio(liked.first.videoId, automatic: true),
+          );
+        } catch (_) {}
+      }
+    }
+
     final recentPlays = await _recentSongPaths(days: 3);
-    final ranked = rankCandidates(
+    final ranked = _rank(
       results,
       snapshot,
-      recentPaths: recentPlays,
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
+      recent: recentPlays,
       limit: limit * 2,
     );
 
@@ -126,6 +168,18 @@ abstract final class RecommendationEngine {
         .take(limit)
         .map((s) => s.toSong())
         .toList();
+  }
+
+  static Future<List<OnlineSong>> _onlineComebacks(
+    TasteProfileSnapshot snapshot,
+  ) async {
+    final paths = snapshot.comebacks.where((p) => p.startsWith('yt:')).toList();
+    if (paths.isEmpty) return const [];
+    final songs = await DbService.isar.songs
+        .filter()
+        .anyOf(paths, (q, String p) => q.pathEqualTo(p))
+        .findAll();
+    return [for (final s in songs..shuffle()) s.toOnlineSong()];
   }
 
   /// "For you": interleaves radio from a favourite online song, songs by
@@ -158,14 +212,7 @@ abstract final class RecommendationEngine {
     final unranked = _interleave(await Future.wait(sources), 60);
     final recentPlays = await _recentSongPaths(days: 3);
 
-    return rankCandidates(
-      unranked,
-      snapshot,
-      recentPaths: recentPlays,
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
-      limit: 30,
-    );
+    return _rank(unranked, snapshot, recent: recentPlays, limit: 30);
   }
 
   /// "Discover": songs the user has not heard, from new releases of their
@@ -200,14 +247,7 @@ abstract final class RecommendationEngine {
 
     final recentPlays = await _recentSongPaths(days: 3);
 
-    return rankCandidates(
-      unranked,
-      snapshot,
-      recentPaths: recentPlays,
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
-      limit: 30,
-    );
+    return _rank(unranked, snapshot, recent: recentPlays, limit: 30);
   }
 
   /// Home shows one shelf per profile ("Mix: Rock", localized "Mix: %s"),
@@ -236,14 +276,7 @@ abstract final class RecommendationEngine {
       ];
 
       final unranked = _interleave(await Future.wait(sources), 30);
-      final ranked = rankCandidates(
-        unranked,
-        snapshot,
-        recentPaths: recentPlays,
-        blockedArtists: NotInterestedStore.blockedArtists,
-        hiddenSongs: NotInterestedStore.hiddenSongIds,
-        limit: 15,
-      );
+      final ranked = _rank(unranked, snapshot, recent: recentPlays, limit: 15);
 
       if (ranked.isNotEmpty) {
         shelves.add(OnlineShelf(cluster.displayTitle, songs: ranked));
@@ -259,15 +292,141 @@ abstract final class RecommendationEngine {
     if (songs.isEmpty) return songs;
     await NotInterestedStore.load();
     final snapshot = await TasteProfileStore.getOrBuild();
-    return rankCandidates(
+    return _rank(
       songs,
       snapshot,
-      recentPaths: await _recentSongPaths(days: 1),
-      blockedArtists: NotInterestedStore.blockedArtists,
-      hiddenSongs: NotInterestedStore.hiddenSongIds,
+      recent: await _recentSongPaths(days: 1),
       limit: songs.length,
     );
   }
+
+  /// Songs suggested to add to a YouTube playlist, seeded from the
+  /// playlist's own radio/tracks plus the user's YouTube Liked Music & taste.
+  static Future<List<OnlineSong>> playlistSuggestions({
+    String? playlistId,
+    List<OnlineSong> existingSongs = const [],
+    int limit = 15,
+  }) async {
+    await NotInterestedStore.load();
+    final snapshot = await TasteProfileStore.getOrBuild();
+    final existingIds = {for (final s in existingSongs) s.videoId};
+    final pool = <OnlineSong>[];
+
+    final sources = <Future<List<OnlineSong>>>[];
+    final rawPl = playlistId != null && playlistId.startsWith('VL')
+        ? playlistId.substring(2)
+        : playlistId;
+    if (rawPl != null && rawPl.isNotEmpty) {
+      sources.add(
+        _safe(() => OnlineApi.radioPlaylist('RDAMPL$rawPl', automatic: true)),
+      );
+    }
+    if (existingSongs.isNotEmpty) {
+      final picks = (existingSongs.toList()..shuffle()).take(2);
+      for (final s in picks) {
+        sources.add(_safe(() => OnlineApi.radio(s.videoId, automatic: true)));
+      }
+    } else if (snapshot.topOnlineIds.isNotEmpty) {
+      sources.add(
+        _safe(
+          () => OnlineApi.radio(snapshot.topOnlineIds.first, automatic: true),
+        ),
+      );
+    } else {
+      for (final a in snapshot.topArtists.take(2)) {
+        sources.add(_songs('$a songs'));
+      }
+    }
+
+    final fetched = await Future.wait(sources);
+    pool.addAll(_interleave(fetched, limit * 3));
+
+    if (AccountAuth.instance.signedIn &&
+        OnlineSettingsNotifier.current.useAccount) {
+      final favs = (await AccountDataSync.getAccountFavorites()).toList()
+        ..shuffle();
+      pool.addAll(favs.take(limit));
+    }
+
+    final candidates = [
+      for (final s in pool)
+        if (!existingIds.contains(s.videoId) &&
+            s.videoType != videoTypeFanUpload &&
+            !NotInterestedStore.isBlocked(s))
+          s,
+    ];
+    final ranked = _rank(
+      candidates,
+      snapshot,
+      recent: await _recentSongPaths(days: 1),
+      limit: limit * 2,
+    );
+    final seen = <String>{};
+    return [
+      for (final s in ranked)
+        if (seen.add(s.videoId)) s,
+    ].take(limit).toList();
+  }
+
+  /// Builds a fresh queue seeded directly from the user's YouTube Liked Music,
+  /// account taste, and radio picks.
+  static Future<List<Song>> accountQueueSeed({int limit = 25}) async {
+    await NotInterestedStore.load();
+    final snapshot = await TasteProfileStore.getOrBuild();
+    final pool = <OnlineSong>[];
+
+    if (AccountAuth.instance.signedIn &&
+        OnlineSettingsNotifier.current.useAccount) {
+      final favs = (await AccountDataSync.getAccountFavorites()).toList()
+        ..shuffle();
+      pool.addAll(favs.take(10));
+      if (favs.isNotEmpty) {
+        pool.addAll(
+          await _safe(
+            () => OnlineApi.radio(favs.first.videoId, automatic: true),
+          ),
+        );
+      }
+    }
+
+    final profile = TasteProfile(
+      topArtists: snapshot.topArtists,
+      topOnlineIds: snapshot.topOnlineIds,
+      recentSearches: snapshot.recentSearches,
+      genres: snapshot.genres,
+      profiles: snapshot.profiles,
+    );
+    if (pool.length < limit) {
+      pool.addAll(await forYou(profile));
+    }
+
+    final ranked = _rank(
+      pool,
+      snapshot,
+      recent: await _recentSongPaths(days: 1),
+      limit: limit * 2,
+    );
+    final seen = <String>{};
+    return [
+      for (final s in ranked)
+        if (seen.add(s.videoId)) s.toSong(),
+    ].take(limit).toList();
+  }
+
+  static List<OnlineSong> _rank(
+    List<OnlineSong> songs,
+    TasteProfileSnapshot snapshot, {
+    required Set<String> recent,
+    required int limit,
+  }) => rankCandidates(
+    songs,
+    snapshot,
+    recentPaths: recent,
+    blockedArtists: NotInterestedStore.blockedArtists,
+    hiddenSongs: NotInterestedStore.hiddenSongIds,
+    mood: ListeningSession.mood,
+    limit: limit,
+  );
 
   static Future<Set<String>> _recentSongPaths({int days = 3}) async {
     try {

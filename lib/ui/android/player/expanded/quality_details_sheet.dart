@@ -15,6 +15,10 @@ import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/sources/data/source_registry.dart';
 import 'package:looper_player/features/sources/data/source_resolver.dart';
+import 'package:looper_player/features/sources/domain/music_source.dart';
+import 'package:looper_player/features/sources/domain/source_config.dart';
+import 'package:looper_player/features/sources/domain/stream_format.dart';
+import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/features/playback/data/audio_analyzer.dart';
 import 'package:looper_player/features/playback/data/device_audio_info.dart';
 import 'package:looper_player/features/playback/data/quality_check_service.dart';
@@ -305,7 +309,11 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
     final source = song.isOnline
         ? OnlinePlayback.sourceOf(song.videoId!)
         : null;
-    final int? shownSize = source?.pick?.contentLength ?? _fileSize;
+    // mpv's size of what is playing comes first: lossless source streams carry
+    // no StreamPick, and sourceOf can still hold an older YouTube pick.
+    final int? shownSize = (ps.file.fileSize > 0 ? ps.file.fileSize : null) ??
+        source?.pick?.contentLength ??
+        _fileSize;
     final bool mpvResamples =
         dec.sampleRate != null && outRate != null && dec.sampleRate != outRate;
     final int? mixerRate = device?.nativeSampleRate;
@@ -545,6 +553,9 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
                       label: l10n.qualityStageSource,
                       value: sourceLabel,
                       online: song.isOnline,
+                      onTap: song.isRemote
+                          ? () => _showPlayFromSheet(context, song)
+                          : null,
                     ),
                     const SizedBox(height: AppSpacing.s10),
                     Row(

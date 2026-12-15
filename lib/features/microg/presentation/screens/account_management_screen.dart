@@ -12,6 +12,7 @@ import 'package:looper_player/features/microg/presentation/screens/web_login_scr
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
+import 'package:looper_player/features/online/data/sync_queue.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
@@ -79,7 +80,7 @@ class _AccountManagementScreenState
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: l10n.accountPrivacyTitle,
-            onPressed: () => showDialog<void>(
+            onPressed: () => showTaskDialog<void>(
               context: context,
               builder: (dialogContext) => AlertDialog(
                 backgroundColor: Theme.of(
@@ -143,6 +144,67 @@ class _AccountManagementScreenState
                     .then((_) {
                       if (on) ref.read(authProvider.notifier).resync();
                     });
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(LucideIcons.eyeOff, color: Colors.white70),
+              title: Text(l10n.privateSession, style: _title()),
+              subtitle: Text(l10n.privateSessionDesc, style: _sub()),
+              value: ref.watch(
+                onlineSettingsProvider.select((s) => s.isPrivateSession),
+              ),
+              onChanged: (on) {
+                AppHaptics.selection();
+                ref.read(onlineSettingsProvider.notifier).setPrivateSession(on);
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(LucideIcons.history, color: Colors.white70),
+              title: Text(l10n.sendPlaysToYouTube, style: _title()),
+              subtitle: Text(l10n.sendPlaysToYouTubeDesc, style: _sub()),
+              value: ref.watch(
+                onlineSettingsProvider.select((s) => s.sendHistoryToYouTube),
+              ),
+              onChanged: (on) {
+                AppHaptics.selection();
+                ref
+                    .read(onlineSettingsProvider.notifier)
+                    .setSendHistoryToYouTube(on);
+              },
+            ),
+            SwitchListTile(
+              secondary: const Icon(
+                LucideIcons.thumbsDown,
+                color: Colors.white70,
+              ),
+              title: Text(l10n.sendDislikesToYouTube, style: _title()),
+              subtitle: Text(l10n.sendDislikesToYouTubeDesc, style: _sub()),
+              value: ref.watch(
+                onlineSettingsProvider.select((s) => s.sendDislikesToYouTube),
+              ),
+              onChanged: (on) {
+                AppHaptics.selection();
+                ref
+                    .read(onlineSettingsProvider.notifier)
+                    .setSendDislikesToYouTube(on);
+              },
+            ),
+            ValueListenableBuilder<int>(
+              valueListenable: SyncQueue.instance.pendingCount,
+              builder: (context, pending, _) {
+                if (pending == 0) return const SizedBox.shrink();
+                return ListTile(
+                  leading: const Icon(
+                    LucideIcons.refreshCw,
+                    color: Colors.white70,
+                  ),
+                  title: Text(
+                    l10n.pendingSyncChanges(pending),
+                    style: _title(),
+                  ),
+                  subtitle: Text(l10n.tapToSyncNow, style: _sub()),
+                  onTap: () => SyncQueue.instance.drain(force: true),
+                );
               },
             ),
             ListTile(

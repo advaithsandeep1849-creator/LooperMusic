@@ -42,6 +42,18 @@ class ProgressBarKindStore {
 /// How the thumb (the handle at the current position) is drawn.
 enum ProgressThumbStyle { pill, round, none }
 
+/// Visual design of the progress bar when the Wave / Wave styles toggle is on.
+/// [classic] keeps the original squiggly/native bar per player layout.
+enum ProgressBarDesign {
+  classic,
+  waveform,
+  rhythmWave,
+  scallop,
+  morse,
+  stretchPill,
+  bowedString,
+}
+
 /// Every user-tunable look of the Android player's seek bar (the expanded
 /// player and the lyrics screen). The defaults are the exact values the bar
 /// used before it became customisable, so an untouched install looks the
@@ -74,6 +86,7 @@ class ProgressBarStyle {
   /// Waves passing by per second.
   final double waveSpeed;
   final ProgressThumbStyle thumbStyle;
+  final ProgressBarDesign design;
   final double thumbWidth;
   final double thumbHeight;
 
@@ -95,6 +108,7 @@ class ProgressBarStyle {
     this.waveLength = defaultWaveLength,
     this.waveSpeed = defaultWaveSpeed,
     this.thumbStyle = ProgressThumbStyle.pill,
+    this.design = ProgressBarDesign.classic,
     this.thumbWidth = defaultThumbWidth,
     this.thumbHeight = defaultThumbHeight,
     this.thumbGap = defaultThumbGap,
@@ -129,10 +143,15 @@ class ProgressBarStyle {
   /// The value passed to the squiggle track, which draws sin(x / it).
   double get squiggleWavelength => waveLength / (2 * math.pi);
 
+  /// Whether one of the custom wave-style designs is active (requires [wave]
+  /// to be enabled).
+  bool get hasCustomDesign => wave && design != ProgressBarDesign.classic;
+
   factory ProgressBarStyle.fromSettings(AppSettings s) {
     double pick(double? v, double def, double min, double max) =>
         v == null || v.isNaN ? def : v.clamp(min, max).toDouble();
     final int style = s.progressThumbStyle ?? 0;
+<<<<<<< HEAD
     final storedKind = ProgressBarKindStore.current;
     final ProgressBarKind kind = storedKind != null
         ? (storedKind == ProgressBarKind.colourWave ||
@@ -141,6 +160,9 @@ class ProgressBarStyle {
             ? storedKind
             : (s.disableSquiggle ? ProgressBarKind.flat : ProgressBarKind.wave))
         : (s.disableSquiggle ? ProgressBarKind.flat : ProgressBarKind.wave);
+=======
+    final int designIndex = s.progressBarDesign ?? 0;
+>>>>>>> upstream/main
     return ProgressBarStyle(
       kind: kind,
       thickness: pick(
@@ -170,6 +192,9 @@ class ProgressBarStyle {
       thumbStyle: style >= 0 && style < ProgressThumbStyle.values.length
           ? ProgressThumbStyle.values[style]
           : ProgressThumbStyle.pill,
+      design: designIndex >= 0 && designIndex < ProgressBarDesign.values.length
+          ? ProgressBarDesign.values[designIndex]
+          : ProgressBarDesign.classic,
       thumbWidth: pick(
         s.progressThumbWidth,
         defaultThumbWidth,
@@ -210,6 +235,7 @@ class ProgressBarStyle {
       ..progressWaveLength = waveLength
       ..progressWaveSpeed = waveSpeed
       ..progressThumbStyle = thumbStyle.index
+      ..progressBarDesign = design.index
       ..progressThumbWidth = thumbWidth
       ..progressThumbHeight = thumbHeight
       ..progressThumbGap = thumbGap
@@ -227,6 +253,7 @@ class ProgressBarStyle {
     double? waveLength,
     double? waveSpeed,
     ProgressThumbStyle? thumbStyle,
+    ProgressBarDesign? design,
     double? thumbWidth,
     double? thumbHeight,
     double? thumbGap,
@@ -244,6 +271,7 @@ class ProgressBarStyle {
     waveLength: waveLength ?? this.waveLength,
     waveSpeed: waveSpeed ?? this.waveSpeed,
     thumbStyle: thumbStyle ?? this.thumbStyle,
+    design: design ?? this.design,
     thumbWidth: thumbWidth ?? this.thumbWidth,
     thumbHeight: thumbHeight ?? this.thumbHeight,
     thumbGap: thumbGap ?? this.thumbGap,
@@ -262,6 +290,7 @@ class ProgressBarStyle {
       other.waveLength == waveLength &&
       other.waveSpeed == waveSpeed &&
       other.thumbStyle == thumbStyle &&
+      other.design == design &&
       other.thumbWidth == thumbWidth &&
       other.thumbHeight == thumbHeight &&
       other.thumbGap == thumbGap &&
@@ -278,6 +307,7 @@ class ProgressBarStyle {
     waveLength,
     waveSpeed,
     thumbStyle,
+    design,
     thumbWidth,
     thumbHeight,
     thumbGap,

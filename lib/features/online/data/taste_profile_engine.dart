@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:looper_player/features/analyze/domain/analyze_models.dart';
+import 'package:looper_player/features/library/domain/models/models.dart';
+import 'package:looper_player/features/online/data/listening_session.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
 import 'package:looper_player/features/online/data/song_traits.dart';
@@ -47,6 +49,60 @@ enum UnicodeScript {
   }
 }
 
+/// What the user said about a song. [weight] is what it adds to its artist,
+/// next to 3.0 for a like and up to 1.0 for a play.
+enum SongFeedback {
+  interested(2.0),
+  notInterested(-1.0),
+  dislike(-3.0);
+
+  const SongFeedback(this.weight);
+  final double weight;
+
+  bool get hides => weight < 0;
+}
+
+class TasteFeedback {
+  const TasteFeedback({
+    required this.path,
+    required this.kind,
+    required this.title,
+    this.artist,
+    this.genre,
+    required this.at,
+  });
+
+  final String path;
+  final SongFeedback kind;
+  final String title;
+  final String? artist;
+  final String? genre;
+  final DateTime at;
+
+  Map<String, dynamic> toJson() => {
+    'p': path,
+    'k': kind.name,
+    't': title,
+    'a': artist,
+    'g': genre,
+    'at': at.millisecondsSinceEpoch,
+  };
+
+  static TasteFeedback? fromJson(Map<String, dynamic> j) {
+    final path = j['p'];
+    final kind = SongFeedback.values.asNameMap()[j['k']];
+    if (path is! String || path.isEmpty || kind == null) return null;
+    return TasteFeedback(
+      path: path,
+      kind: kind,
+      title: j['t'] as String? ?? '',
+      artist: j['a'] as String?,
+      genre: j['g'] as String?,
+      at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
+    );
+  }
+}
+
 class TastePlayEventDTO {
   const TastePlayEventDTO({
     required this.songPath,
@@ -56,6 +112,7 @@ class TastePlayEventDTO {
     this.durationMs,
     required this.listenedMs,
     required this.playedAt,
+    this.estimated = false,
   });
 
   final String songPath;
@@ -66,6 +123,10 @@ class TastePlayEventDTO {
   final int listenedMs;
   final DateTime playedAt;
 
+  /// From the YouTube account, which gives neither the time nor how much was
+  /// heard: says what is liked, not how the user listens.
+  final bool estimated;
+
   Map<String, dynamic> toJson() => {
     'p': songPath,
     't': songTitle,
@@ -74,6 +135,7 @@ class TastePlayEventDTO {
     'd': durationMs,
     'l': listenedMs,
     'at': playedAt.millisecondsSinceEpoch,
+    'e': estimated,
   };
 
   factory TastePlayEventDTO.fromJson(Map<String, dynamic> j) =>
@@ -85,6 +147,7 @@ class TastePlayEventDTO {
         durationMs: j['d'] as int?,
         listenedMs: j['l'] as int? ?? 0,
         playedAt: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
+        estimated: j['e'] as bool? ?? false,
       );
 }
 
@@ -139,6 +202,7 @@ class TasteInputDTO {
     this.recentSearches = const [],
     this.hiddenProfileKeys = const {},
     this.moodPicks = const [],
+    this.feedback = const [],
   });
 
   final List<String> artists;
@@ -149,6 +213,9 @@ class TasteInputDTO {
   /// Mood chips the user picked on Home, and when.
   final List<(String, DateTime)> moodPicks;
 
+  /// Songs marked interested, not interested or disliked.
+  final List<TasteFeedback> feedback;
+
   Map<String, dynamic> toJson() => {
     'a': artists,
     'g': genres,
@@ -157,6 +224,7 @@ class TasteInputDTO {
     'm': [
       for (final (mood, at) in moodPicks) [mood, at.millisecondsSinceEpoch],
     ],
+    'f': [for (final f in feedback) f.toJson()],
   };
 
   factory TasteInputDTO.fromJson(Map<String, dynamic> j) => TasteInputDTO(
@@ -172,6 +240,10 @@ class TasteInputDTO {
       for (final m in (j['m'] as List? ?? const []))
         if (m is List && m.length == 2 && m[1] is int)
           (m[0].toString(), DateTime.fromMillisecondsSinceEpoch(m[1] as int)),
+    ],
+    feedback: [
+      for (final f in (j['f'] as List? ?? const []))
+        if (f is Map) ?TasteFeedback.fromJson(f.cast<String, dynamic>()),
     ],
   );
 }
@@ -251,7 +323,12 @@ class TasteProfileSnapshot {
     this.dayPartTraits = const [],
     this.fadingTraits = const [],
     this.artistGenres = const {},
+    this.newAppetite = defaultAppetite,
+    this.oldAppetite = defaultAppetite,
+    this.comebacks = const [],
   });
+
+  static const defaultAppetite = 0.2;
 
   final DateTime builtAt;
   final List<String> topArtists;
@@ -285,11 +362,29 @@ class TasteProfileSnapshot {
   /// their genre traits.
   final Map<String, String> artistGenres;
 
-  /// [songTraits] of [song], filling its genre in from its artist.
-  Set<String> traitsOf(OnlineSong song) => songTraits(
-    title: song.title,
-    album: song.album,
-    artistGenre: artistGenres[song.artist?.trim()],
+  /// How much the user wants songs they never heard, and songs they have not
+  /// played for two weeks, at this time of day (0.1 to 0.6). Learned from
+  /// what they pick and whether they stay or skip.
+  final double newAppetite;
+  final double oldAppetite;
+
+  /// Paths of well-loved songs not played for two weeks, best first.
+  final List<String> comebacks;
+
+  /// [songTraits] of a song, filling its genre in from its artist.
+  Set<String> traitsOf({
+    required String title,
+    String? artist,
+    String? album,
+    String? genre,
+  }) => songTraits(
+    title: title,
+    album: album,
+    genre: genre,
+    artistGenre: splitArtistCredits(
+      artist,
+      '',
+    ).map((a) => artistGenres[a]).nonNulls.firstOrNull,
   );
 
   /// The best traits to search for, where taste is heading first, as
@@ -307,7 +402,7 @@ class TasteProfileSnapshot {
       ...(traitScores.entries.toList()
             ..sort((a, b) => b.value.compareTo(a.value)))
           .map((e) => e.key),
-    }.where((tr) => !faded.contains(tr));
+    }.where((tr) => !faded.contains(tr) && (traitScores[tr] ?? 1) > 0);
     return [
       for (final tr in ordered) ?traitQuery(tr, language: language),
     ].take(max).toList();
@@ -340,6 +435,9 @@ class TasteProfileSnapshot {
     'dayPartTraits': dayPartTraits,
     'fadingTraits': fadingTraits,
     'artistGenres': artistGenres,
+    'newAppetite': newAppetite,
+    'oldAppetite': oldAppetite,
+    'comebacks': comebacks,
   };
 
   factory TasteProfileSnapshot.fromJson(
@@ -378,6 +476,9 @@ class TasteProfileSnapshot {
       for (final e in ((j['artistGenres'] as Map?) ?? const {}).entries)
         e.key.toString(): e.value.toString(),
     },
+    newAppetite: (j['newAppetite'] as num? ?? defaultAppetite).toDouble(),
+    oldAppetite: (j['oldAppetite'] as num? ?? defaultAppetite).toDouble(),
+    comebacks: _strings(j['comebacks']),
   );
 
   static List<String> _strings(Object? raw) => [
@@ -425,6 +526,14 @@ TasteProfileSnapshot computeTasteProfile(
   const localSongBase = 0.4;
   const recentLocalBonus = 0.5;
   const artistCapLocal = 8.0;
+  // Something said outright holds longer than a play, but fades too.
+  const feedbackHalfLifeDays = 60.0;
+  const comebackDays = 14;
+
+  final rejected = {
+    for (final f in taste.feedback)
+      if (f.kind.hides) f.path,
+  };
 
   final songScores = <String, double>{};
   final artistScores = <String, double>{};
@@ -440,7 +549,7 @@ TasteProfileSnapshot computeTasteProfile(
   }
 
   void creditArtist(String? artistName, String title, double weight) {
-    if (weight <= 0) return;
+    if (weight == 0) return;
     for (final name in creditNames(artistName, title)) {
       artistScores.update(name, (v) => v + weight, ifAbsent: () => weight);
     }
@@ -519,13 +628,32 @@ TasteProfileSnapshot computeTasteProfile(
     artistScripts
         .putIfAbsent(clean, () => {})
         .update(script, (v) => v + 1, ifAbsent: () => 1);
-    if (path.startsWith('yt:')) {
+    if (path.startsWith('yt:') && !rejected.contains(path)) {
       artistOnlineSongs.putIfAbsent(clean, () => []).add(path.substring(3));
     }
   }
 
-  // 1. Process play events
-  for (final e in events) {
+  // New or old: what each play was, and whether the user stayed.
+  final added = {for (final s in songs) s.path: s.dateAdded};
+  final lastPlayed = <String, DateTime>{};
+  final heardCount = <String, int>{};
+  final skipCount = <String, int>{};
+  final tried = <_Age, double>{};
+  final kept = <_Age, double>{};
+  var playsSeen = 0;
+
+  // Skips in quick succession are one restless moment, not many verdicts:
+  // each artist and trait is blamed once per run.
+  var skipRun = 0;
+  DateTime? lastSkipAt;
+  final blamed = <String>{};
+  void blame(Map<String, int> counts, String key) {
+    if (blamed.add('$skipRun|$key')) bump(counts, key);
+  }
+
+  // 1. Process play events, oldest first
+  for (final e
+      in events.toList()..sort((a, b) => a.playedAt.compareTo(b.playedAt))) {
     recordArtistMetadata(e.artist, e.songTitle, e.genre, e.songPath);
     final ageDays = current.difference(e.playedAt).inMinutes / 1440.0;
     final dur = e.durationMs ?? 0;
@@ -534,23 +662,54 @@ TasteProfileSnapshot computeTasteProfile(
     if (listened == 0 && ageDays * 1440 < 15) continue;
     final names = creditNames(e.artist, e.songTitle);
     final traits = traitsFor(e.songTitle, e.genre, e.artist);
+    final decay = math.pow(0.5, ageDays / halfLifeDays).toDouble();
+    final share = dur > 0 ? listened / dur : 1.0;
+    final stayed = share >= 0.5 || listened >= 120000;
 
-    if (dur > 0 && listened < 30000) {
-      // Skip under 30s: -0.3 to song, 0 to artist
-      songScores.update(e.songPath, (v) => v - 0.3, ifAbsent: () => -0.3);
+    final previous = lastPlayed[e.songPath];
+    lastPlayed[e.songPath] = e.playedAt;
+    // At first every song is a first play, which says nothing about wanting
+    // new ones.
+    if (!e.estimated && ++playsSeen > 20) {
+      final since = previous ?? added[e.songPath];
+      final age =
+          since != null && e.playedAt.difference(since).inDays >= comebackDays
+          ? _Age.old
+          : previous == null
+          ? _Age.fresh
+          : _Age.recent;
+      // Other times of day count a little, so quiet hours still learn.
+      final w =
+          decay * (DayPart.fromHour(e.playedAt.hour) == nowPart ? 1 : 0.35);
+      tried.update(age, (v) => v + w, ifAbsent: () => w);
+      if (stayed) kept.update(age, (v) => v + w, ifAbsent: () => w);
+    }
+
+    if (!stayed) {
+      // Left early. Under 30 s counts against the song, more the sooner it
+      // was; later than that says nothing either way. Fades like plays do:
+      // "not now" is not "never".
+      if (listened >= 30000) continue;
+      final w = -0.5 * (1 - listened / 30000) * decay;
+      songScores.update(e.songPath, (v) => v + w, ifAbsent: () => w);
+      bump(skipCount, e.songPath);
+      final gap = lastSkipAt == null ? null : e.playedAt.difference(lastSkipAt);
+      if (gap == null || gap > const Duration(seconds: 90)) skipRun++;
+      lastSkipAt = e.playedAt;
       if (ageDays < 14) {
         for (final n in names) {
-          bump(skips, n);
+          blame(skips, n);
         }
         for (final tr in traits) {
-          bump(traitSkips, tr);
+          blame(traitSkips, tr);
         }
       }
     } else {
       final heard = dur > 0 && listened > 0
           ? (listened / dur).clamp(0.1, 1.0)
           : 0.5;
-      final w = math.pow(0.5, ageDays / halfLifeDays) * heard;
+      final w = decay * heard;
+      bump(heardCount, e.songPath);
       songScores.update(e.songPath, (v) => v + w, ifAbsent: () => w);
       creditArtist(e.artist, e.songTitle, w);
       creditTraits(traits, w);
@@ -585,7 +744,7 @@ TasteProfileSnapshot computeTasteProfile(
   for (final s in songs) {
     recordArtistMetadata(s.artist, s.title, s.genre, s.path);
 
-    if (s.isFavorite) {
+    if (s.isFavorite && !rejected.contains(s.path)) {
       songScores.update(
         s.path,
         (v) => v + likedBonus,
@@ -594,7 +753,7 @@ TasteProfileSnapshot computeTasteProfile(
       creditArtist(s.artist, s.title, likedBonus);
       creditTraits(traitsFor(s.title, s.genre, s.artist), likedBonus);
     }
-    if (s.isDownloaded) {
+    if (s.isDownloaded && !rejected.contains(s.path)) {
       songScores.update(
         s.path,
         (v) => v + downloadBonus,
@@ -627,6 +786,55 @@ TasteProfileSnapshot computeTasteProfile(
     final credit = math.min(count * localSongBase, artistCapLocal);
     creditArtist(artist, '', credit);
   });
+
+  // What the user said outright. It moves the style less than the artist:
+  // one bad pop song says little about pop, and nothing about a language.
+  for (final f in taste.feedback) {
+    final ageDays = current.difference(f.at).inMinutes / 1440.0;
+    final w = f.kind.weight * math.pow(0.5, ageDays / feedbackHalfLifeDays);
+    if (w.abs() < 0.01) continue;
+    if (!f.kind.hides) {
+      recordArtistMetadata(f.artist, f.title, f.genre, f.path);
+      songScores.update(f.path, (v) => v + w, ifAbsent: () => w);
+    }
+    creditArtist(f.artist, f.title, w);
+    creditTraits(
+      traitsFor(
+        f.title,
+        f.genre,
+        f.artist,
+      ).where((tr) => !tr.startsWith('lang:')),
+      w * 0.3,
+    );
+  }
+
+  double appetite(_Age age) {
+    final keptAll = kept.values.fold<double>(0, (a, v) => a + v);
+    final triedAll = tried.values.fold<double>(0, (a, v) => a + v);
+    final k = kept[age] ?? 0;
+    final t = tried[age] ?? 0;
+    // Its share of what was really heard (starting from the default), up or
+    // down by how often it is kept compared with everything else.
+    final demand =
+        (k + 10 * TasteProfileSnapshot.defaultAppetite) / (keptAll + 10);
+    final fit = ((k + 1) / (t + 2)) / ((keptAll - k + 1) / (triedAll - t + 2));
+    return (demand * fit.clamp(0.5, 2.0)).clamp(0.1, 0.6);
+  }
+
+  final favorites = {
+    for (final s in songs)
+      if (s.isFavorite) s.path,
+  };
+  int love(String path) =>
+      (heardCount[path] ?? 0) + (favorites.contains(path) ? 3 : 0);
+  final comebacks = [
+    for (final MapEntry(key: path, value: at) in lastPlayed.entries)
+      if (current.difference(at).inDays >= comebackDays &&
+          love(path) >= 3 &&
+          love(path) > 2 * (skipCount[path] ?? 0) &&
+          !rejected.contains(path))
+        path,
+  ]..sort((a, b) => love(b).compareTo(love(a)));
 
   // 4. Taste over time. Rising: a bigger share of this week's listening
   // than of the all-time score (which includes the library's weight).
@@ -701,17 +909,28 @@ TasteProfileSnapshot computeTasteProfile(
   ];
 
   // 5. Stated taste artists; rising ones lead, fading ones drop out.
-  final playedArtists = <String>[
-    ...risingArtists,
-    ...(artistScores.entries.toList()
-          ..sort((a, b) => b.value.compareTo(a.value)))
-        .map((e) => e.key)
-        .where((a) => !risingArtists.contains(a)),
-  ].where((a) => !fadingLower.contains(a.toLowerCase())).take(8).toList();
+  final playedArtists =
+      <String>[
+            ...risingArtists,
+            ...(artistScores.entries.toList()
+                  ..sort((a, b) => b.value.compareTo(a.value)))
+                .map((e) => e.key)
+                .where((a) => !risingArtists.contains(a)),
+          ]
+          .where(
+            (a) =>
+                !fadingLower.contains(a.toLowerCase()) &&
+                (artistScores[a] ?? 0) > 0,
+          )
+          .take(8)
+          .toList();
 
   final topArtists = <String>[];
   final seenArtists = <String>{};
-  final stated = taste.artists;
+  final stated = [
+    for (final a in taste.artists)
+      if ((artistScores[a] ?? 0) >= 0) a,
+  ];
   final maxIter = math.max(playedArtists.length, stated.length);
   for (var i = 0; i < maxIter; i++) {
     for (final list in [playedArtists, stated]) {
@@ -724,7 +943,12 @@ TasteProfileSnapshot computeTasteProfile(
   // 5. Radio seeds (online songs with positive score only)
   final topOnlineIds =
       (songScores.entries
-              .where((e) => e.key.startsWith('yt:') && e.value > 0)
+              .where(
+                (e) =>
+                    e.key.startsWith('yt:') &&
+                    e.value > 0 &&
+                    !rejected.contains(e.key),
+              )
               .toList()
             ..sort((a, b) => b.value.compareTo(a.value)))
           .take(10)
@@ -739,6 +963,7 @@ TasteProfileSnapshot computeTasteProfile(
   final clusterInfo = <String, ({String genre, String script})>{};
 
   artistScores.forEach((artist, score) {
+    if (score <= 0) return;
     final gMap = artistGenres[artist] ?? {};
     var dominantGenre = 'General';
     if (gMap.isNotEmpty) {
@@ -832,79 +1057,111 @@ TasteProfileSnapshot computeTasteProfile(
     dayPartTraits: dayPartTraits,
     fadingTraits: fadingTraits,
     artistGenres: artistGenre,
+    newAppetite: appetite(_Age.fresh),
+    oldAppetite: appetite(_Age.old),
+    comebacks: comebacks.take(40).toList(),
   );
 }
 
-/// Ranks fetched candidates using artist affinity, seed match, recent play penalty,
-/// and NotInterested filters, holding back 20% for exploration.
-List<OnlineSong> rankCandidates(
-  List<OnlineSong> candidates,
-  TasteProfileSnapshot profile, {
-  Set<String> recentPaths = const {},
-  Set<String> blockedArtists = const {},
-  Set<String> hiddenSongs = const {},
-  int limit = 30,
-}) {
-  final cleanBlocked = {for (final a in blockedArtists) a.trim().toLowerCase()};
-  final profileTopArtistsLower = {
-    for (final a in profile.topArtists) a.trim().toLowerCase(),
-  };
-  Set<String> lower(List<String> l) => {
+/// How long ago a song was played before this play.
+enum _Age { fresh, recent, old }
+
+/// How well a song fits [profile], and what the user wants right now.
+class TasteScorer {
+  TasteScorer(this.profile, {this.mood = const SessionMood()}) {
+    profile.artistScores.forEach((name, v) {
+      _artists.update(
+        name.trim().toLowerCase(),
+        (old) => old + v,
+        ifAbsent: () => v,
+      );
+    });
+    for (final s in mood.recentSkips) {
+      _skippedPaths.add(s.path);
+      for (final a in _credits(s.artist, s.title)) {
+        _skippedArtists.update(a, (v) => v + 1, ifAbsent: () => 1);
+      }
+    }
+    if (mood.restless) {
+      final counts = <String, int>{};
+      for (final s in mood.run) {
+        for (final tr in profile.traitsOf(
+          title: s.title,
+          artist: s.artist,
+          genre: s.genre,
+        )) {
+          counts.update(tr, (v) => v + 1, ifAbsent: () => 1);
+        }
+      }
+      _tiredTraits.addAll([
+        for (final e in counts.entries)
+          if (e.value >= mood.run.length * 0.6) e.key,
+      ]);
+    }
+  }
+
+  final TasteProfileSnapshot profile;
+  final SessionMood mood;
+
+  final _artists = <String, double>{};
+  final _skippedPaths = <String>{};
+  final _skippedArtists = <String, int>{};
+  final _tiredTraits = <String>{};
+
+  static Set<String> _lower(Iterable<String> l) => {
     for (final a in l) a.trim().toLowerCase(),
   };
-  final rising = lower(profile.risingArtists);
-  final dayPart = lower(profile.dayPartArtists);
-  final fading = lower(profile.fadingArtists);
-  final maxTrait = profile.traitScores.values.fold<double>(
-    1.0,
-    (m, v) => math.max(m, v),
-  );
-  final risingTraits = profile.risingTraits.toSet();
-  final partTraits = profile.dayPartTraits.toSet();
-  final fadingTraits = profile.fadingTraits.toSet();
+  static Set<String> _credits(String? artist, String title) =>
+      _lower(splitArtistCredits(artist, title));
 
-  final maxScore = profile.artistScores.values.fold<double>(
-    1.0,
-    (m, v) => math.max(m, v),
-  );
+  late final _top = _lower(profile.topArtists);
+  late final _rising = _lower(profile.risingArtists);
+  late final _dayPart = _lower(profile.dayPartArtists);
+  late final _fading = _lower(profile.fadingArtists);
+  late final _risingTraits = profile.risingTraits.toSet();
+  late final _partTraits = profile.dayPartTraits.toSet();
+  late final _fadingTraits = profile.fadingTraits.toSet();
+  late final _comebacks = profile.comebacks.toSet();
+  late final _maxArtist = _artists.values.fold<double>(1, math.max);
+  late final _maxTrait = profile.traitScores.values.fold<double>(1, math.max);
 
-  final scoredCandidates =
-      <({OnlineSong song, double score, bool isProfileArtist})>[];
-  final seenKeys = <String>{};
+  /// Dislikes are measured on their own scale (one dislike = -1), or they
+  /// would mean nothing next to a favourite's hundreds of plays.
+  static double _fit(double v, double max) =>
+      v < 0 ? math.max(-1.0, v / 3) : math.min(1.0, v / max);
 
-  for (final song in candidates) {
-    if (hiddenSongs.contains(song.videoId)) continue;
-    final artistLower = song.artist?.trim().toLowerCase();
-    if (artistLower != null && cleanBlocked.contains(artistLower)) continue;
+  ({double score, bool isProfileArtist}) score({
+    required String path,
+    required String title,
+    String? artist,
+    String? album,
+    String? genre,
+  }) {
+    final names = _credits(artist, title);
+    final fits = [
+      for (final n in names)
+        if (_artists[n] case final v?) _fit(v, _maxArtist),
+    ];
+    // The best-loved name counts, and so does a disliked one beside it.
+    var score = fits.fold<double>(0, math.max) + fits.fold<double>(0, math.min);
 
-    final normTitle = OnlinePlayback.normalizeTitle(song.title);
-    final dedupeKey = '$normTitle|${artistLower ?? ''}';
-    if (!seenKeys.add(dedupeKey)) continue;
-
-    final rawArtistScore = artistLower != null
-        ? (profile.artistScores[song.artist] ??
-              profile.artistScores[artistLower] ??
-              0.0)
-        : 0.0;
-    final artistAffinity = (rawArtistScore / maxScore).clamp(0.0, 1.0);
-
+    final fading = names.any(_fading.contains);
     final isProfile =
-        artistLower != null &&
-        !fading.contains(artistLower) &&
-        (profileTopArtistsLower.contains(artistLower) ||
-            rising.contains(artistLower));
-    final profileMatch = isProfile ? 0.5 : 0.0;
-    final heardPenalty = recentPaths.contains(song.path) ? 1.0 : 0.0;
+        !fading && names.any((n) => _top.contains(n) || _rising.contains(n));
+    if (isProfile) score += 0.5;
     // Where taste is heading now, and what fits this time of day.
-    final trend =
-        (rising.contains(artistLower) ? 0.4 : 0.0) +
-        (dayPart.contains(artistLower) ? 0.25 : 0.0) -
-        (fading.contains(artistLower) ? 0.6 : 0.0);
+    if (names.any(_rising.contains)) score += 0.4;
+    if (names.any(_dayPart.contains)) score += 0.25;
+    if (fading) score -= 0.6;
 
     // What the song is: its genre, mood, kind of recording and language,
     // against what the user plays (and lately skips) of each.
-    final traits = profile.traitsOf(song);
-    var traitFit = 0.0;
+    final traits = profile.traitsOf(
+      title: title,
+      artist: artist,
+      album: album,
+      genre: genre,
+    );
     if (traits.isNotEmpty) {
       // Language is near-universal, so it counts on its own; the rest add
       // up (two strong matches fill it) rather than average, so a song
@@ -912,69 +1169,166 @@ List<OnlineSong> rankCandidates(
       var lang = 0.0;
       var other = 0.0;
       for (final tr in traits) {
-        final fit = ((profile.traitScores[tr] ?? 0) / maxTrait).clamp(0.0, 1.0);
+        final fit = _fit(profile.traitScores[tr] ?? 0, _maxTrait);
         if (tr.startsWith('lang:')) {
           lang = math.max(lang, fit);
         } else {
           other += fit;
         }
       }
-      traitFit = 0.25 * lang + 0.5 * math.min(1.0, other / 2);
-      if (traits.any(risingTraits.contains)) traitFit += 0.2;
-      if (traits.any(partTraits.contains)) traitFit += 0.15;
-      if (traits.any(fadingTraits.contains)) traitFit -= 0.4;
+      score += 0.25 * lang + 0.5 * (other / 2).clamp(-1.0, 1.0);
+      if (traits.any(_risingTraits.contains)) score += 0.2;
+      if (traits.any(_partTraits.contains)) score += 0.15;
+      if (traits.any(_fadingTraits.contains)) score -= 0.4;
+      if (traits.any(_tiredTraits.contains)) score -= 0.4;
     }
 
-    final score =
-        artistAffinity + profileMatch + trend + traitFit - heardPenalty;
-    scoredCandidates.add((
+    // Right now: less of what was just skipped.
+    if (_skippedPaths.contains(path)) score -= 1;
+    final skipped = names.fold<int>(
+      0,
+      (m, n) => math.max(m, _skippedArtists[n] ?? 0),
+    );
+    score -= 0.4 * math.min(2, skipped);
+    if (_comebacks.contains(path)) {
+      score += profile.oldAppetite + (mood.wantsFamiliar ? 0.8 : 0);
+    }
+    return (score: score, isProfileArtist: isProfile);
+  }
+
+  /// The share of picks that should reach beyond the user's own artists.
+  double get exploreShare => mood.wantsFamiliar
+      ? 0.1
+      : mood.wantsNew
+      ? math.max(0.5, profile.newAppetite)
+      : profile.newAppetite;
+
+  /// [score] for picking from the user's own library, where "new" is a song
+  /// they own but never played.
+  double libraryScore(Song song, DateTime now) {
+    var s = score(
+      path: song.path,
+      title: song.title,
+      artist: song.artist,
+      album: song.album,
+      genre: song.genre,
+    ).score;
+    final last = song.lastPlayed;
+    if (song.playCount == 0) {
+      s += 2 * (profile.newAppetite - TasteProfileSnapshot.defaultAppetite);
+      if (mood.wantsNew) s += 1;
+      if (mood.wantsFamiliar) s -= 1;
+    } else if (last != null && now.difference(last).inHours < 24) {
+      s -= 1;
+    }
+    return s;
+  }
+}
+
+/// One of [songs], better fits more likely but never certain.
+Song? pickFromLibrary(
+  List<Song> songs,
+  TasteScorer scorer, {
+  Set<String> exclude = const {},
+  math.Random? random,
+  DateTime? now,
+}) {
+  if (songs.isEmpty) return null;
+  final rng = random ?? math.Random();
+  final at = now ?? DateTime.now();
+  // shortcut: scores 60 random songs, not the whole library, to keep skips
+  // instant; precompute scores if rare favourites surface too seldom.
+  final pool = <Song>{
+    for (var i = 0; i < 60; i++) songs[rng.nextInt(songs.length)],
+  }.where((s) => !exclude.contains(s.path)).toList();
+  if (pool.isEmpty) return null;
+  final weights = [
+    for (final s in pool) math.exp(1.5 * scorer.libraryScore(s, at)),
+  ];
+  var roll = rng.nextDouble() * weights.fold<double>(0, (a, w) => a + w);
+  for (final (i, w) in weights.indexed) {
+    roll -= w;
+    if (roll <= 0) return pool[i];
+  }
+  return pool.last;
+}
+
+/// Ranks fetched candidates with [TasteScorer], drops hidden songs and
+/// blocked artists, spreads discoveries through the list (as many as the
+/// user has an appetite for) and keeps one artist from filling it.
+List<OnlineSong> rankCandidates(
+  List<OnlineSong> candidates,
+  TasteProfileSnapshot profile, {
+  Set<String> recentPaths = const {},
+  Set<String> blockedArtists = const {},
+  Set<String> hiddenSongs = const {},
+  SessionMood mood = const SessionMood(),
+  int limit = 30,
+}) {
+  final blocked = {for (final a in blockedArtists) a.trim().toLowerCase()};
+  final scorer = TasteScorer(profile, mood: mood);
+  final known = <({OnlineSong song, double score})>[];
+  final explore = <({OnlineSong song, double score})>[];
+  final seenKeys = <String>{};
+
+  for (final song in candidates) {
+    if (hiddenSongs.contains(song.videoId)) continue;
+    if (blocked.isNotEmpty &&
+        splitArtistCredits(
+          song.artist,
+          song.title,
+        ).any((a) => blocked.contains(a.toLowerCase()))) {
+      continue;
+    }
+    final normTitle = OnlinePlayback.normalizeTitle(song.title);
+    final artist = song.artist?.trim().toLowerCase() ?? '';
+    if (!seenKeys.add('$normTitle|$artist')) continue;
+
+    final s = scorer.score(
+      path: song.path,
+      title: song.title,
+      artist: song.artist,
+      album: song.album,
+    );
+    (s.isProfileArtist ? known : explore).add((
       song: song,
-      score: score,
-      isProfileArtist: isProfile,
+      score: s.score - (recentPaths.contains(song.path) ? 1.0 : 0.0),
     ));
   }
-
-  final profileSongs =
-      scoredCandidates.where((item) => item.isProfileArtist).toList()
-        ..sort((a, b) => b.score.compareTo(a.score));
-
-  final exploreSongs =
-      scoredCandidates.where((item) => !item.isProfileArtist).toList()
-        ..sort((a, b) => b.score.compareTo(a.score));
-
-  // 20% of slots held back for exploration
-  final exploreCount = (limit * 0.2).round();
-  final profileCount = limit - exploreCount;
+  for (final l in [known, explore]) {
+    l.sort((a, b) => b.score.compareTo(a.score));
+  }
 
   final selected = <OnlineSong>[];
+  final crowded = <OnlineSong>[];
   final selectedIds = <String>{};
-
-  void pick(
-    List<({OnlineSong song, double score, bool isProfileArtist})> list,
-    int n,
-  ) {
-    var added = 0;
-    for (final item in list) {
-      if (added >= n) break;
-      if (selectedIds.add(item.song.videoId)) {
-        selected.add(item.song);
-        added++;
+  final perArtist = <String, int>{};
+  final artistCap = math.max(2, (limit * 0.2).ceil());
+  final share = scorer.exploreShare;
+  var due = 0.0;
+  var k = 0;
+  var x = 0;
+  while (selected.length < limit && (k < known.length || x < explore.length)) {
+    final wantsExplore = due + share >= 0.999;
+    final fromExplore =
+        x < explore.length && (wantsExplore || k >= known.length);
+    final song = fromExplore ? explore[x++].song : known[k++].song;
+    if (!selectedIds.add(song.videoId)) continue;
+    final names = splitArtistCredits(song.artist, '');
+    final lead = names.length > 1 ? names[1] : names.firstOrNull;
+    if (lead != null) {
+      final n = perArtist.update(
+        lead.toLowerCase(),
+        (v) => v + 1,
+        ifAbsent: () => 1,
+      );
+      if (n > artistCap) {
+        crowded.add(song);
+        continue;
       }
     }
+    due = wantsExplore ? due + share - 1 : due + share;
+    selected.add(song);
   }
-
-  pick(profileSongs, profileCount);
-  pick(exploreSongs, exploreCount);
-
-  // Fill remaining if needed
-  if (selected.length < limit) {
-    for (final item in [...profileSongs, ...exploreSongs]) {
-      if (selected.length >= limit) break;
-      if (selectedIds.add(item.song.videoId)) {
-        selected.add(item.song);
-      }
-    }
-  }
-
-  return selected;
+  return [...selected, ...crowded].take(limit).toList();
 }

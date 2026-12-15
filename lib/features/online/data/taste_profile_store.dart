@@ -11,6 +11,7 @@ import 'package:looper_player/features/online/data/taste_store.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
+import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/parsers.dart';
 
@@ -120,6 +121,7 @@ abstract final class TasteProfileStore {
     final songs = await isar.songs.where().findAll();
 
     final taste = await TasteNotifier.loaded();
+    await NotInterestedStore.load();
     final searches = await LocalJsonStore.read('recent_searches');
     final hiddenRaw = await LocalJsonStore.read(_hiddenProfilesKey);
     final moodRaw = await LocalJsonStore.read(_moodPicksKey);
@@ -141,6 +143,9 @@ abstract final class TasteProfileStore {
         : const <OnlineSong>[];
     final accAlbums = useAccount
         ? await AccountDataSync.getAccountAlbums()
+        : const <OnlineCollection>[];
+    final accArtists = useAccount
+        ? await AccountDataSync.getAccountArtists()
         : const <OnlineCollection>[];
     final likedPaths = {for (final s in accLikes) 'yt:${s.videoId}'};
     final localEventPaths = {for (final e in events) e.songPath};
@@ -169,6 +174,7 @@ abstract final class TasteProfileStore {
             durationMs: s.durationMs,
             listenedMs: s.durationMs ?? 180000,
             playedAt: now.subtract(Duration(minutes: 30 * (i + 1))),
+            estimated: true,
           ),
     ];
 
@@ -203,6 +209,7 @@ abstract final class TasteProfileStore {
     final tasteDTO = TasteInputDTO(
       artists: {
         for (final a in taste.artists) a.name,
+        for (final c in accArtists) c.title,
         for (final c in accAlbums) ...c.artists,
       }.toList(),
       genres: taste.genres,
@@ -210,6 +217,7 @@ abstract final class TasteProfileStore {
         ...(searches is List ? searches : const []).whereType<String>().take(5),
       ],
       hiddenProfileKeys: hiddenKeys,
+      feedback: NotInterestedStore.feedback,
       moodPicks: [
         for (final m in (moodRaw is List ? moodRaw : const []))
           if (m is List && m.length == 2 && m[1] is int)

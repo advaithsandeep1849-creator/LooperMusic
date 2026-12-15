@@ -2,15 +2,33 @@ part of 'android_search_tab.dart';
 
 /// Shown while the field is empty: recent searches as chips, and a line on
 /// what the search covers.
-class _SearchIdle extends ConsumerWidget {
+class _SearchIdle extends ConsumerStatefulWidget {
   const _SearchIdle();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SearchIdle> createState() => _SearchIdleState();
+}
+
+class _SearchIdleState extends ConsumerState<_SearchIdle> {
+  final Set<String> _dismissedAccountTerms = {};
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final recent = ref.watch(recentSearchesProvider);
+    final isConnected = ref.watch(isOnlineConnectedProvider);
+    final accountRecents = isConnected
+        ? (ref.watch(onlineAccountSearchRecentsProvider).value ??
+              const <OnlineSuggestion>[])
+        : const <OnlineSuggestion>[];
+    final visibleAccountRecents = [
+      for (final s in accountRecents)
+        if (!_dismissedAccountTerms.contains(s.text) &&
+            !recent.any((r) => r.toLowerCase() == s.text.toLowerCase()))
+          s,
+    ];
 
-    if (recent.isEmpty) {
+    if (recent.isEmpty && visibleAccountRecents.isEmpty) {
       return _CenteredMessage(
         icon: LucideIcons.search,
         title: l10n.searchLibraryHint,
@@ -27,40 +45,60 @@ class _SearchIdle extends ConsumerWidget {
         180,
       ),
       children: [
-        HomeSectionHeader(
-          label: l10n.recentEyebrow,
-          title: l10n.searchesTitle,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.s4,
-            AppSpacing.s8,
-            0,
-            AppSpacing.s14,
+        if (recent.isNotEmpty || visibleAccountRecents.isNotEmpty) ...[
+          HomeSectionHeader(
+            label: l10n.recentEyebrow,
+            title: l10n.searchesTitle,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s4,
+              AppSpacing.s8,
+              0,
+              AppSpacing.s14,
+            ),
+            trailing: recent.isNotEmpty
+                ? _Pill(
+                    label: l10n.clear,
+                    onTap: () =>
+                        ref.read(recentSearchesProvider.notifier).clear(),
+                  )
+                : null,
           ),
-          trailing: _Pill(
-            label: l10n.clear,
-            onTap: () => ref.read(recentSearchesProvider.notifier).clear(),
+          AnalyzeCard(
+            padding: const EdgeInsets.all(AppSpacing.s10),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final term in recent)
+                  _RecentChip(
+                    term: term,
+                    onTap: () {
+                      AppHaptics.light();
+                      ref.read(searchQueryProvider.notifier).set(term);
+                    },
+                    onRemove: () =>
+                        ref.read(recentSearchesProvider.notifier).remove(term),
+                  ),
+                for (final s in visibleAccountRecents)
+                  _RecentChip(
+                    term: s.text,
+                    icon: LucideIcons.cloud,
+                    onTap: () {
+                      AppHaptics.light();
+                      ref.read(searchQueryProvider.notifier).set(s.text);
+                    },
+                    onRemove: () {
+                      setState(() => _dismissedAccountTerms.add(s.text));
+                      if (s.feedbackToken != null) {
+                        unawaited(YtmActivity.sendFeedback(s.feedbackToken!));
+                      }
+                    },
+                  ),
+              ],
+            ),
           ),
-        ),
-        AnalyzeCard(
-          padding: const EdgeInsets.all(AppSpacing.s10),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final term in recent)
-                _RecentChip(
-                  term: term,
-                  onTap: () {
-                    AppHaptics.light();
-                    ref.read(searchQueryProvider.notifier).set(term);
-                  },
-                  onRemove: () =>
-                      ref.read(recentSearchesProvider.notifier).remove(term),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s16),
+          const SizedBox(height: AppSpacing.s16),
+        ],
         Padding(
           padding: const EdgeInsets.only(left: AppSpacing.s4),
           child: Text(
@@ -79,12 +117,14 @@ class _SearchIdle extends ConsumerWidget {
 class _RecentChip extends StatelessWidget {
   final String term;
   final VoidCallback onTap;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
+  final IconData icon;
 
   const _RecentChip({
     required this.term,
     required this.onTap,
-    required this.onRemove,
+    this.onRemove,
+    this.icon = LucideIcons.history,
   });
 
   @override
@@ -96,12 +136,17 @@ class _RecentChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.s12),
+          padding: EdgeInsets.only(
+            left: AppSpacing.s12,
+            right: onRemove == null ? AppSpacing.s12 : 0,
+            top: onRemove == null ? AppSpacing.s8 : 0,
+            bottom: onRemove == null ? AppSpacing.s8 : 0,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                LucideIcons.history,
+                icon,
                 size: 14,
                 color: Colors.white.withValues(alpha: 0.5),
               ),
@@ -114,18 +159,19 @@ class _RecentChip extends StatelessWidget {
                   style: AppFonts.jostStyle(color: Colors.white, fontSize: 14),
                 ),
               ),
-              InkWell(
-                onTap: onRemove,
-                customBorder: const CircleBorder(),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.s11),
-                  child: Icon(
-                    LucideIcons.x,
-                    size: 14,
-                    color: Colors.white.withValues(alpha: 0.5),
+              if (onRemove != null)
+                InkWell(
+                  onTap: onRemove,
+                  customBorder: const CircleBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s11),
+                    child: Icon(
+                      LucideIcons.x,
+                      size: 14,
+                      color: Colors.white.withValues(alpha: 0.5),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

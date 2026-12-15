@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
@@ -6,6 +8,7 @@ import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/taste_profile_engine.dart';
 import 'package:looper_player/features/online/data/taste_profile_store.dart';
 import 'package:looper_player/features/online/data/taste_store.dart';
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/features/online/presentation/taste_setup_screen.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
@@ -180,7 +183,7 @@ class _TasteProfilesScreenState extends ConsumerState<TasteProfilesScreen> {
                 const SizedBox(height: AppSpacing.s8),
 
                 if (NotInterestedStore.blockedArtists.isEmpty &&
-                    NotInterestedStore.hiddenSongIds.isEmpty)
+                    NotInterestedStore.feedback.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.s16),
                     child: Text(l10n.noHiddenItems, style: _sub()),
@@ -202,20 +205,33 @@ class _TasteProfilesScreenState extends ConsumerState<TasteProfilesScreen> {
                         child: const Text('Unblock'),
                       ),
                     ),
-                  for (final id in NotInterestedStore.hiddenSongIds)
+                  for (final f in NotInterestedStore.feedback)
                     ListTile(
-                      leading: const Icon(
-                        LucideIcons.eyeOff,
-                        color: Colors.white60,
+                      leading: Icon(switch (f.kind) {
+                        SongFeedback.interested => LucideIcons.thumbsUp,
+                        SongFeedback.notInterested => LucideIcons.eyeOff,
+                        SongFeedback.dislike => LucideIcons.thumbsDown,
+                      }, color: Colors.white60),
+                      title: Text(
+                        f.title.isEmpty ? 'Video: ${f.path}' : f.title,
+                        style: _title(),
                       ),
-                      title: Text('Video: $id', style: _title()),
+                      subtitle: f.artist == null
+                          ? null
+                          : Text(f.artist!, style: _sub()),
                       trailing: TextButton(
                         onPressed: () async {
-                          await NotInterestedStore.unhideSong(id);
+                          await NotInterestedStore.clear(f.path);
+                          if (f.kind == SongFeedback.dislike &&
+                              f.path.startsWith('yt:')) {
+                            unawaited(
+                              YtmActivity.dislike(f.path.substring(3), false),
+                            );
+                          }
                           ref.invalidate(onlineHomeProvider);
                           setState(() {});
                         },
-                        child: const Text('Unhide'),
+                        child: Text(l10n.undo),
                       ),
                     ),
                 ],

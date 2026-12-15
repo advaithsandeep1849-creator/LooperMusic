@@ -6,6 +6,7 @@ import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
+import 'package:looper_player/ui/widgets/common/premium_section.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
@@ -46,7 +47,7 @@ class GenreCard extends ConsumerWidget {
       orElse: () => songs.first,
     );
 
-    return InkWell(
+    return BouncyTap(
       onTap: () {
         if (hapticOnTap) AppHaptics.light();
         ref
@@ -58,7 +59,6 @@ class GenreCard extends ConsumerWidget {
               songs: songs,
             );
       },
-      borderRadius: BorderRadius.circular(AppRadius.xxxl),
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(

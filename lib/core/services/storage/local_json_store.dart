@@ -30,6 +30,8 @@ class LocalJsonStore {
   /// Initializes the store and preloads critical startup keys into memory.
   static Future<void> init([
     List<String> preloadKeys = const [
+      'online_settings',
+      'has_completed_setup_v1',
       'online_home_cache',
       'online_home_loaded_at',
       'online_home_feed_v1',

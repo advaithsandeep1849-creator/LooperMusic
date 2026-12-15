@@ -10,6 +10,7 @@ import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/features/settings/domain/progress_bar_style.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/ui/widgets/player/styled_seek_track.dart';
 
 class ExpressiveSlider extends ConsumerStatefulWidget {
   final Duration position;
@@ -137,6 +138,27 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
     double? secondaryTrackValue,
     ProgressBarStyle style,
   ) {
+    if (style.hasCustomDesign) {
+      return SizedBox(
+        height: ProgressBarStyle.defaultThumbHeight,
+        child: StyledSeekTrack(
+          design: style.design,
+          fraction: displayValue,
+          bufferFraction: secondaryTrackValue,
+          isPlaying: widget.isPlaying,
+          activeColor: widget.color,
+          inactiveOpacity: style.inactiveOpacity,
+          height: ProgressBarStyle.defaultThumbHeight,
+          onTapSeek: (f) {
+            widget.onSeek(widget.duration * f);
+          },
+          onScrubStart: _onChangeStart,
+          onScrubUpdate: _onChanged,
+          onScrubEnd: () => _onChangeEnd(displayValue),
+        ),
+      );
+    }
+
     final bool showWave =
         style.wave && (widget.isPlaying || style.freezeWhenPaused);
     final double targetAmplitude = showWave

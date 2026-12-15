@@ -4,25 +4,36 @@ part of 'playback_notifier.dart';
 extension _OnlineHooks on Playback {
   /// Resolve what mpv should open for [song]: its own path for local files.
   Future<PlayableSource> _sourceFor(Song song) async {
-    if (!song.isRemote) {
-      _onlineStreamed = false;
-      return PlayableSource(song.path);
-    }
-    final src = song.isSourced
-        ? await SourceResolver.instance.forSource(
+    if (!song.isRemote) return PlayableSource(song.path);
+    return song.isSourced
+        ? SourceResolver.instance.forSource(
             song,
             allowNetwork: _internetAllowed,
           )
-        : await SourceResolver.instance.forYouTube(
+        : SourceResolver.instance.forYouTube(
             song,
             allowNetwork: _internetAllowed,
           );
-    _onlineStreamed = src.streamed;
-    if (_onlineRecoveryPath != song.path) {
+  }
+
+  /// Points stream recovery at [song]: only once it is the one playing, so a
+  /// next song loaded early can't switch it off for the current one.
+  void _applySourceState(Song song, PlayableSource source) {
+    _onlineStreamed = song.isRemote && source.streamed;
+    if (song.isRemote && _onlineRecoveryPath != song.path) {
       _onlineRecoveryPath = song.path;
       _onlineRecoveries = 0;
     }
-    return src;
+  }
+
+  /// The stream in use for [song] failed: the next resolve picks another.
+  void _dropStream(Song song) {
+    final activeCfg = SourceResolver.instance.activeConfigIdFor(song.path);
+    if (song.isSourced || (activeCfg != null && activeCfg != 'youtube')) {
+      SourceResolver.instance.markFailed(song.path, activeCfg);
+    } else if (song.videoId != null) {
+      StreamResolver.instance.invalidate(song.videoId!);
+    }
   }
 
   /// An online song could not start: say so once and move on. A run of
@@ -71,18 +82,47 @@ extension _OnlineHooks on Playback {
     LoggerHelper.write(
       'Online stream ended early at $pos (mpv: ${player.state.playback.position}, state: ${playbackState.position}, pending: $_pendingSeek) of $dur, recovering ${song.path}',
     );
-    final activeCfg = SourceResolver.instance.activeConfigIdFor(song.path);
-    if (song.isSourced || (activeCfg != null && activeCfg != 'youtube')) {
-      SourceResolver.instance.markFailed(song.path, activeCfg);
-    } else if (song.videoId != null) {
-      StreamResolver.instance.invalidate(song.videoId!);
-    }
+    _dropStream(song);
     unawaited(play(song, initialPosition: pos));
     return true;
   }
 
+  /// Next, next, next: what the app queued is not what the user wants now.
+  /// Waits for the skipping to pause, then swaps those songs for others.
+  void _replanIfRestless() {
+    _replanTimer?.cancel();
+    final skips = ListeningSession.mood.run.length;
+    if (skips < _skipsAtReplan) _skipsAtReplan = 0;
+    if (skips - _skipsAtReplan < 3) return;
+    _replanTimer = Timer(const Duration(milliseconds: 1500), () {
+      final current = playbackState.currentSong;
+      if (_soloQueue || current == null || _autoAdded.isEmpty) return;
+      _skipsAtReplan = skips;
+      if (current.isOnline) {
+        _extendOnlineQueue(current, replaceAutoAdded: true);
+      } else {
+        _dropAutoAdded();
+        unawaited(_ensureDynamicQueue());
+      }
+    });
+  }
+
+  /// Removes upcoming songs the app queued; the user's own choices stay.
+  void _dropAutoAdded() {
+    // A next song already loaded for a crossfade has to stay.
+    final first =
+        _currentIndex + 1 + _manualQueueCount + (_nextIsArmed ? 1 : 0);
+    for (var i = _playlist.length - 1; i >= first; i--) {
+      final song = _playlist[i];
+      if (!_autoAdded.remove(song)) continue;
+      _playlist.removeAt(i);
+      _originalPlaylist.removeWhere((s) => identical(s, song));
+    }
+    _publishQueue();
+  }
+
   /// Queue running low on an online song: append YouTube's radio for it.
-  void _extendOnlineQueue(Song current) {
+  void _extendOnlineQueue(Song current, {bool replaceAutoAdded = false}) {
     if (_extendingOnline || !_onlineNetworkAllowed) return;
     _extendingOnline = true;
     final exclude = {for (final s in _playlist) s.path};
@@ -98,6 +138,8 @@ extension _OnlineHooks on Playback {
             fetched: fetched,
           );
           if (more.isEmpty) return;
+          if (replaceAutoAdded) _dropAutoAdded();
+          _autoAdded.addAll(more);
           // Appended at the end, never mixed into a shuffled user queue.
           _playlist.addAll(more);
           _originalPlaylist.addAll(more);
@@ -116,8 +158,49 @@ extension _OnlineHooks on Playback {
       OnlineSettingsNotifier.current.enabled &&
       _internetAllowed;
 
+  /// Without a crossfade: downloads the next online [song] while the current
+  /// one ends, so it opens from the phone. Returns whether it is there; null
+  /// when the settings don't allow it.
+  Future<bool?> _preloadNext(Song song) async {
+    final s = OnlineSettingsNotifier.current;
+    if (!_onlineNetworkAllowed || !s.preload) return null;
+    if (!s.preloadOnMobile && await isNetworkMetered()) return null;
+    if (s.preferLocal && await OnlinePlayback.localTwin(song) != null) {
+      return true;
+    }
+    final resolver = SourceResolver.instance;
+    final id = song.videoId;
+    final forced = resolver.forcedConfigFor(song.path);
+    if (forced == null) {
+      await resolver.preload(song);
+      if (await resolver.isDownloaded(song)) return true;
+      final pick = resolver.chosenStreamFor(song.path);
+      if (pick != null || id == null) {
+        // Only whole files can be kept; other streams play from the network.
+        return pick != null && pick.transport != StreamTransport.progressive
+            ? null
+            : false;
+      }
+    } else if (forced != SourceConfig.youtubeId || id == null) {
+      return null; // the user's own "Play from" pick is streamed
+    }
+    return await OnlineCache.instance.download(id, song: song) != null;
+  }
+
   void _prefetchOnline() {
     if (_currentIndex < 0 || !_onlineNetworkAllowed) return;
-    unawaited(OnlineCache.instance.prefetch(_playlist.skip(_currentIndex + 1)));
+    final upcoming = _playlist.skip(_currentIndex + 1).take(3).toList();
+    unawaited(() async {
+      // Next song's source picked now, so its skip starts at once.
+      final next = upcoming.firstOrNull;
+      if (next != null) await SourceResolver.instance.warm(next);
+      // A song that will play from a source needs no YouTube copy; skipping
+      // it leaves the bandwidth to the current (often FLAC) stream.
+      await OnlineCache.instance.prefetch(
+        upcoming.where(
+          (s) => SourceResolver.instance.chosenStreamFor(s.path) == null,
+        ),
+      );
+    }());
   }
 }

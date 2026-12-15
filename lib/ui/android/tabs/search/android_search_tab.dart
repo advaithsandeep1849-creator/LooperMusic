@@ -1,7 +1,9 @@
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/features/online/presentation/online_widgets.dart';
 import 'package:looper_player/features/online/data/parsers.dart'
-    show CollectionKind;
+    show CollectionKind, OnlineSuggestion;
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/features/library/data/services/artist_catalog.dart';
 import 'package:looper_player/core/providers/collection_navigation.dart';
@@ -38,6 +40,7 @@ import 'package:looper_player/ui/android/widgets/large_tab_header.dart';
 import 'package:looper_player/features/library/presentation/providers/library/library_notifier.dart'
     show libraryProvider, topSongsProvider;
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
+import 'package:looper_player/ui/android/tabs/search/typing_prefix.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
@@ -265,6 +268,7 @@ class _AndroidSearchTabState extends ConsumerState<AndroidSearchTab> {
               duration: Motion.reducedOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 180),
+              transitionBuilder: frozenFadeTransition,
               child: selecting
                   ? _SelectionBar(
                       key: const ValueKey('search-selection-bar'),

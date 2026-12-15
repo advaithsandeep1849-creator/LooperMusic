@@ -1,3 +1,6 @@
+import 'package:looper_player/ui/android/player/expanded/visualizer_full_screen.dart';
+import 'package:looper_player/features/settings/domain/artwork_visualizer_style.dart';
+import 'package:looper_player/features/settings/presentation/widgets/artwork_visualizer_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
@@ -6,12 +9,17 @@ import 'package:looper_player/ui/widgets/common/queue_add_icon.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/features/online/data/not_interested_store.dart';
+import 'package:looper_player/features/online/data/taste_profile_engine.dart'
+    show SongFeedback;
 import 'package:looper_player/features/online/data/online_cache.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'dart:async';
 import 'dart:math' as math;
+
+import 'package:looper_player/features/online/data/ytm_activity.dart';
 
 import 'package:looper_player/core/utils/song_metadata.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +42,10 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/ui/android/player/equalizer/android_equalizer_screen.dart';
 import 'package:looper_player/ui/android/player/expanded/player_style_picker.dart';
+import 'package:looper_player/features/settings/presentation/screens/settings_category_screen.dart'
+    show showSettingsCategorySheet;
+import 'package:looper_player/ui/android/player/expanded/styled_player_layout.dart'
+    show showM3CloverLyricsPopupSheet;
 
 // Extracted modular components
 import 'package:looper_player/ui/widgets/common/menu_option_tile.dart';
@@ -76,6 +88,89 @@ void showSongOptionsBottomSheet({
           showPlayerStyleOption: showPlayerStyleOption,
           parentContext: context,
         ),
+  );
+}
+
+typedef _FeedbackOption = ({
+  SongFeedback kind,
+  IconData icon,
+  String label,
+  String done,
+});
+
+List<_FeedbackOption> _feedbackOptions(AppLocalizations l10n) => [
+  (
+    kind: SongFeedback.interested,
+    icon: LucideIcons.thumbsUp,
+    label: l10n.interested,
+    done: l10n.moreLikeThisComing,
+  ),
+  (
+    kind: SongFeedback.notInterested,
+    icon: LucideIcons.eyeOff,
+    label: l10n.notInterested,
+    done: l10n.notInterestedSongHidden,
+  ),
+  (
+    kind: SongFeedback.dislike,
+    icon: LucideIcons.thumbsDown,
+    label: l10n.dislike,
+    done: l10n.lessLikeThisComing,
+  ),
+];
+
+/// Saves what the user thinks of [song] (tapping the current answer takes it
+/// back), tells YouTube about dislikes and moves on from a rejected song.
+Future<void> _rateSong(
+  BuildContext context,
+  BuildContext parentContext,
+  WidgetRef ref,
+  Song song,
+  _FeedbackOption option,
+) async {
+  AppHaptics.light();
+  final l10n = AppLocalizations.of(parentContext)!;
+  final messenger = ScaffoldMessenger.of(parentContext);
+  // The sheet (and its ref) is gone by the time Undo is tapped.
+  final container = ProviderScope.containerOf(parentContext, listen: false);
+  final playback = ref.read(playbackProvider.notifier);
+  final isPlaying = ref.read(playbackProvider).currentSong?.path == song.path;
+  final library = ref.read(libraryProvider.notifier);
+  Navigator.pop(context);
+
+  await NotInterestedStore.load();
+  final before = NotInterestedStore.kindOf(song.path);
+  final after = before == option.kind ? null : option.kind;
+  final unheart = after == SongFeedback.dislike && song.isFavorite;
+
+  Future<void> apply(SongFeedback? from, SongFeedback? to) async {
+    await NotInterestedStore.rate(song, to);
+    final videoId = song.videoId;
+    if (videoId != null &&
+        (from == SongFeedback.dislike) != (to == SongFeedback.dislike)) {
+      await YtmActivity.dislike(videoId, to == SongFeedback.dislike);
+    }
+    container.invalidate(onlineHomeProvider);
+  }
+
+  if (unheart) await library.toggleFavorite(song);
+  await apply(before, after);
+  if (isPlaying && (after?.hides ?? false)) {
+    unawaited(playback.skipNext(isManual: false));
+  }
+  if (after == null || !messenger.mounted) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(option.done),
+      behavior: SnackBarBehavior.floating,
+      action: SnackBarAction(
+        label: l10n.undo,
+        onPressed: () async {
+          await apply(after, before);
+          if (unheart) await library.toggleFavorite(song);
+        },
+      ),
+    ),
   );
 }
 
@@ -659,31 +754,58 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                             );
                           },
                         ),
-                      if (song.isOnline && song.videoId != null)
+                      for (final f in _feedbackOptions(l10n))
                         MenuOptionTile(
-                          label: l10n.notInterested,
-                          icon: LucideIcons.thumbsDown,
-                          iconColor: Colors.white70,
-                          onTap: () async {
-                            AppHaptics.light();
-                            final videoId = song.videoId!;
-                            await NotInterestedStore.hideSong(videoId);
-                            ref.invalidate(onlineHomeProvider);
-                            if (context.mounted) Navigator.pop(context);
-                            ScaffoldMessenger.of(parentContext).showSnackBar(
-                              SnackBar(
-                                content: Text(l10n.notInterestedSongHidden),
-                                behavior: SnackBarBehavior.floating,
-                                action: SnackBarAction(
-                                  label: l10n.undo,
-                                  onPressed: () async {
-                                    await NotInterestedStore.unhideSong(
-                                      videoId,
-                                    );
-                                    ref.invalidate(onlineHomeProvider);
-                                  },
-                                ),
-                              ),
+                          label: f.label,
+                          icon: f.icon,
+                          iconColor: NotInterestedStore.kindOf(song.path) ==
+                                  f.kind
+                              ? Colors.white
+                              : Colors.white70,
+                          onTap: () =>
+                              _rateSong(context, parentContext, ref, song, f),
+                        ),
+                      if (song.isOnline &&
+                          song.videoId != null &&
+                          ref.read(isOnlineConnectedProvider))
+                        Builder(
+                          builder: (context) {
+                            final histMatch =
+                                (ref
+                                            .read(onlineAccountHistoryProvider)
+                                            .value ??
+                                        const [])
+                                    .where(
+                                      (h) =>
+                                          h.videoId == song.videoId &&
+                                          h.feedbackToken != null,
+                                    )
+                                    .firstOrNull;
+                            if (histMatch == null) {
+                              return const SizedBox.shrink();
+                            }
+                            return MenuOptionTile(
+                              label: l10n.removeFromYouTubeHistory,
+                              icon: LucideIcons.history,
+                              iconColor: Colors.white70,
+                              onTap: () async {
+                                AppHaptics.light();
+                                await YtmActivity.sendFeedback(
+                                  histMatch.feedbackToken!,
+                                  removedHistoryVideoId: song.videoId,
+                                );
+                                if (context.mounted) Navigator.pop(context);
+                                ScaffoldMessenger.of(
+                                  parentContext,
+                                ).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n.removedFromYouTubeHistory,
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              },
                             );
                           },
                         ),
@@ -886,6 +1008,12 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final bool visualizerOn = ref.watch(
+      settingsProvider.select(
+        (s) => ArtworkVisualizerStyle.fromSettings(s).isEnabled,
+      ),
+    );
+    final bool fullScreen = ref.watch(visualizerFullScreenProvider).isOn;
     final l10n = AppLocalizations.of(context)!;
     final (
       isSleepTimerActive,
@@ -991,7 +1119,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         playback.shareSong(song);
         Navigator.pop(context);
       }),
-      if (showPlayerStyleOption)
+      if (showPlayerStyleOption) ...[
         _rowTile(
           const Icon(LucideIcons.layoutTemplate, size: 18, color: Colors.white),
           l10n.playerStyle,
@@ -1001,6 +1129,64 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
             openPlayerStylePicker(parentContext);
           },
         ),
+        if (visualizerOn) ...[
+          _rowTile(
+            Icon(
+              fullScreen ? LucideIcons.minimize2 : LucideIcons.maximize2,
+              size: 18,
+              color: Colors.white,
+            ),
+            fullScreen ? l10n.visExitFullScreen : l10n.visFullScreen,
+            () {
+              AppHaptics.light();
+              Navigator.pop(context);
+              ref.read(visualizerFullScreenProvider.notifier).toggle();
+            },
+          ),
+          if (fullScreen)
+            _rowTile(
+              const Icon(LucideIcons.sparkles, size: 18, color: Colors.white),
+              l10n.visChange,
+              () {
+                AppHaptics.light();
+                Navigator.pop(context);
+                showArtworkVisualizerSheet(parentContext);
+              },
+            ),
+        ],
+        _rowTile(
+          const Icon(
+            LucideIcons.slidersHorizontal,
+            size: 18,
+            color: Colors.white,
+          ),
+          '${l10n.nowPlaying} ${l10n.settings}',
+          () {
+            AppHaptics.light();
+            final currentStyle = ref.read(settingsProvider).playerStyle;
+            Navigator.pop(context);
+            showSettingsCategorySheet(
+              parentContext,
+              categoryId: 'now_playing',
+              title: l10n.nowPlaying,
+              playerStyleOverride: currentStyle,
+            );
+          },
+        ),
+        _rowTile(
+          const Icon(
+            LucideIcons.messageSquareQuote,
+            size: 18,
+            color: Colors.white,
+          ),
+          'Lyrics Sheet',
+          () {
+            AppHaptics.light();
+            Navigator.pop(context);
+            showM3CloverLyricsPopupSheet(parentContext);
+          },
+        ),
+      ],
       if (playlist != null)
         _rowTile(
           const Icon(LucideIcons.listX, size: 18, color: Colors.white),
@@ -1025,32 +1211,43 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
             );
           },
         ),
-      if (song.isOnline && song.videoId != null)
+      for (final f in _feedbackOptions(l10n))
         _rowTile(
-          const Icon(LucideIcons.thumbsDown, size: 18, color: Colors.white),
-          l10n.notInterested,
-          () async {
-            AppHaptics.light();
-            final videoId = song.videoId!;
-            await NotInterestedStore.hideSong(videoId);
-            ref.invalidate(onlineHomeProvider);
-            if (context.mounted) Navigator.pop(context);
-            if (!parentContext.mounted) return;
-            ScaffoldMessenger.of(parentContext).showSnackBar(
-              SnackBar(
-                content: Text(l10n.notInterestedSongHidden),
-                behavior: SnackBarBehavior.floating,
-                action: SnackBarAction(
-                  label: l10n.undo,
-                  onPressed: () async {
-                    await NotInterestedStore.unhideSong(videoId);
-                    ref.invalidate(onlineHomeProvider);
-                  },
-                ),
-              ),
-            );
-          },
+          Icon(
+            f.icon,
+            size: 18,
+            color: Colors.white.withValues(
+              alpha: switch (NotInterestedStore.kindOf(song.path)) {
+                null => 1,
+                final kind => kind == f.kind ? 1 : 0.3,
+              },
+            ),
+          ),
+          f.label,
+          () => _rateSong(context, parentContext, ref, song, f),
         ),
+      if (song.isOnline &&
+          song.videoId != null &&
+          ref.read(isOnlineConnectedProvider))
+        if ((ref.read(onlineAccountHistoryProvider).value ?? const [])
+                .where(
+                  (h) => h.videoId == song.videoId && h.feedbackToken != null,
+                )
+                .firstOrNull
+            case final histMatch?)
+          _rowTile(
+            const Icon(LucideIcons.history, size: 18, color: Colors.white),
+            l10n.removeFromYouTubeHistory,
+            () async {
+              AppHaptics.light();
+              await YtmActivity.sendFeedback(
+                histMatch.feedbackToken!,
+                removedHistoryVideoId: song.videoId,
+              );
+              if (context.mounted) Navigator.pop(context);
+              snack(l10n.removedFromYouTubeHistory);
+            },
+          ),
       if (song.isOnline &&
           song.artist != null &&
           song.artist!.trim().isNotEmpty)

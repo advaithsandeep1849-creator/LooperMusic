@@ -51,7 +51,7 @@ void openOnlineCollection(BuildContext context, OnlineCollection c) {
     return;
   }
   Navigator.of(context).push(
-    riseRoute(
+    drillRoute(
       OnlineCollectionScreen(
         collection: c.copyWith(browseId: onlinePageIdOf(c)),
       ),
@@ -74,7 +74,9 @@ void openArtistOnline(
         listen: false,
       ).read(androidNavigatorKeyProvider).currentState ??
       Navigator.of(context);
-  navigator.push(riseRoute(OnlineArtistByName(name: name, onMissing: offline)));
+  navigator.push(
+    drillRoute(OnlineArtistByName(name: name, onMissing: offline)),
+  );
 }
 
 /// The browse id that opens [c] as a page (editorial playlists browse VL + id).
@@ -246,6 +248,7 @@ class _Card extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.onLongPress,
     this.round = false,
     this.isRadio = false,
   });
@@ -253,6 +256,7 @@ class _Card extends StatelessWidget {
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final bool round;
   final bool isRadio;
 
@@ -263,6 +267,7 @@ class _Card extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.xs),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.s4,
@@ -353,6 +358,12 @@ class OnlineSongCard extends ConsumerWidget {
       title: s.title,
       subtitle: s.artist,
       onTap: () => playOnlineSongs(ref, songs, index),
+      onLongPress: () => showSongOptionsBottomSheet(
+        context: context,
+        ref: ref,
+        song: s.toSong(),
+        showEqualizerAndTechnicalInfoOptions: false,
+      ),
     );
   }
 }
@@ -478,7 +489,7 @@ void openShelfViewAll(BuildContext context, OnlineShelf shelf) {
       shelf.collections.isNotEmpty &&
       shelf.collections.every((c) => c.kind == CollectionKind.artist);
   Navigator.of(context).push(
-    riseRoute(
+    drillRoute(
       OnlineViewAllScreen(
         title: shelfTitle(AppLocalizations.of(context)!, shelf.title),
         browseId: shelf.moreBrowseId,
@@ -968,7 +979,7 @@ class _MultiRowTrackItem extends ConsumerWidget {
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: Icon(
+                icon: const Icon(
                   Icons.more_vert_rounded,
                   size: 22,
                   color: Colors.white,
@@ -1927,7 +1938,7 @@ void _openOnlineArtistsViewAll(
   final l10n = AppLocalizations.of(context)!;
   final signedIn = AccountAuth.instance.signedIn;
   Navigator.of(context).push(
-    riseRoute(
+    drillRoute(
       OnlineViewAllScreen(
         title: l10n.artistsForYou,
         browseId: signedIn ? 'FEmusic_library_corpus_artists' : null,

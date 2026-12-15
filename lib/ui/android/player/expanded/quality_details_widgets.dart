@@ -71,16 +71,18 @@ class _SourceCard extends StatelessWidget {
   final String label;
   final String value;
   final bool online;
+  final VoidCallback? onTap;
 
   const _SourceCard({
     required this.label,
     required this.value,
     required this.online,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       height: 50,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s15),
       decoration: const BoxDecoration(
@@ -118,9 +120,24 @@ class _SourceCard extends StatelessWidget {
               ),
             ),
           ),
+          if (onTap != null) ...[
+            const SizedBox(width: AppSpacing.s8),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 18,
+              color: Colors.white54,
+            ),
+          ],
         ],
       ),
     );
+    return onTap == null
+        ? card
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: card,
+          );
   }
 }
 
@@ -281,6 +298,162 @@ class _PillButton extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: _strong(13),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Play from": every source that has the playing song; picking one
+/// reloads the song from it at the same position.
+Future<void> _showPlayFromSheet(BuildContext context, Song song) {
+  return showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _PlayFromSheet(song: song),
+  );
+}
+
+class _PlayFromSheet extends ConsumerStatefulWidget {
+  final Song song;
+  const _PlayFromSheet({required this.song});
+
+  @override
+  ConsumerState<_PlayFromSheet> createState() => _PlayFromSheetState();
+}
+
+class _PlayFromSheetState extends ConsumerState<_PlayFromSheet> {
+  late final Future<List<AlternativeSourceHit>> _hits = SourceResolver.instance
+      .findAlternatives(widget.song);
+
+  static String _format(StreamFormat f) {
+    final codec = (f.codec ?? '').toUpperCase();
+    if (f.isLossless == true && f.sampleRateHz != null) {
+      final khz = (f.sampleRateHz! / 1000).toStringAsFixed(
+        f.sampleRateHz! % 1000 == 0 ? 0 : 1,
+      );
+      return [
+        codec,
+        if (f.bitDepth != null) '${f.bitDepth}-bit',
+        '$khz kHz',
+      ].where((s) => s.isNotEmpty).join(' · ');
+    }
+    return [
+      codec,
+      if (f.kbps != null) '${f.kbps} kbps',
+    ].where((s) => s.isNotEmpty).join(' · ');
+  }
+
+  void _pick(String? configId, {SourceStream? hit}) {
+    Navigator.of(context).pop();
+    unawaited(
+      ref.read(playbackProvider.notifier).playCurrentFrom(configId, hit: hit),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final resolver = SourceResolver.instance;
+    final forced = resolver.forcedConfigFor(widget.song.path);
+    final playing = resolver.activeConfigIdFor(widget.song.path);
+
+    Widget option(
+      String title,
+      String? subtitle,
+      bool selected,
+      VoidCallback onTap,
+    ) => ListTile(
+      onTap: onTap,
+      title: Text(
+        title,
+        style: AppFonts.jostStyle(color: Colors.white, fontSize: 16),
+      ),
+      subtitle: subtitle == null || subtitle.isEmpty
+          ? null
+          : Text(subtitle, style: _muted(13)),
+      trailing: selected
+          ? const Icon(LucideIcons.check, color: Colors.white, size: 20)
+          : null,
+    );
+
+    return AppBottomSheetContainer(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s8,
+                ),
+                child: Text(
+                  l10n.playFrom,
+                  style: AppFonts.jostStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              option(
+                l10n.playFromAuto,
+                null,
+                forced == null,
+                () => _pick(null),
+              ),
+              if (widget.song.isOnline)
+                option(
+                  'YouTube Music',
+                  null,
+                  forced == SourceConfig.youtubeId,
+                  () => _pick(SourceConfig.youtubeId),
+                ),
+              FutureBuilder<List<AlternativeSourceHit>>(
+                future: _hits,
+                builder: (context, snap) {
+                  if (snap.connectionState != ConnectionState.done) {
+                    return ListTile(
+                      leading: const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white54,
+                        ),
+                      ),
+                      title: Text(l10n.playFromSearching, style: _muted(14)),
+                    );
+                  }
+                  final hits = snap.data ?? const <AlternativeSourceHit>[];
+                  if (hits.isEmpty) {
+                    return ListTile(
+                      title: Text(l10n.playFromNone, style: _muted(14)),
+                    );
+                  }
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final h in hits)
+                        option(
+                          h.label,
+                          _format(h.stream.format),
+                          forced == h.configId ||
+                              (forced == null && playing == h.configId),
+                          () => _pick(h.configId, hit: h.stream),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),

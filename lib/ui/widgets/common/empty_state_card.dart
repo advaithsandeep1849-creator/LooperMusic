@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/core/utils/motion.dart';
 
 /// Shared "nothing here yet" layout (icon badge + bold title + dimmed
 /// subtitle, optionally followed by an action) - used so every empty grid/
@@ -28,6 +29,25 @@ class EmptyStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool reduced = Motion.reducedOf(context);
+    // Settles in once when it first appears (a fade and an 8px rise) instead
+    // of the empty screen snapping in. Rebuilds don't replay it.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: AppDurations.medium1,
+      curve: AppCurves.emphasized,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, reduced ? 0 : 8 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: _card(),
+    );
+  }
+
+  Widget _card() {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s24),
