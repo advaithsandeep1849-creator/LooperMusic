@@ -151,7 +151,6 @@ class ProgressBarStyle {
     double pick(double? v, double def, double min, double max) =>
         v == null || v.isNaN ? def : v.clamp(min, max).toDouble();
     final int style = s.progressThumbStyle ?? 0;
-<<<<<<< HEAD
     final storedKind = ProgressBarKindStore.current;
     final ProgressBarKind kind = storedKind != null
         ? (storedKind == ProgressBarKind.colourWave ||
@@ -160,9 +159,7 @@ class ProgressBarStyle {
             ? storedKind
             : (s.disableSquiggle ? ProgressBarKind.flat : ProgressBarKind.wave))
         : (s.disableSquiggle ? ProgressBarKind.flat : ProgressBarKind.wave);
-=======
     final int designIndex = s.progressBarDesign ?? 0;
->>>>>>> upstream/main
     return ProgressBarStyle(
       kind: kind,
       thickness: pick(
