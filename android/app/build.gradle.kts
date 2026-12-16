@@ -100,6 +100,12 @@ android {
         }
 
         getByName("debug") {
+            applicationIdSuffix = ".dev"
+            signingConfig = sharedSigningConfig
+        }
+
+        getByName("profile") {
+            applicationIdSuffix = ".dev"
             signingConfig = sharedSigningConfig
         }
     }
