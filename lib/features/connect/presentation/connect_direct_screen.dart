@@ -1,0 +1,393 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/core/utils/logger_helper.dart';
+import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../connect_direct_codes.dart';
+import '../connect_direct_link.dart';
+import '../connect_discovery_service.dart';
+import '../connect_link.dart';
+import '../connect_runtime.dart';
+import 'connect_device_picker.dart';
+import 'connect_scan_screen.dart';
+import 'connect_ui.dart';
+
+/// Links two phones over the internet without a server: send an invite, or
+/// paste an invite or reply that arrived in a chat.
+class ConnectDirectScreen extends StatefulWidget {
+  const ConnectDirectScreen({super.key, this.code});
+
+  /// An invite or reply that opened this screen.
+  final String? code;
+
+  @override
+  State<ConnectDirectScreen> createState() => _ConnectDirectScreenState();
+}
+
+enum _Step { start, invited, joining, reply, linking, linked }
+
+class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
+  final _runtime = ConnectRuntime.instance;
+  _Step _step = _Step.start;
+  bool _busy = false;
+  String? _error;
+  String _peerName = '';
+  String? _invite;
+  ConnectDirectJoin? _join;
+
+  @override
+  void initState() {
+    super.initState();
+    final code = widget.code;
+    if (code != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _useCode(code));
+    }
+  }
+
+  @override
+  void dispose() {
+    // A sent invite stays active in the background; a half-done join doesn't.
+    final join = _join;
+    if (join != null && _step != _Step.linked) {
+      unawaited(_runtime.direct.cancelJoin(join.sid));
+    }
+    super.dispose();
+  }
+
+  void _fail(Object error) {
+    LoggerHelper.write('Connect internet link failed at ${_step.name}', error);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _step = _invite != null && _runtime.direct.hasPendingInvite
+          ? _Step.invited
+          : _Step.start;
+      _error = error.toString().replaceFirst('Bad state: ', '');
+    });
+  }
+
+  Future<void> _share(String text) =>
+      SharePlus.instance.share(ShareParams(text: text));
+
+  String _inviteText(String link) =>
+      'Listen together with me on Looper Music. Copy this whole message, then '
+      'in Looper open Settings > Looper Connect > Connect over the internet > '
+      'Paste code.\n\n$link';
+
+  String _replyText(String link) =>
+      'My Looper reply. Copy this whole message and tap Paste code in '
+      'Looper.\n\n$link';
+
+  Future<void> _createInvite() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final link = await _runtime.createInternetInvite();
+      if (!mounted) return;
+      setState(() {
+        _invite = link;
+        _busy = false;
+        _step = _Step.invited;
+      });
+      await _share(_inviteText(link));
+    } catch (error) {
+      _fail(error);
+    }
+  }
+
+  Future<void> _paste() async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    if (mounted) await _useCode(text);
+  }
+
+  Future<void> _useCode(String text) async {
+    if (_busy) return;
+    final reply = ConnectDirectReply.tryParse(text);
+    if (reply != null) return _acceptReply(reply);
+    final invite = ConnectDirectInvite.tryParse(text);
+    if (invite != null) {
+      return _joinInvite(invite, ConnectInvite.localPart(text, invite));
+    }
+    setState(
+      () => _error = hasDirectCode(text)
+          ? 'This code is damaged or from another Looper version. Update '
+                'Looper on both phones, then send a new invite.'
+          : 'No Looper code found. Copy the whole message from the chat, then '
+                'tap Paste code.',
+    );
+  }
+
+  Future<void> _acceptReply(ConnectDirectReply reply) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _peerName = reply.name;
+    });
+    try {
+      final accepted = await _runtime.acceptInternetReply(reply);
+      if (mounted) setState(() => _step = _Step.linking);
+      await accepted.opened;
+      _linked();
+    } catch (error) {
+      _fail(error);
+    }
+  }
+
+  /// Pairs over Wi-Fi when the QR's device is on this network.
+  Future<bool> _pairLocally(ConnectInvite local) async {
+    try {
+      if (!_runtime.isEnabled) await _runtime.start();
+      await _runtime.pairing
+          .pairWithPeer(peer: local.peer, pin: local.pin)
+          .timeout(const Duration(seconds: 6));
+      await _runtime.rememberDevice(local.deviceId);
+      return true;
+    } on ConnectLocalNetworkDenied {
+      rethrow;
+    } catch (error) {
+      LoggerHelper.write('Connect QR: not on this Wi-Fi', error);
+      return false;
+    }
+  }
+
+  Future<void> _joinInvite(
+    ConnectDirectInvite invite,
+    ConnectInvite? local,
+  ) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _peerName = invite.name;
+      _step = _Step.joining;
+    });
+    try {
+      final previous = _join;
+      if (previous != null) await _runtime.direct.cancelJoin(previous.sid);
+      if (local != null && await _pairLocally(local)) return _linked();
+      if (!mounted) return;
+      final join = await _runtime.joinInternetInvite(invite);
+      if (!mounted) {
+        await _runtime.direct.cancelJoin(join.sid);
+        return;
+      }
+      _join = join;
+      unawaited(
+        join.delivered.then((delivered) {
+          if (!mounted || _step != _Step.joining || _join != join) return;
+          setState(() => _step = delivered ? _Step.linking : _Step.reply);
+        }),
+      );
+      await join.opened;
+      _linked();
+    } catch (error) {
+      _fail(error);
+    }
+  }
+
+  void _linked() {
+    HapticFeedback.mediumImpact();
+    unawaited(_runtime.notifyTrustedDevicesChanged());
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = null;
+      _step = _Step.linked;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: settingsTheme(Theme.of(context)),
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _runtime,
+          builder: (context, _) => ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s20,
+              AppSpacing.s12,
+              AppSpacing.s20,
+              AppSpacing.s32,
+            ),
+            children: [
+              SettingsHeader(
+                title: 'Over the internet',
+                onBack: () => Navigator.of(context).maybePop(),
+              ),
+              const SizedBox(height: AppSpacing.s20),
+              ..._body(),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.s16),
+                ConnectNotice(text: _error!, error: true),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _card(String title, String text) => SettingsCardBox(
+    padding: const EdgeInsets.all(AppSpacing.s20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: kSettingsRowTitle),
+        const SizedBox(height: AppSpacing.s6),
+        Text(text, style: kSettingsRowSubtitle),
+      ],
+    ),
+  );
+
+  static const _gap = SizedBox(height: AppSpacing.s12);
+
+  Widget get _scanButton => ConnectButton(
+    label: context.l10n.connectScanQr,
+    icon: LucideIcons.scanLine,
+    primary: false,
+    onPressed: _busy ? null : _scan,
+  );
+
+  Future<void> _scan() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const ConnectScanScreen()),
+    );
+    if (code != null && mounted) await _useCode(code);
+  }
+
+  Widget get _pasteButton => ConnectButton(
+    label: 'Paste code',
+    icon: LucideIcons.clipboardPaste,
+    primary: _step == _Step.invited,
+    onPressed: _busy ? null : _paste,
+  );
+
+  List<Widget> _body() => switch (_step) {
+    _Step.start => [
+      _card(
+        'Phone to phone, no server',
+        'Send an invite in any chat, or paste one you got. The link is '
+            'encrypted. Codes include this phone\'s network address, so send '
+            'them only to the person you want to connect with.',
+      ),
+      _gap,
+      ConnectButton(
+        label: _busy ? 'Making invite…' : 'Send an invite',
+        icon: LucideIcons.send,
+        busy: _busy,
+        onPressed: _createInvite,
+      ),
+      _gap,
+      _pasteButton,
+      _gap,
+      _scanButton,
+    ],
+    _Step.invited => [
+      _card(
+        'Invite ready',
+        'It works once, for 30 minutes, while Looper stays open. Play music '
+            'to keep Looper awake while you chat.\n\nIf the other phone can '
+            'reach yours, they link by themselves. If you get a reply code '
+            'back, copy that message and paste it here.',
+      ),
+      _gap,
+      _pasteButton,
+      _gap,
+      _scanButton,
+      _gap,
+      ConnectButton(
+        label: 'Share invite again',
+        icon: LucideIcons.send,
+        primary: false,
+        onPressed: () => _share(_inviteText(_invite!)),
+      ),
+      if (_runtime.availableTargets.any((t) => t.isInternet)) ...[
+        _gap,
+        ConnectNotice(
+          text: 'A phone is linked over the internet.',
+          success: true,
+          action: ConnectButton(
+            label: 'Choose',
+            height: 34,
+            onPressed: () => showConnectDevicePicker(context),
+          ),
+        ),
+      ],
+    ],
+    _Step.joining => [
+      _card('Contacting $_peerName…', 'Trying to reach that phone directly.'),
+      _gap,
+      const ConnectProgressBar(),
+    ],
+    _Step.reply => [
+      _card(
+        'Send this reply to $_peerName',
+        'Their network blocks incoming links, so they need your reply code. '
+            'Send it, then come back and keep this screen open until you are '
+            'linked.',
+      ),
+      _gap,
+      ConnectButton(
+        label: 'Send reply',
+        icon: LucideIcons.send,
+        onPressed: () => _share(_replyText(_join!.replyLink)),
+      ),
+      _gap,
+      SettingsCardBox(
+        padding: const EdgeInsets.all(AppSpacing.s20),
+        child: Column(
+          children: [
+            Text(
+              context.l10n.connectReplyQr,
+              textAlign: TextAlign.center,
+              style: kSettingsRowSubtitle,
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.s12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppRadius.xxl),
+              ),
+              child: ConnectQr(data: _join!.replyLink),
+            ),
+          ],
+        ),
+      ),
+      _gap,
+      const ConnectProgressBar(),
+    ],
+    _Step.linking => [
+      _card(
+        'Linking with $_peerName…',
+        'Keep Looper open on both phones. This can take a few minutes.',
+      ),
+      _gap,
+      const ConnectProgressBar(),
+    ],
+    _Step.linked => [
+      ConnectNotice(text: 'Linked with $_peerName.', success: true),
+      _gap,
+      ConnectButton(
+        label: 'Choose how to listen',
+        icon: LucideIcons.headphones,
+        onPressed: () => showConnectDevicePicker(context),
+      ),
+      _gap,
+      ConnectButton(
+        label: 'Done',
+        primary: false,
+        onPressed: () => Navigator.of(context).maybePop(),
+      ),
+    ],
+  };
+}

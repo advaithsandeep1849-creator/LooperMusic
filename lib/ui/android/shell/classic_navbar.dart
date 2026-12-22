@@ -48,7 +48,7 @@ class ClassicNavbar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final accentColor = settings.accent;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom;
     final useBlur = settings.navbarShouldBlur;
     final blurAmount = settings.navbarBlurSigma;
     final l10n = AppLocalizations.of(context)!;

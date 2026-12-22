@@ -54,7 +54,15 @@ float dither() {
 }
 
 vec3 tank(vec2 p) {
-  p += 0.035 * vec2(sin(p.y * 2.3 + uFlow * 0.5), cos(p.x * 2.1 - uFlow * 0.4));
+  float radial = clamp(length(p) * 0.72, 0.0, 1.0);
+  float spec = band(radial);
+  float swirl = (0.02 + 0.045 * uEnergy + 0.03 * uBass) * uOn;
+  p += swirl * vec2(
+    sin(p.y * 2.3 + uFlow * 0.5 + spec * 1.4),
+    cos(p.x * 2.1 - uFlow * 0.4 - spec * 1.1)
+  );
+  // Subtle harmonic ripple pushed by the matching frequency band.
+  p *= 1.0 + (0.03 * uBass + 0.045 * spec) * uOn;
   vec3 col = uDeep;
   float open = 1.0;
   for (int i = 0; i < 36; i++) {
@@ -62,21 +70,28 @@ vec3 tank(vec2 p) {
     if (open > 0.5 && d.z > 0.0) {
       vec2 v = p - d.xy;
       float l = dot(v, v);
-      float r2 = d.z * d.z;
+      // Drops gently breathe with bass and beat once settled in the tank.
+      float r = d.z * (1.0 + (0.05 * uBass + 0.06 * uBeat) * uOn);
+      float r2 = r * r;
       if (l < r2) {
-        float k = sqrt(l) / d.z;
-        col = uInks[i].rgb * (0.84 + 0.16 * (1.0 - smoothstep(0.55, 1.0, k))) +
-              0.1 * smoothstep(0.90, 0.97, k) * (1.0 - smoothstep(0.97, 1.0, k));
+        float k = sqrt(l) / r;
+        float rim = smoothstep(0.88, 0.96, k) * (1.0 - smoothstep(0.96, 1.0, k));
+        col = uInks[i].rgb * (0.80 + 0.20 * (1.0 - smoothstep(0.55, 1.0, k))) +
+              (0.08 + 0.22 * uBeat * uOn) * rim +
+              0.08 * spec * uOn * pal(radial);
         open = 0.0;
       } else {
         v *= sqrt(1.0 - r2 / l);
-        float a = d.w * exp(-sqrt(l) * 1.6);
+        float a = (d.w + 0.18 * uBeat * uOn) * exp(-sqrt(l) * 1.6);
         float c = cos(a);
         float s = sin(a);
         p = d.xy + vec2(c * v.x - s * v.y, s * v.x + c * v.y);
       }
     }
   }
+  // Vocals gently warm the centre of the tank.
+  float glow = exp(-dot(p, p) * 2.2) * (0.28 * uVoice + 0.12 * uEnergy) * uOn;
+  col += pal(uVoice) * glow;
   return col;
 }
 

@@ -174,8 +174,12 @@ class _LyricsShareSheetContentState
       final bytes = await _captureCard();
       if (bytes == null) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.couldNotGenerateShareImage)),
+          ScaffoldMessenger.of(context).showHapticSnackBar(
+            AppHaptics.error,
+            SnackBar(
+              content: Text(context.l10n.couldNotGenerateShareImage),
+              behavior: SnackBarBehavior.floating,
+            ),
           );
         }
         return;
@@ -208,8 +212,12 @@ class _LyricsShareSheetContentState
       final bytes = await _captureCard();
       if (bytes == null) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.couldNotGenerateImage)),
+          ScaffoldMessenger.of(context).showHapticSnackBar(
+            AppHaptics.error,
+            SnackBar(
+              content: Text(context.l10n.couldNotGenerateImage),
+              behavior: SnackBarBehavior.floating,
+            ),
           );
         }
         return;
@@ -226,7 +234,10 @@ class _LyricsShareSheetContentState
       if (mounted) {
         ScaffoldMessenger.of(context).showHapticSnackBar(
           AppHaptics.success,
-          SnackBar(content: Text(context.l10n.savedToGallery)),
+          SnackBar(
+            content: Text(context.l10n.savedToGallery),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } on GalException catch (e) {
@@ -239,6 +250,7 @@ class _LyricsShareSheetContentState
                   ? context.l10n.galleryPermissionDenied
                   : context.l10n.couldNotSaveToGallery,
             ),
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -246,7 +258,10 @@ class _LyricsShareSheetContentState
       if (mounted) {
         ScaffoldMessenger.of(context).showHapticSnackBar(
           AppHaptics.error,
-          SnackBar(content: Text(context.l10n.couldNotSaveToGallery)),
+          SnackBar(
+            content: Text(context.l10n.couldNotSaveToGallery),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } finally {

@@ -149,6 +149,7 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
           activeColor: widget.color,
           inactiveOpacity: style.inactiveOpacity,
           height: ProgressBarStyle.defaultThumbHeight,
+          style: style,
           onTapSeek: (f) {
             widget.onSeek(widget.duration * f);
           },
@@ -160,7 +161,9 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
     }
 
     final bool showWave =
-        style.wave && (widget.isPlaying || style.freezeWhenPaused);
+        style.wave &&
+        style.effectsOn &&
+        (widget.isPlaying || style.freezeWhenPaused);
     final double targetAmplitude = showWave
         ? style.waveHeight *
               (style.waveFromStart ? 1.0 : _startRamp(displayValue))
@@ -172,7 +175,7 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
       alpha: (style.inactiveOpacity * 2).clamp(0.0, 1.0),
     );
     final double thumbWidth = switch (style.thumbStyle) {
-      ProgressThumbStyle.pill => style.thumbWidth,
+      ProgressThumbStyle.pill || ProgressThumbStyle.native => style.thumbWidth,
       ProgressThumbStyle.round => style.thumbHeight,
       ProgressThumbStyle.none => 0,
     };
@@ -203,7 +206,7 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
           duration: AppDurations.medium3,
           curve: AppCurves.inOutCubic,
           builder: (context, amplitude, child) => BeatBuilder(
-            enabled: style.wave,
+            enabled: style.wave && style.effectsOn && style.beatFx,
             demo: widget.style != null,
             demoPlaying: widget.isPlaying,
             // The wave leaps with each beat.
@@ -219,7 +222,8 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
               squiggleAmplitude: amplitude * (1 + 0.6 * beat),
               squiggleWavelength: style.squiggleWavelength,
               squiggleSpeed: style.waveSpeed,
-              squiggleAnimating: widget.isPlaying,
+              squiggleAnimating:
+                  widget.isPlaying && style.effectsOn && style.ambientFx,
               thumbGap: style.thumbGap,
               useLineThumb: false,
             ),

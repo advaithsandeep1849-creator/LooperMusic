@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'package:looper_player/core/utils/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -90,13 +93,30 @@ class _LyricsServicesSheet extends ConsumerWidget {
                 physics: const LooperScrollPhysics(),
                 buildDefaultDragHandles: false,
                 itemCount: order.length,
+                onReorderStart: (_) => AppHaptics.selection(),
+                onReorderEnd: (_) => AppHaptics.light(),
                 onReorder: (oldIndex, newIndex) {
-                  AppHaptics.light();
                   if (oldIndex < newIndex) newIndex -= 1;
                   final next = [...order];
                   next.insert(newIndex, next.removeAt(oldIndex));
                   notifier.updateLyricsProviderOrder(next);
                 },
+                proxyDecorator: (child, index, animation) => AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, _) {
+                    final t = AppCurves.inOut.transform(animation.value);
+                    return Transform.scale(
+                      scale: lerpDouble(1.0, 1.02, t)!,
+                      child: Material(
+                        color: Colors.transparent,
+                        elevation: lerpDouble(0, 10, t)!,
+                        shadowColor: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        child: child,
+                      ),
+                    );
+                  },
+                ),
                 itemBuilder: (context, index) {
                   final id = order[index];
                   final isOn = enabled.contains(id);
@@ -127,12 +147,18 @@ class _LyricsServicesSheet extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      title: Text(
-                        LyricsProviderInfo.of(id)?.label ?? id,
+                      title: AnimatedDefaultTextStyle(
+                        duration: Motion.reducedOf(context)
+                            ? Duration.zero
+                            : AppDurations.short4,
+                        curve: AppCurves.inOut,
                         style: AppFonts.settingsStyle(
                           color: isOn ? Colors.white : Colors.white38,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
+                        ),
+                        child: Text(
+                          LyricsProviderInfo.of(id)?.label ?? id,
                         ),
                       ),
                       subtitle: LyricsFetcher.isCoolingDown(id)

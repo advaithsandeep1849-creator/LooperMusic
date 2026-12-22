@@ -169,14 +169,14 @@ const List<_BlobSpec> _blobSpecs = [
   // the bass, the others glow slightly with their band.
   switch (spec.driver) {
     case _Driver.bass:
-      scale = 1 + 0.05 * energy.bass + 0.06 * energy.bassPulse;
-      strength = 0.85 + 0.15 * energy.bass;
+      scale = 1 + 0.08 * energy.bass + 0.14 * energy.bassPulse;
+      strength = 0.78 + 0.22 * energy.bass + 0.12 * energy.bassPulse;
     case _Driver.mid:
-      scale = 1 + 0.02 * energy.mid;
-      strength = 0.80 + 0.20 * energy.mid;
+      scale = 1 + 0.05 * energy.mid;
+      strength = 0.76 + 0.24 * energy.mid;
     case _Driver.high:
-      scale = 1 + 0.02 * energy.high;
-      strength = 0.80 + 0.20 * energy.high;
+      scale = 1 + 0.05 * energy.high;
+      strength = 0.76 + 0.24 * energy.high;
   }
   final double r = spec.radius * size.longestSide * scale;
   final double x =

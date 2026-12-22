@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
+import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
@@ -23,9 +25,12 @@ class MenuOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.xxl),
+    return BouncyTap(
+      pressedScale: 0.97,
+      onTap: () {
+        AppHaptics.light();
+        onTap();
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.s20,

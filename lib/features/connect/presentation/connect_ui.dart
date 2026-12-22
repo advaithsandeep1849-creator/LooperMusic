@@ -1,0 +1,639 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:looper_player/core/motion/pause_when_offscreen.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/theme/app_fonts.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/core/utils/l10n.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+import 'package:looper_player/ui/widgets/common/selected_avatar.dart';
+
+import '../connect_discovery_service.dart';
+import '../connect_profile.dart';
+import '../connect_runtime.dart';
+
+/// Shared pieces of the Looper Connect screens, in the settings design:
+/// neutral white-on-grey cards, DM Sans, Lucide icons.
+
+IconData connectPlatformIcon(String platform) {
+  final p = platform.toLowerCase();
+  if (p.contains('android') || p.contains('ios') || p.contains('phone')) {
+    return LucideIcons.smartphone;
+  }
+  if (p.contains('mac') || p.contains('windows') || p.contains('linux')) {
+    return LucideIcons.monitor;
+  }
+  return LucideIcons.speaker;
+}
+
+/// Round grey badge holding a device icon.
+class ConnectDeviceBadge extends StatelessWidget {
+  const ConnectDeviceBadge({
+    super.key,
+    required this.icon,
+    this.active = false,
+    this.size = 40,
+  });
+
+  final IconData icon;
+  final bool active;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 200),
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: active ? Colors.white : Colors.white.withValues(alpha: 0.08),
+      shape: BoxShape.circle,
+    ),
+    child: Icon(
+      icon,
+      size: size * 0.48,
+      color: active ? Colors.black : Colors.white,
+    ),
+  );
+}
+
+/// A paired device shown as its owner: their profile photo, else their
+/// avatar style (in their theme color when they use dynamic color), else
+/// the device-type badge. Updates as profiles arrive.
+class ConnectPeerAvatar extends StatelessWidget {
+  const ConnectPeerAvatar({
+    super.key,
+    required this.deviceId,
+    required this.fallbackIcon,
+    this.active = false,
+    this.size = 40,
+  });
+
+  final String deviceId;
+  final IconData fallbackIcon;
+  final bool active;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ConnectProfiles.instance,
+    builder: (context, _) {
+      final profile = ConnectProfiles.instance.peer(deviceId);
+      final photo = profile?.photoPath;
+      final avatar = profile?.avatar;
+      if (profile == null || (photo == null && avatar == null)) {
+        return ConnectDeviceBadge(
+          icon: fallbackIcon,
+          active: active,
+          size: size,
+        );
+      }
+      final accent = profile.avatarDynamicColor && profile.accentArgb != null
+          ? Color(profile.accentArgb!)
+          : null;
+      final Widget inner = photo != null
+          ? Image.file(
+              File(photo),
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              cacheWidth: (size * 3).round(),
+              errorBuilder: (_, _, _) =>
+                  Icon(fallbackIcon, size: size * 0.48, color: Colors.white),
+            )
+          : Center(
+              child: AvatarIcon(
+                assetFileName: avatar!,
+                accent: accent,
+                size: size * 0.62,
+              ),
+            );
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(active ? 2 : 0),
+        decoration: BoxDecoration(
+          color: active ? Colors.white : Colors.white.withValues(alpha: 0.08),
+          shape: BoxShape.circle,
+        ),
+        child: ClipOval(
+          child: ColoredBox(color: AppColors.grey11, child: inner),
+        ),
+      );
+    },
+  );
+}
+
+/// The name to show for a paired device: its owner's Account name when
+/// they shared one, else the device name.
+String connectPeerTitle(String deviceId, String deviceName) {
+  final name = ConnectProfiles.instance.peer(deviceId)?.name.trim() ?? '';
+  return name.isEmpty ? deviceName : name;
+}
+
+/// Pill button: [primary] is white with black text, otherwise a faint
+/// white fill with white text.
+class ConnectButton extends StatelessWidget {
+  const ConnectButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.primary = true,
+    this.busy = false,
+    this.height = 50,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool primary;
+  final bool busy;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !busy;
+    final fg = primary ? Colors.black : Colors.white;
+    return Opacity(
+      opacity: enabled || busy ? 1 : 0.4,
+      child: Material(
+        color: primary ? Colors.white : Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled
+              ? () {
+                  AppHaptics.light();
+                  onPressed!();
+                }
+              : null,
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (busy)
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
+                    )
+                  else if (icon != null)
+                    Icon(icon, size: 18, color: fg),
+                  if (busy || icon != null)
+                    const SizedBox(width: AppSpacing.s8),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.settingsStyle(
+                        color: fg,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small round icon button in the card's look.
+class ConnectIconButton extends StatelessWidget {
+  const ConnectIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Opacity(
+      opacity: onPressed == null ? 0.4 : 1,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.08),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed == null
+              ? null
+              : () {
+                  AppHaptics.selection();
+                  onPressed!();
+                },
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(icon, size: 18, color: Colors.white),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// One-line notice: an error in soft red, anything else in grey.
+class ConnectNotice extends StatelessWidget {
+  const ConnectNotice({
+    super.key,
+    required this.text,
+    this.error = false,
+    this.success = false,
+    this.action,
+  });
+
+  final String text;
+  final bool error;
+  final bool success;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = error
+        ? const Color(0xFFFF6B6B).withValues(alpha: 0.12)
+        : success
+        ? const Color(0xFF4ADE80).withValues(alpha: 0.12)
+        : Colors.white.withValues(alpha: 0.05);
+    final iconColor = error
+        ? const Color(0xFFFF8A8A)
+        : success
+        ? const Color(0xFF86EFAC)
+        : Colors.white70;
+    final textColor = error
+        ? const Color(0xFFFFB3B3)
+        : success
+        ? const Color(0xFFBBF7D0)
+        : Colors.white70;
+    final icon = error
+        ? LucideIcons.circleAlert
+        : success
+        ? LucideIcons.circleCheck
+        : LucideIcons.info;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s12,
+        AppSpacing.s12,
+        AppSpacing.s12,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: iconColor),
+          const SizedBox(width: AppSpacing.s10),
+          Expanded(
+            child: Text(
+              text,
+              style: AppFonts.settingsStyle(color: textColor, fontSize: 13),
+            ),
+          ),
+          // Android stops asking after two refusals; settings is the way back.
+          if (error && text.contains(ConnectLocalNetworkDenied.message))
+            ConnectIconButton(
+              icon: LucideIcons.settings,
+              tooltip: context.l10n.accountOpenSettings,
+              onPressed: openAppSettings,
+            )
+          else
+            ?action,
+        ],
+      ),
+    );
+  }
+}
+
+/// Thin indeterminate bar in white, for "searching" / "connecting".
+class ConnectProgressBar extends StatelessWidget {
+  const ConnectProgressBar({super.key});
+
+  @override
+  Widget build(BuildContext context) => PauseWhenOffscreen(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(2),
+      child: LinearProgressIndicator(
+        minHeight: 3,
+        color: Colors.white,
+        backgroundColor: Colors.white.withValues(alpha: 0.06),
+      ),
+    ),
+  );
+}
+
+/// A pairing QR code, drawn once into an image. The internet part makes the
+/// code thousands of squares, and painting each of them again on every
+/// scrolled frame made the Connect screen stutter.
+class ConnectQr extends StatefulWidget {
+  const ConnectQr({super.key, required this.data, this.size = 260});
+
+  final String data;
+  final double size;
+
+  @override
+  State<ConnectQr> createState() => _ConnectQrState();
+}
+
+class _ConnectQrState extends State<ConnectQr> {
+  ui.Image? _image;
+  String? _imageData;
+  double _imagePixels = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _render();
+  }
+
+  @override
+  void didUpdateWidget(ConnectQr oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _render();
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _render() async {
+    final data = widget.data;
+    final pixels = (widget.size * MediaQuery.devicePixelRatioOf(context))
+        .roundToDouble();
+    if (data == _imageData && pixels == _imagePixels) return;
+    _imageData = data;
+    _imagePixels = pixels;
+    ui.Image? image;
+    try {
+      image = await QrPainter(
+        data: data,
+        version: QrVersions.auto,
+        gapless: true,
+      ).toImage(pixels);
+    } catch (_) {
+      // QrImageView below shows what is wrong with the data.
+    }
+    if (!mounted || data != _imageData || pixels != _imagePixels) {
+      image?.dispose();
+      return;
+    }
+    setState(() {
+      _image?.dispose();
+      _image = image;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    if (image == null) {
+      return QrImageView(
+        data: widget.data,
+        size: widget.size,
+        padding: EdgeInsets.zero,
+      );
+    }
+    return Semantics(
+      image: true,
+      label: 'QR code',
+      child: RawImage(
+        image: image,
+        width: widget.size,
+        height: widget.size,
+        fit: BoxFit.fill,
+      ),
+    );
+  }
+}
+
+/// Small caps heading above a card.
+class ConnectSectionLabel extends StatelessWidget {
+  const ConnectSectionLabel(this.text, {super.key, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.s4,
+      0,
+      AppSpacing.s4,
+      AppSpacing.s10,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text,
+            style: AppFonts.settingsStyle(
+              color: Colors.white.withValues(alpha: 0.5),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// One way to connect, as offered in the device picker and pair screen.
+class ConnectDirectionOption {
+  const ConnectDirectionOption({
+    required this.direction,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final ConnectDirection direction;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+}
+
+List<ConnectDirectionOption> connectDirectionOptions(String deviceName) => [
+  ConnectDirectionOption(
+    direction: ConnectDirection.toThere,
+    icon: LucideIcons.arrowRight,
+    title: 'Forward · This → $deviceName',
+    subtitle: 'Music plays there only. This device is the remote.',
+  ),
+  ConnectDirectionOption(
+    direction: ConnectDirection.toHere,
+    icon: LucideIcons.arrowLeft,
+    title: 'Current · $deviceName → This',
+    subtitle:
+        'Bring what\'s playing there to this device. $deviceName becomes '
+        'the remote.',
+  ),
+  ConnectDirectionOption(
+    direction: ConnectDirection.bothWays,
+    icon: LucideIcons.arrowLeftRight,
+    title: 'Both · Listen together',
+    subtitle: 'Same song on both, in sync. Either one can pause, skip or seek.',
+  ),
+];
+
+/// Always-visible 3-mode sync direction selector: Forward, Current, Both.
+class ConnectDirectionButtons extends StatelessWidget {
+  const ConnectDirectionButtons({
+    super.key,
+    required this.current,
+    required this.onChoose,
+    this.enabled = true,
+  });
+
+  final ConnectDirection? current;
+  final ValueChanged<ConnectDirection> onChoose;
+  final bool enabled;
+
+  static const _modes = [
+    (
+      direction: ConnectDirection.toThere,
+      icon: LucideIcons.arrowRight,
+      label: 'Forward',
+      tooltip: 'Play on the other device (this is the remote)',
+    ),
+    (
+      direction: ConnectDirection.toHere,
+      icon: LucideIcons.arrowLeft,
+      label: 'Current',
+      tooltip: 'Bring playback to this device',
+    ),
+    (
+      direction: ConnectDirection.bothWays,
+      icon: LucideIcons.arrowLeftRight,
+      label: 'Both',
+      tooltip: 'Listen together in sync on both devices',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: enabled ? 1 : 0.38,
+    child: Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Row(
+        children: [
+          for (final mode in _modes)
+            Expanded(
+              child: Tooltip(
+                message: enabled ? mode.tooltip : 'Not on this Wi-Fi',
+                child: Material(
+                  color: current == mode.direction
+                      ? Colors.white
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: enabled
+                        ? () {
+                            AppHaptics.selection();
+                            onChoose(mode.direction);
+                          }
+                        : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 9,
+                        horizontal: 6,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            mode.icon,
+                            size: 15,
+                            color: current == mode.direction
+                                ? Colors.black
+                                : Colors.white70,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              mode.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.settingsStyle(
+                                color: current == mode.direction
+                                    ? Colors.black
+                                    : Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class ConnectDirectionTile extends StatelessWidget {
+  const ConnectDirectionTile({
+    super.key,
+    required this.option,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final ConnectDirectionOption option;
+  final VoidCallback? onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    onTap: onTap == null
+        ? null
+        : () {
+            AppHaptics.selection();
+            onTap!();
+          },
+    enabled: onTap != null,
+    leading: ConnectDeviceBadge(icon: option.icon, active: selected, size: 36),
+    title: Text(option.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    subtitle: Text(option.subtitle),
+    trailing: selected
+        ? const Icon(LucideIcons.check, size: 18, color: Colors.white)
+        : null,
+  );
+}

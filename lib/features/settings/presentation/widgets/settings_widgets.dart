@@ -567,7 +567,9 @@ class SettingsSwitch extends StatelessWidget {
               color: Colors.white.withValues(alpha: value ? 0.5 : 0.1),
               borderRadius: BorderRadius.circular(AppRadius.xl),
             ),
-            child: Container(
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: reduced ? 0 : 180),
+              curve: AppCurves.standard,
               width: 18,
               height: 18,
               decoration: BoxDecoration(
@@ -1039,7 +1041,12 @@ class SettingsDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) => DropdownButton<T>(
     value: value,
     items: items,
-    onChanged: onChanged,
+    onChanged: onChanged == null
+        ? null
+        : (v) {
+            AppHaptics.selection();
+            onChanged!(v);
+          },
     underline: const SizedBox.shrink(),
     dropdownColor: kSettingsSubCard,
     borderRadius: BorderRadius.circular(AppRadius.xl),

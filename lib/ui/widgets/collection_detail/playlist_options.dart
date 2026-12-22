@@ -21,15 +21,16 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
           required VoidCallback onTap,
           required Widget child,
           BoxBorder? border,
-        }) => Material(
-          color: Colors.white.withValues(alpha: 0.05),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.ml),
-            side: border is Border ? border.top : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
+        }) => BouncyTap(
+          pressedScale: 0.97,
+          onTap: onTap,
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.05),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.ml),
+              side: border is Border ? border.top : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
             child: SizedBox(height: height, child: child),
           ),
         );
@@ -303,6 +304,11 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
             ),
           ),
         );
+
+        final routeAnim = ModalRoute.of(context)?.animation;
+        if (routeAnim != null) {
+          body = FrozenByAnimations(animations: [routeAnim], child: body);
+        }
 
         if (isWide) {
           body = Center(

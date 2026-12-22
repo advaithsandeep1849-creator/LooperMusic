@@ -1,3 +1,4 @@
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/ui/widgets/common/scrolling_text.dart';
 import 'package:looper_player/ui/widgets/player/player_background_switcher.dart';
 import 'dart:async';
@@ -34,6 +35,7 @@ import 'package:looper_player/features/playback/presentation/screens/lyrics_view
     show LyricsSyncMode;
 import 'package:looper_player/features/playback/presentation/widgets/lyrics/advanced_lyric_line/advanced_lyric_line.dart';
 import 'package:looper_player/features/playback/presentation/widgets/lyrics/advanced_lyric_line/word_synced_lyric_text.dart';
+import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/settings/presentation/screens/settings_category_screen.dart'
     show showSettingsCategorySheet;
@@ -3201,12 +3203,10 @@ class _StyledArtworkImage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final art = song.artPath;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final staticArt = OptimizedImage(
+    final staticArt = SongArtworkImage(
+      song: song,
       key: ValueKey(song.id),
-      imagePath: art != null && !art.startsWith('http') ? art : null,
-      imageUrl: art != null && art.startsWith('http') ? art : null,
       fit: BoxFit.cover,
       cacheWidth: (MediaQuery.sizeOf(context).width * dpr).toInt(),
     );
@@ -4737,6 +4737,7 @@ class _ArcBar extends ConsumerWidget {
         scale: scale,
         arc: arc,
         dragging: dragging,
+        style: style,
       );
     }
     return RepaintBoundary(
@@ -4865,6 +4866,7 @@ class _LinearSeekRowState extends ConsumerState<_LinearSeekRow>
                   inactiveOpacity: pbStyle.inactiveOpacity,
                   height: 32 * s,
                   scale: s,
+                  style: pbStyle,
                   onTapSeek: tapSeek,
                   onScrubStart: scrubStart,
                   onScrubUpdate: scrubUpdate,
@@ -6732,22 +6734,28 @@ void showM3CloverLyricsPopupSheet(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black54,
-    builder: (sheetCtx) => _M3CloverLyricsPopupSheet(
-      scale: scale,
-      onSwitchToInline: () {
-        Navigator.of(sheetCtx).pop();
-        if (onSwitchToInline != null) {
-          onSwitchToInline();
-        } else {
-          LocalJsonStore.write('m3clover_lyrics_sheet_v1', false);
-        }
-      },
-      onOpenFullLyrics: () {
-        Navigator.of(sheetCtx).pop();
-        onOpenFullLyrics?.call();
-      },
-      useProviderFallbackForInline: onSwitchToInline == null,
-    ),
+    builder: (sheetCtx) {
+      final sheet = _M3CloverLyricsPopupSheet(
+        scale: scale,
+        onSwitchToInline: () {
+          Navigator.of(sheetCtx).pop();
+          if (onSwitchToInline != null) {
+            onSwitchToInline();
+          } else {
+            LocalJsonStore.write('m3clover_lyrics_sheet_v1', false);
+          }
+        },
+        onOpenFullLyrics: () {
+          Navigator.of(sheetCtx).pop();
+          onOpenFullLyrics?.call();
+        },
+        useProviderFallbackForInline: onSwitchToInline == null,
+      );
+      final routeAnim = ModalRoute.of(sheetCtx)?.animation;
+      return routeAnim != null
+          ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+          : sheet;
+    },
   );
 }
 

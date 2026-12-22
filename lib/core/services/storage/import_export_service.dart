@@ -22,6 +22,7 @@ import 'package:looper_player/features/microg/presentation/providers/auth_provid
 import 'backup_crypto.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 
 class ImportExportService {
@@ -432,7 +433,7 @@ class ImportExportService {
     final second = TextEditingController();
     String? mismatch;
     bool hidden = true;
-    return showDialog<String>(
+    return showTaskDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
@@ -554,7 +555,7 @@ class ImportExportService {
   ) async {
     if (!context.mounted) return work;
     final navigator = Navigator.of(context, rootNavigator: true);
-    showDialog<void>(
+    showTaskDialog<void>(
       context: context,
       barrierDismissible: false,
       useRootNavigator: true,
@@ -585,7 +586,7 @@ class ImportExportService {
 
   static Future<bool> _confirmRestoreSettings(BuildContext context) async {
     final l10n = currentL10n();
-    return await showDialog<bool>(
+    return await showTaskDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: AppColors.grey16,

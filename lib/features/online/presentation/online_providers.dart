@@ -192,27 +192,35 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
     });
     ref.listen(isOnlineConnectedProvider, (previous, next) {
       if (previous == false && next == true) {
+        // Restoring the saved session from disk on cold launch is not a new
+        // sign-in; wiping the artists cache and forcing a reload here made
+        // Home flash and swap content seconds after every launch.
+        if (AccountAuth.instance.isRestoring) return;
         TasteProfileStore.invalidate();
         LocalJsonStore.delete('online_artists_for_you_v1');
         ref.invalidate(onlineArtistsForYouProvider);
         unawaited(load(force: true));
       }
     });
-    final syncCached = _parseCached(LocalJsonStore.readSync(_cacheKey));
-    if (syncCached != null && savedAt is int) {
+    if (savedAt is int) {
       _loadedAt = DateTime.fromMillisecondsSinceEpoch(savedAt);
     }
+    final syncCached = _parseCached(
+      LocalJsonStore.readSync(_cacheKey),
+      loading: !_loadedThisSlot,
+    );
+    if (syncCached == null) _loadedAt = null;
     // After build returns: _boot reads state, which throws while the first
     // build runs, and that silently skipped the first load (endless line).
     unawaited(Future.microtask(_boot));
     return syncCached ?? const OnlineHomeState(loading: true);
   }
 
-  OnlineHomeState? _parseCached(dynamic raw) {
+  OnlineHomeState? _parseCached(dynamic raw, {bool loading = true}) {
     if (raw is List) {
       final cached = [for (final s in raw) ?OnlineShelf.fromJson(s)];
       if (cached.isNotEmpty) {
-        return OnlineHomeState(shelves: cached, loading: true);
+        return OnlineHomeState(shelves: cached, loading: loading);
       }
     } else if (raw is Map) {
       final cachedShelves = [
@@ -234,7 +242,7 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
           shelves: cachedShelves,
           forYou: cachedForYou,
           moods: cachedMoods,
-          loading: true,
+          loading: loading,
         );
       }
     }
@@ -261,17 +269,18 @@ class OnlineHomeNotifier extends Notifier<OnlineHomeState> {
   }
 
   Future<void> _boot() async {
-    if (state.shelves.isEmpty) {
+    // Turned off since the last run: _load clears the saved shelves.
+    if (!ref.read(onlineActiveProvider)) _loadedAt = null;
+    if (state.shelves.isEmpty && state.forYou.isEmpty && state.moods.isEmpty) {
       final raw = await LocalJsonStore.read(_cacheKey);
-      final cached = _parseCached(raw);
+      if (!ref.mounted) return;
+      final cached = _parseCached(raw, loading: !_loadedThisSlot);
       if (cached != null) {
         state = cached;
       }
     }
-    // Turned off since the last run: _load clears the saved shelves.
-    if (!ref.read(onlineActiveProvider)) _loadedAt = null;
     if (_loadedThisSlot) {
-      state = state.copyWith(loading: false);
+      if (state.loading) state = state.copyWith(loading: false);
       return;
     }
     await load();

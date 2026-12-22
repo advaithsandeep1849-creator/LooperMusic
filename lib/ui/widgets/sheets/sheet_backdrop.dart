@@ -322,7 +322,9 @@ class _FrozenSnapshotState extends State<FrozenSnapshot> {
         final box =
             _ownKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
         if (box == null || !box.hasSize) return;
-        final ratio = MediaQuery.devicePixelRatioOf(context);
+        // Cap snapshot capture at 2x so high-DPI phones don't hitch on a
+        // full-res synchronous readback for a dimmed/scaled receding card.
+        final ratio = math.min(MediaQuery.devicePixelRatioOf(context), 2.0);
         try {
           _image = box.toImageSync(pixelRatio: ratio);
           _ratio = ratio;

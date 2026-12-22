@@ -73,11 +73,14 @@ class ExcludedFoldersTile extends ConsumerWidget {
   ) {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: AppColors.grey1F,
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
-      builder: (sheetContext) => Consumer(
-        builder: (sheetContext, ref, _) {
+      builder: (sheetContext) {
+        final routeAnim = ModalRoute.of(sheetContext)?.animation;
+        final sheet = Consumer(
+          builder: (sheetContext, ref, _) {
           final excluded = ref.watch(excludedFoldersProvider);
           return SafeArea(
             child: Padding(
@@ -131,9 +134,12 @@ class ExcludedFoldersTile extends ConsumerWidget {
                                 size: 18,
                                 color: Colors.redAccent,
                               ),
-                              onPressed: () => ref
-                                  .read(excludedFoldersProvider.notifier)
-                                  .remove(folder),
+                              onPressed: () {
+                                AppHaptics.light();
+                                ref
+                                    .read(excludedFoldersProvider.notifier)
+                                    .remove(folder);
+                              },
                             ),
                           );
                         },
@@ -142,6 +148,7 @@ class ExcludedFoldersTile extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.s8),
                   TextButton.icon(
                     onPressed: () async {
+                      AppHaptics.light();
                       final path = await FolderPickerHelper.pickFolderPathOnly(
                         sheetContext,
                       );
@@ -159,7 +166,11 @@ class ExcludedFoldersTile extends ConsumerWidget {
             ),
           );
         },
-      ),
+      );
+      return routeAnim != null
+          ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+          : sheet;
+    },
     );
   }
 }

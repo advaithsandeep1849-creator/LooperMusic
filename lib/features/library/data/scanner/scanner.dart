@@ -456,6 +456,13 @@ class LibraryScanner {
       // download may have inserted the same path/name since, so take over
       // that row's id instead of violating the unique index.
       final isar = DbService.isar;
+      // Read inside the transaction: a folder excluded while this batch was
+      // being read has had its rows deleted, and writing them back would
+      // keep them for good, as later scans no longer visit it (#110).
+      final excludedFolders = await _loadExcludedFolders();
+      songsToPut.removeWhere(
+        (s) => isUnderExcludedFolder(s.path, excludedFolders),
+      );
       final newSongs = [
         for (final s in songsToPut)
           if (s.id == Isar.autoIncrement) s,
@@ -639,12 +646,14 @@ class LibraryScanner {
     }
   }
 
-  /// Removes excluded system/messaging audio after the setting is disabled.
+  /// Removes excluded system/messaging audio after the setting is disabled,
+  /// and anything left under a folder the user excluded.
   /// Short duration alone is not a reason to delete a legitimate track.
   Future<int> cleanupFilteredAudio({
     required bool includeSystemAndMessagingAudio,
   }) async {
     int removedCount = 0;
+    final excludedFolders = await _loadExcludedFolders();
     // Downloads may sit in the app's own folder (Android/data), which the
     // system-audio rule would otherwise remove.
     final downloadDirs = await DownloadFolders.all();
@@ -654,11 +663,16 @@ class LibraryScanner {
         final idsToDelete = <int>[];
 
         for (final song in allSongs) {
-          if (DownloadFolders.contains(song.path, downloadDirs)) continue;
-          final isIgnoredPath = isIgnoredScanPath(
-            song.path,
-            includeSystemAndMessagingAudio: includeSystemAndMessagingAudio,
-          );
+          if (!isUnderExcludedFolder(song.path, excludedFolders) &&
+              DownloadFolders.contains(song.path, downloadDirs)) {
+            continue;
+          }
+          final isIgnoredPath =
+              isUnderExcludedFolder(song.path, excludedFolders) ||
+              isIgnoredScanPath(
+                song.path,
+                includeSystemAndMessagingAudio: includeSystemAndMessagingAudio,
+              );
 
           if (isIgnoredPath) {
             idsToDelete.add(song.id);

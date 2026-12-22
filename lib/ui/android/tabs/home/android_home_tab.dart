@@ -457,20 +457,34 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
     });
 
     // Online mode: the hero is all online (For you, home shelves, your
-    // online plays); the device library only until For you has loaded.
-    final heroOnline = onlineActive
-        ? ref.watch(homeHeroOnlineProvider).value
+    // online plays); the device library only as an offline/empty fallback.
+    final heroOnlineAsync = onlineActive
+        ? ref.watch(homeHeroOnlineProvider)
         : null;
+    final heroOnline = heroOnlineAsync?.value;
     final useOnlineHero = heroOnline != null && heroOnline.mix.isNotEmpty;
-    // While online first loads, the hero waits (placeholder card) instead
-    // of showing the device library; offline is only the fallback.
-    final heroWaits = onlineActive && !useOnlineHero && onlineFirstLoad;
+    // While homeHeroOnlineProvider queries playEvents on launch, keep showing
+    // the already-loaded online quick picks instead of flashing the local
+    // device library; only fall back to local when online failed or is empty.
+    final hasCachedOnline =
+        onlineActive &&
+        ref.watch(
+          onlineHomeProvider.select(
+            (h) => h.forYou.isNotEmpty || h.shelves.isNotEmpty,
+          ),
+        );
+    final heroWaits =
+        onlineActive &&
+        !useOnlineHero &&
+        (onlineFirstLoad || (heroOnlineAsync?.isLoading ?? false));
     final heroMix = useOnlineHero
         ? heroOnline.mix
-        : (heroWaits ? const <Song>[] : allQuickPicks);
+        : (heroWaits && !hasCachedOnline ? const <Song>[] : allQuickPicks);
     final heroLibrary = useOnlineHero
         ? heroOnline.pool
-        : (heroWaits ? const <Song>[] : songs);
+        : (heroWaits
+              ? (hasCachedOnline ? allQuickPicks : const <Song>[])
+              : songs);
 
     final header = HomeHero(
       key: const ValueKey('header'),

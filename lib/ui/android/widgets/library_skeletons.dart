@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 import 'package:looper_player/ui/widgets/common/app_skeleton.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -597,7 +596,9 @@ class _LoadStateSwitcherState extends State<LoadStateSwitcher> {
       duration: tickersOn ? AppDurations.medium2 : Duration.zero,
       switchInCurve: AppCurves.standard,
       switchOutCurve: AppCurves.exit,
-      transitionBuilder: frozenFadeTransition,
+      // Plain fade instead of frozenFadeTransition: capturing a ui.Image of
+      // newly-mounted tab content during launch freezes blank placeholders
+      // and adds a synchronous GPU readback right on the first frames.
       layoutBuilder: (current, previous) =>
           Stack(fit: StackFit.expand, children: [...previous, ?current]),
       child: KeyedSubtree(

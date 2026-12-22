@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
@@ -224,6 +225,11 @@ class ReorderMenuSheet extends ConsumerWidget {
           child: SheetBackdropBlur(sigma: blurSigma, child: sheet),
         ),
       );
+    } else {
+      final routeAnim = ModalRoute.of(context)?.animation;
+      if (routeAnim != null) {
+        sheet = FrozenByAnimations(animations: [routeAnim], child: sheet);
+      }
     }
     return sheet;
   }

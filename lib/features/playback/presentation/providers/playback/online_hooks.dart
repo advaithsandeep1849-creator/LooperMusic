@@ -4,6 +4,11 @@ part of 'playback_notifier.dart';
 extension _OnlineHooks on Playback {
   /// Resolve what mpv should open for [song]: its own path for local files.
   Future<PlayableSource> _sourceFor(Song song) async {
+    // Another device's song: its cached copy here, else its Wi-Fi share.
+    final shared = ConnectTrackDescriptor.lanSourceForPath(song.path);
+    if (shared != null) {
+      return PlayableSource(shared, streamed: shared.startsWith('http'));
+    }
     if (!song.isRemote) return PlayableSource(song.path);
     return song.isSourced
         ? SourceResolver.instance.forSource(

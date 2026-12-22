@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:ui';
 
+import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/widgets/common/player_scale.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 
@@ -201,12 +202,14 @@ class BouncyTap extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;
   final bool instantPressFeedback;
+  final double pressedScale;
 
   const BouncyTap({
     super.key,
     required this.child,
     required this.onTap,
     this.instantPressFeedback = false,
+    this.pressedScale = 0.95,
   });
 
   @override
@@ -227,8 +230,19 @@ class _BouncyTapState extends State<BouncyTap>
     );
     _scaleAnimation = Tween<double>(
       begin: 1.0,
-      end: 0.95,
+      end: widget.pressedScale,
     ).animate(CurvedAnimation(parent: _controller, curve: AppCurves.easeOut));
+  }
+
+  @override
+  void didUpdateWidget(BouncyTap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pressedScale != widget.pressedScale) {
+      _scaleAnimation = Tween<double>(
+        begin: 1.0,
+        end: widget.pressedScale,
+      ).animate(CurvedAnimation(parent: _controller, curve: AppCurves.easeOut));
+    }
   }
 
   @override
@@ -274,7 +288,9 @@ class _BouncyTapState extends State<BouncyTap>
       },
       onTapCancel: _release,
       behavior: HitTestBehavior.opaque,
-      child: ScaleTransition(scale: _scaleAnimation, child: widget.child),
+      child: Motion.reducedOf(context)
+          ? widget.child
+          : ScaleTransition(scale: _scaleAnimation, child: widget.child),
     );
     if (!widget.instantPressFeedback) return detector;
     // Listener isn't in the gesture arena, so it fires on the very first

@@ -28,13 +28,15 @@ class DesktopUiScale extends StatelessWidget {
             width: logical.width,
             height: logical.height,
             child: MediaQuery(
-              data: mq.copyWith(
-                size: logical,
-                devicePixelRatio: mq.devicePixelRatio * s,
-                padding: mq.padding / s,
-                viewPadding: mq.viewPadding / s,
-                viewInsets: mq.viewInsets / s,
-              ),
+              data: s == 1.0 && logical == mq.size
+                  ? mq
+                  : mq.copyWith(
+                      size: logical,
+                      devicePixelRatio: mq.devicePixelRatio * s,
+                      padding: mq.padding / s,
+                      viewPadding: mq.viewPadding / s,
+                      viewInsets: mq.viewInsets / s,
+                    ),
               child: child,
             ),
           ),

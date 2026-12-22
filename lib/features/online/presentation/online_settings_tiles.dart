@@ -215,9 +215,12 @@ class _EnabledTile extends ConsumerWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
-      builder: (ctx) => Padding(
+      builder: (ctx) {
+        final routeAnim = ModalRoute.of(ctx)?.animation;
+        final sheet = Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.s24,
           AppSpacing.s24,
@@ -285,8 +288,12 @@ class _EnabledTile extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
+      return routeAnim != null
+          ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+          : sheet;
+    },
+  );
   }
 }
 
@@ -343,20 +350,27 @@ class ContentRegionTile extends ConsumerWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
-      builder: (ctx) => _RegionPickerSheet(
-        autoCountry: autoCountry,
-        selectedRegion: currentRegion,
-        onSelected: (code) async {
-          Navigator.of(ctx).pop();
-          await ref
-              .read(onlineSettingsProvider.notifier)
-              .setContentRegion(code);
-          ref.read(onlineHomeProvider.notifier).refresh();
-        },
-      ),
+      builder: (ctx) {
+        final routeAnim = ModalRoute.of(ctx)?.animation;
+        final sheet = _RegionPickerSheet(
+          autoCountry: autoCountry,
+          selectedRegion: currentRegion,
+          onSelected: (code) async {
+            Navigator.of(ctx).pop();
+            await ref
+                .read(onlineSettingsProvider.notifier)
+                .setContentRegion(code);
+            ref.read(onlineHomeProvider.notifier).refresh();
+          },
+        );
+        return routeAnim != null
+            ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+            : sheet;
+      },
     );
   }
 }

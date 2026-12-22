@@ -1,4 +1,5 @@
 import 'package:looper_player/core/motion/app_routes.dart';
+import 'package:looper_player/core/utils/motion.dart';
 import 'dart:io';
 
 import 'package:looper_player/core/utils/song_metadata.dart';
@@ -305,6 +306,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                           messenger.showSnackBar(
                             SnackBar(
                               content: Text(l10n.searchingSyncedLyrics),
+                              behavior: SnackBarBehavior.floating,
                               duration: const Duration(seconds: 2),
                             ),
                           );
@@ -319,6 +321,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                                     ? l10n.syncedLyricsLoaded
                                     : l10n.noSyncedLyricsFound,
                               ),
+                              behavior: SnackBarBehavior.floating,
                             ),
                           );
                         },
@@ -355,6 +358,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                           messenger.showSnackBar(
                             SnackBar(
                               content: Text(l10n.searchingWordSyncedLyrics),
+                              behavior: SnackBarBehavior.floating,
                               duration: const Duration(seconds: 2),
                             ),
                           );
@@ -369,6 +373,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                                     ? l10n.wordSyncedLyricsLoaded
                                     : l10n.noWordSyncedLyricsFound,
                               ),
+                              behavior: SnackBarBehavior.floating,
                             ),
                           );
                         },
@@ -524,6 +529,7 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                                             content: Text(
                                               l10n.fetchingLyricsFrom(provider),
                                             ),
+                                            behavior: SnackBarBehavior.floating,
                                             duration: const Duration(
                                               seconds: 2,
                                             ),
@@ -556,7 +562,10 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                                         source == null
                                             ? AppHaptics.error
                                             : AppHaptics.success,
-                                        SnackBar(content: Text(resultMsg)),
+                                        SnackBar(
+                                          content: Text(resultMsg),
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
                                       );
                                     },
                                   ),
@@ -647,17 +656,25 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                             .read(settingsProvider.notifier)
                             .updateEnableLyricsGradient(val),
                       ),
-                      if (settings.enableLyricsGradient)
-                        _MenuSwitchTile(
-                          icon: LucideIcons.palette,
-                          title: l10n.ambientColorBackground,
-                          subtitle: l10n.ambientColorBackgroundDesc,
-                          value: settings.ambientColorBackground,
-                          accent: accent,
-                          onChanged: (val) => ref
-                              .read(settingsProvider.notifier)
-                              .updateAmbientColorBackground(val),
-                        ),
+                      AnimatedSize(
+                        duration: Motion.reducedOf(context)
+                            ? Duration.zero
+                            : AppDurations.short4,
+                        curve: AppCurves.standard,
+                        alignment: Alignment.topCenter,
+                        child: settings.enableLyricsGradient
+                            ? _MenuSwitchTile(
+                                icon: LucideIcons.palette,
+                                title: l10n.ambientColorBackground,
+                                subtitle: l10n.ambientColorBackgroundDesc,
+                                value: settings.ambientColorBackground,
+                                accent: accent,
+                                onChanged: (val) => ref
+                                    .read(settingsProvider.notifier)
+                                    .updateAmbientColorBackground(val),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ],
                     if (desktop)
                       ListTile(
@@ -734,12 +751,17 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                       subtitle: l10n.saveLyricsToDevice,
                       onTap: () async {
                         AppHaptics.medium();
+                        final messenger = ScaffoldMessenger.of(context);
                         Navigator.pop(context);
 
                         final rawLrc = lyricsState.rawLrc;
                         if (rawLrc == null || rawLrc.trim().isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(l10n.noLyricsToExport)),
+                          messenger.showHapticSnackBar(
+                            AppHaptics.warning,
+                            SnackBar(
+                              content: Text(l10n.noLyricsToExport),
+                              behavior: SnackBarBehavior.floating,
+                            ),
                           );
                           return;
                         }
@@ -774,22 +796,24 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                             bytes: Uint8List.fromList(rawLrc.codeUnits),
                           ))?.path;
 
-                          if (context.mounted && exportPath != null) {
-                            ScaffoldMessenger.of(context).showHapticSnackBar(
+                          if (messenger.mounted && exportPath != null) {
+                            messenger.showHapticSnackBar(
                               AppHaptics.success,
                               SnackBar(
                                 content: Text(
                                   l10n.lyricsExportedTo(exportPath),
                                 ),
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           }
                         } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showHapticSnackBar(
+                          if (messenger.mounted) {
+                            messenger.showHapticSnackBar(
                               AppHaptics.error,
                               SnackBar(
                                 content: Text(l10n.failedToExportLyrics('$e')),
+                                behavior: SnackBarBehavior.floating,
                               ),
                             );
                           }
@@ -802,6 +826,8 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                       subtitle: l10n.selectLocalLrcFile,
                       onTap: () async {
                         AppHaptics.medium();
+                        final messenger = ScaffoldMessenger.of(context);
+                        final lyricsNotifier = ref.read(lyricsProvider.notifier);
                         Navigator.pop(context);
 
                         final result = await FilePicker.pickFile(
@@ -814,16 +840,19 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                           final content = await file.readAsString();
 
                           if (content.trim().isNotEmpty) {
-                            await ref
-                                .read(lyricsProvider.notifier)
-                                .applyCustomLyrics(song, content);
+                            await lyricsNotifier.applyCustomLyrics(
+                              song,
+                              content,
+                            );
 
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                            if (messenger.mounted) {
+                              messenger.showHapticSnackBar(
+                                AppHaptics.success,
                                 SnackBar(
                                   content: Text(
                                     l10n.customLyricsAppliedSuccess,
                                   ),
+                                  behavior: SnackBarBehavior.floating,
                                 ),
                               );
                             }

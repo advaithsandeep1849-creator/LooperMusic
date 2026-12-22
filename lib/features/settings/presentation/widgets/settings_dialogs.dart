@@ -149,7 +149,6 @@ class _ReorderDashboardSectionsSheetState
   }
 
   void _onReorder(int oldIndex, int newIndex) {
-    AppHaptics.light();
     setState(() {
       if (oldIndex < newIndex) {
         newIndex -= 1;

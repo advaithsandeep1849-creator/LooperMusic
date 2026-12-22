@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'package:looper_player/core/utils/motion.dart';
+import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
@@ -219,25 +222,30 @@ class _ArtworkVisualizerSheetState
     required bool selected,
     required Color accent,
     required VoidCallback onTap,
-  }) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.s13),
-    child: Material(
-      color: selected ? accent.withValues(alpha: 0.16) : _card,
-      borderRadius: _cardRadius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+  }) {
+    final duration = Motion.reducedOf(context)
+        ? Duration.zero
+        : AppDurations.short4;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s13),
+      child: BouncyTap(
+        pressedScale: 0.97,
         onTap: () {
           if (selected) return;
-          AppHaptics.light();
+          AppHaptics.selection();
           onTap();
         },
-        child: Container(
-          decoration: selected
-              ? BoxDecoration(
-                  borderRadius: _cardRadius,
-                  border: Border.all(color: accent, width: 1.2),
-                )
-              : null,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AppCurves.inOut,
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.16) : _card,
+            borderRadius: _cardRadius,
+            border: Border.all(
+              color: selected ? accent : Colors.transparent,
+              width: 1.2,
+            ),
+          ),
           padding: const EdgeInsets.all(AppSpacing.s10),
           child: Row(
             children: [
@@ -258,17 +266,22 @@ class _ArtworkVisualizerSheetState
                   ],
                 ),
               ),
-              if (selected)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.s6),
-                  child: Icon(LucideIcons.check, size: 18, color: accent),
-                ),
+              AnimatedSwitcher(
+                duration: duration,
+                child: selected
+                    ? Padding(
+                        key: const ValueKey('check'),
+                        padding: const EdgeInsets.only(right: AppSpacing.s6),
+                        child: Icon(LucideIcons.check, size: 18, color: accent),
+                      )
+                    : const SizedBox.shrink(key: ValueKey('empty')),
+              ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +328,7 @@ class _ArtworkVisualizerSheetState
         if (s != activeStyle) s,
     ];
 
-    return Align(
+    final sheet = Align(
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -540,6 +553,10 @@ class _ArtworkVisualizerSheetState
         ),
       ),
     );
+    final routeAnim = ModalRoute.of(context)?.animation;
+    return routeAnim != null
+        ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+        : sheet;
   }
 }
 
@@ -550,6 +567,7 @@ class StyledVisualizerCover extends StatelessWidget {
   final PlayerLayoutStyle playerStyle;
   final ArtworkVisualizerStyle visualizerStyle;
   final bool demo;
+  final bool followExpandProgress;
   final double size;
 
   const StyledVisualizerCover({
@@ -559,6 +577,7 @@ class StyledVisualizerCover extends StatelessWidget {
     required this.playerStyle,
     required this.visualizerStyle,
     required this.demo,
+    this.followExpandProgress = false,
   });
 
   @override
@@ -604,6 +623,7 @@ class StyledVisualizerCover extends StatelessWidget {
       dimension: size,
       child: ArtworkVisualizer(
         demo: demo,
+        followExpandProgress: followExpandProgress,
         style: visualizerStyle,
         artPath: artPath,
         playerStyle: playerStyle.name,

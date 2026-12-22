@@ -5,6 +5,7 @@ import 'package:looper_player/core/services/orientation_policy.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/services/memory_manager.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show GestureBinding;
@@ -33,11 +34,16 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/sources/data/source_registry.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/features/connect/connect_runtime.dart';
+import 'package:looper_player/features/connect/connect_profile.dart';
+import 'package:looper_player/features/connect/connect_link.dart';
 
 final dbInitializerProvider = FutureProvider<void>((ref) async {
   LoggerHelper.write('dbInitializerProvider: Initializing db and settings...');
   await DbService.init();
   await ref.read(settingsProvider.notifier).initialization;
+  await ConnectRuntime.instance.restoreIfEnabled();
+  ConnectLinkHandler.start(rootNavigatorKey);
   await SourceRegistry.instance.load();
   LoggerHelper.write('dbInitializerProvider: Initialization finished.');
 });
@@ -205,6 +211,10 @@ void main(List<String> args) async {
 
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     final firstFrame = startup.elapsedMilliseconds;
+    if (bootError == null) {
+      ConnectLinkHandler.start(rootNavigatorKey);
+      unawaited(ConnectRuntime.instance.restoreIfEnabled());
+    }
     // Wait for the reporter so its own time is in the line too.
     await reporterInit;
     LoggerHelper.write(
@@ -245,6 +255,23 @@ class MyApp extends ConsumerWidget {
             brightness: Brightness.dark,
           );
 
+    // What paired Looper Connect devices show for this user: the Account
+    // name, photo and avatar style (in the theme color when dynamic).
+    if (settings != null) {
+      final accent = colorScheme.primary.toARGB32();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(
+          ConnectProfiles.instance.setLocal(
+            name: settings.userName,
+            avatar: settings.selectedAvatarAsset,
+            avatarDynamicColor: settings.avatarDynamicColor,
+            accentArgb: accent,
+            photoPath: settings.userPhotoPath,
+          ),
+        );
+      });
+    }
+
     final bool useNewFont = settings?.useNewFont ?? false;
     final String customFontFamily = settings?.customFontFamily ?? '';
     final int customFontWeightDelta = settings?.customFontWeightDelta ?? 0;
@@ -278,6 +305,7 @@ class MyApp extends ConsumerWidget {
           SheetBackdrop.observer,
         ],
         scaffoldMessengerKey: scaffoldMessengerKey,
+        navigatorKey: rootNavigatorKey,
         debugShowCheckedModeBanner: false,
         title: 'Looper Music',
         color: Colors.transparent,

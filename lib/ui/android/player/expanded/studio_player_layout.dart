@@ -54,7 +54,8 @@ class _StudioLayout extends ConsumerStatefulWidget {
   ConsumerState<_StudioLayout> createState() => _StudioLayoutState();
 }
 
-class _StudioLayoutState extends ConsumerState<_StudioLayout> {
+class _StudioLayoutState extends ConsumerState<_StudioLayout>
+    with SingleTickerProviderStateMixin {
   _StudioMode _mode = _StudioMode.player;
   bool _menu = false;
 
@@ -62,14 +63,71 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
   bool _clean = false;
   Timer? _idle;
   bool _navHidden = false;
+  late final ValueNotifier<double> _expandProgress = ref.read(
+    playerExpandProgressProvider,
+  );
+  late final AnimationController _menuCtrl = AnimationController(
+    vsync: this,
+    duration: AppDurations.short3,
+    reverseDuration: AppDurations.short2,
+  );
+  late final CurvedAnimation _menuCurve = CurvedAnimation(
+    parent: _menuCtrl,
+    curve: AppCurves.standard,
+    reverseCurve: AppCurves.exit,
+  );
+  final ValueNotifier<bool> _menuSettled = ValueNotifier(false);
 
   Playback get _playback => ref.read(playbackProvider.notifier);
 
   @override
+  void initState() {
+    super.initState();
+    _expandProgress.addListener(_closeMenuWhenCollapsed);
+    _menuCtrl.addStatusListener(_onMenuStatus);
+  }
+
+  @override
   void dispose() {
+    _expandProgress.removeListener(_closeMenuWhenCollapsed);
+    _menuCtrl.removeStatusListener(_onMenuStatus);
+    _menuSettled.dispose();
+    _menuCurve.dispose();
+    _menuCtrl.dispose();
     _idle?.cancel();
     if (_navHidden) SystemNavigationBar.setHidden(false);
     super.dispose();
+  }
+
+  void _onMenuStatus(AnimationStatus status) {
+    final settled = status == AnimationStatus.completed;
+    if (_menuSettled.value != settled) _menuSettled.value = settled;
+    // Unmount _StudioMenu once its hide animation completes.
+    if (status == AnimationStatus.dismissed && !_menu && mounted) {
+      setState(() {});
+    }
+  }
+
+  // The menu doesn't survive closing the player.
+  void _closeMenuWhenCollapsed() {
+    if (_expandProgress.value <= 0.01 && (_menu || _menuCtrl.value > 0)) {
+      _menu = false;
+      _menuSettled.value = false;
+      _menuCtrl.value = 0;
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _syncMenuAnim(bool open) {
+    if (Motion.reducedOf(context)) {
+      _menuCtrl.value = open ? 1 : 0;
+      _menuSettled.value = open;
+    } else if (open) {
+      _menuCtrl.forward();
+    } else {
+      _menuSettled.value = false;
+      _menuCtrl.reverse();
+    }
   }
 
   // Any touch brings the controls back; in lyrics they hide again after 3 s.
@@ -87,11 +145,13 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
 
   void _setMode(_StudioMode m) {
     AppHaptics.selection();
+    final hadMenu = _menu;
     setState(() {
       _mode = _mode == m ? _StudioMode.player : m;
       _clean = false;
       _menu = false;
     });
+    if (hadMenu) _syncMenuAnim(false);
     _wake();
   }
 
@@ -101,7 +161,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
 
   void _setMenu(bool open) {
     AppHaptics.selection();
+    if (_menu == open) return;
     setState(() => _menu = open);
+    _syncMenuAnim(open);
     _wake();
   }
 
@@ -676,11 +738,21 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
             : const SizedBox.shrink();
         final menuLayer = [
           Positioned.fill(
-            child: shown(
-              _menu,
-              GestureDetector(
-                onTap: () => _setMenu(false),
-                child: const ColoredBox(color: Color(0x80000000)),
+            child: IgnorePointer(
+              ignoring: !_menu,
+              child: AnimatedBuilder(
+                animation: _menuCtrl,
+                builder: (context, _) {
+                  final t = _menuCtrl.value;
+                  if (t == 0) return const SizedBox.shrink();
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _setMenu(false),
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.5 * t),
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -690,24 +762,35 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout> {
                 ? pad.bottom + 46 * s
                 : h - yb(bottomY) + 12 * s,
             width: 226 * s,
+            // Only mount _StudioMenu while open/closing, and keep its live
+            // BackdropFilter off while moving so open/hide stays smooth.
             child: IgnorePointer(
               ignoring: !_menu,
-              child: AnimatedScale(
-                scale: _menu ? 1 : 0.5,
-                alignment: const Alignment(0.7, 1),
-                duration: AppDurations.medium2,
-                curve: _studioCurve,
-                child: AnimatedOpacity(
-                  opacity: _menu ? 1 : 0,
-                  duration: AppDurations.short4,
-                  child: _StudioMenu(
-                    scale: s,
-                    l10n: l10n,
-                    onClose: () => _setMenu(false),
-                    onLyrics: _toggleLyrics,
-                    onMoreOptions: widget.onShowOptions,
-                  ),
-                ),
+              child: AnimatedBuilder(
+                animation: _menuCtrl,
+                builder: (context, child) {
+                  if (_menuCtrl.value == 0) return const SizedBox.shrink();
+                  final t = _menuCurve.value;
+                  return Opacity(
+                    opacity: t.clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: 0.88 + 0.12 * t,
+                      alignment: const Alignment(0.7, 1),
+                      child: child,
+                    ),
+                  );
+                },
+                child: (_menu || _menuCtrl.value > 0)
+                    ? _StudioMenu(
+                        key: const ValueKey('studio_menu'),
+                        scale: s,
+                        l10n: l10n,
+                        allowBlur: _menuSettled,
+                        onClose: () => _setMenu(false),
+                        onLyrics: _toggleLyrics,
+                        onMoreOptions: widget.onShowOptions,
+                      )
+                    : null,
               ),
             ),
           ),
@@ -1353,6 +1436,7 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
               inactiveOpacity: pbStyle.inactiveOpacity,
               height: 24 * s,
               scale: s,
+              style: pbStyle,
               onTapSeek: tapSeek,
               onScrubStart: scrubStart,
               onScrubUpdate: scrubUpdate,
@@ -1791,12 +1875,15 @@ class _StudioQueue extends ConsumerWidget {
 class _StudioMenu extends ConsumerWidget {
   final double scale;
   final AppLocalizations l10n;
+  final ValueListenable<bool> allowBlur;
   final VoidCallback onClose;
   final VoidCallback onLyrics;
   final VoidCallback onMoreOptions;
   const _StudioMenu({
+    super.key,
     required this.scale,
     required this.l10n,
+    required this.allowBlur,
     required this.onClose,
     required this.onLyrics,
     required this.onMoreOptions,
@@ -1808,6 +1895,26 @@ class _StudioMenu extends ConsumerWidget {
     final playback = ref.read(playbackProvider.notifier);
     final shuffle = ref.watch(playbackProvider.select((p) => p.isShuffle));
     final repeat = ref.watch(playbackProvider.select((p) => p.repeatMode));
+    final sheetSettings = ref.watch(
+      settingsProvider.select(
+        (x) => (
+          useBlur: x.sheetShouldBlur,
+          pureBlack: x.darkTheme,
+          blurSigma: x.sheetBlurSigma,
+        ),
+      ),
+    );
+    final useBlur = sheetSettings.useBlur;
+    final isPureBlack = sheetSettings.pureBlack;
+    final blurSigma = sheetSettings.blurSigma;
+    // Match AppBottomSheetContainer / SongOptionsBottomSheet / SleepTimerSheetContent.
+    final sheetBg = useBlur
+        ? Colors.black.withValues(alpha: 0.6)
+        : (isPureBlack ? Colors.black : AppColors.grey1E);
+    final borderColor = isPureBlack
+        ? Colors.white10
+        : Colors.white.withValues(alpha: 0.08);
+    final radius = BorderRadius.circular(20 * s);
 
     Widget item(
       IconData icon,
@@ -1855,84 +1962,103 @@ class _StudioMenu extends ConsumerWidget {
       ),
     );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20 * s),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-        child: Container(
-          padding: EdgeInsets.all(AppSpacing.s6 * s),
-          color: const Color(0xDB26221E),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                item(
-                  Icons.shuffle_rounded,
-                  'Shuffle',
-                  playback.toggleShuffle,
-                  value: shuffle ? l10n.on : l10n.off,
-                  on: shuffle,
-                  close: false,
+    final body = RepaintBoundary(
+      child: Container(
+        padding: EdgeInsets.all(AppSpacing.s6 * s),
+        decoration: BoxDecoration(
+          color: sheetBg,
+          borderRadius: radius,
+          border: Border.all(color: borderColor, width: 1),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              item(
+                Icons.shuffle_rounded,
+                'Shuffle',
+                playback.toggleShuffle,
+                value: shuffle ? l10n.on : l10n.off,
+                on: shuffle,
+                close: false,
+              ),
+              item(
+                repeat == RepeatMode.one
+                    ? Icons.repeat_one_rounded
+                    : Icons.repeat_rounded,
+                'Repeat',
+                playback.nextRepeatMode,
+                value: switch (repeat) {
+                  RepeatMode.off => l10n.off,
+                  RepeatMode.all => 'All',
+                  RepeatMode.one => 'One',
+                },
+                on: repeat != RepeatMode.off,
+                close: false,
+              ),
+              item(Icons.format_quote_rounded, l10n.lyrics, onLyrics),
+              item(
+                Icons.chat_bubble_outline_rounded,
+                'Lyrics Sheet',
+                () => showM3CloverLyricsPopupSheet(context),
+              ),
+              Container(
+                height: 1,
+                margin: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s8 * s,
+                  vertical: AppSpacing.s4 * s,
                 ),
-                item(
-                  repeat == RepeatMode.one
-                      ? Icons.repeat_one_rounded
-                      : Icons.repeat_rounded,
-                  'Repeat',
-                  playback.nextRepeatMode,
-                  value: switch (repeat) {
-                    RepeatMode.off => l10n.off,
-                    RepeatMode.all => 'All',
-                    RepeatMode.one => 'One',
-                  },
-                  on: repeat != RepeatMode.off,
-                  close: false,
+                color: AppColors.white7,
+              ),
+              item(
+                Icons.contrast_rounded,
+                l10n.playerStyle,
+                () => openPlayerStylePicker(context),
+              ),
+              item(
+                Icons.tune_rounded,
+                '${l10n.nowPlaying} ${l10n.settings}',
+                () => showSettingsCategorySheet(
+                  context,
+                  categoryId: 'now_playing',
+                  title: l10n.nowPlaying,
+                  playerStyleOverride: ref.read(settingsProvider).playerStyle,
                 ),
-                item(Icons.format_quote_rounded, l10n.lyrics, onLyrics),
-                item(
-                  Icons.chat_bubble_outline_rounded,
-                  'Lyrics Sheet',
-                  () => showM3CloverLyricsPopupSheet(context),
-                ),
-                Container(
-                  height: 1,
-                  margin: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s8 * s,
-                    vertical: AppSpacing.s4 * s,
-                  ),
-                  color: AppColors.white7,
-                ),
-                item(
-                  Icons.contrast_rounded,
-                  l10n.playerStyle,
-                  () => openPlayerStylePicker(context),
-                ),
-                item(
-                  Icons.tune_rounded,
-                  '${l10n.nowPlaying} ${l10n.settings}',
-                  () => showSettingsCategorySheet(
-                    context,
-                    categoryId: 'now_playing',
-                    title: l10n.nowPlaying,
-                    playerStyleOverride: ref.read(settingsProvider).playerStyle,
-                  ),
-                ),
-                item(
-                  Icons.bedtime_outlined,
-                  l10n.sleepTimer,
-                  () => showSleepTimerBottomSheet(context, ref),
-                ),
-                item(Icons.more_horiz_rounded, 'More Options', onMoreOptions),
-                item(
-                  Icons.info_outline_rounded,
-                  'Gesture Tips',
-                  () => showNowPlayingGesturesTutorial(context),
-                ),
-              ],
-            ),
+              ),
+              item(
+                Icons.bedtime_outlined,
+                l10n.sleepTimer,
+                () => showSleepTimerBottomSheet(context, ref),
+              ),
+              item(Icons.more_horiz_rounded, 'More Options', onMoreOptions),
+              item(
+                Icons.info_outline_rounded,
+                'Gesture Tips',
+                () => showNowPlayingGesturesTutorial(context),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+
+    if (!useBlur || blurSigma <= 0) {
+      return ClipRRect(borderRadius: radius, child: body);
+    }
+
+    return ClipRRect(
+      borderRadius: radius,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: allowBlur,
+        child: body,
+        builder: (context, settled, child) {
+          if (!settled) return child!;
+          return BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+            child: child,
+          );
+        },
       ),
     );
   }

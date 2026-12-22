@@ -10283,293 +10283,313 @@ const AppSettingsSchema = CollectionSchema(
       name: r'playerStyleBlur',
       type: IsarType.bool,
     ),
-    r'progressBarDesign': PropertySchema(
+    r'progressAmbientFx': PropertySchema(
       id: 133,
+      name: r'progressAmbientFx',
+      type: IsarType.bool,
+    ),
+    r'progressBarDesign': PropertySchema(
+      id: 134,
       name: r'progressBarDesign',
       type: IsarType.long,
     ),
     r'progressBarThickness': PropertySchema(
-      id: 134,
+      id: 135,
       name: r'progressBarThickness',
       type: IsarType.double,
     ),
+    r'progressBeatFx': PropertySchema(
+      id: 136,
+      name: r'progressBeatFx',
+      type: IsarType.bool,
+    ),
+    r'progressDragFx': PropertySchema(
+      id: 137,
+      name: r'progressDragFx',
+      type: IsarType.bool,
+    ),
+    r'progressEffectsOn': PropertySchema(
+      id: 138,
+      name: r'progressEffectsOn',
+      type: IsarType.bool,
+    ),
     r'progressFreezeWhenPaused': PropertySchema(
-      id: 135,
+      id: 139,
       name: r'progressFreezeWhenPaused',
       type: IsarType.bool,
     ),
     r'progressGrowThumbOnDrag': PropertySchema(
-      id: 136,
+      id: 140,
       name: r'progressGrowThumbOnDrag',
       type: IsarType.bool,
     ),
     r'progressInactiveOpacity': PropertySchema(
-      id: 137,
+      id: 141,
       name: r'progressInactiveOpacity',
       type: IsarType.double,
     ),
     r'progressThumbGap': PropertySchema(
-      id: 138,
+      id: 142,
       name: r'progressThumbGap',
       type: IsarType.double,
     ),
     r'progressThumbHeight': PropertySchema(
-      id: 139,
+      id: 143,
       name: r'progressThumbHeight',
       type: IsarType.double,
     ),
     r'progressThumbStyle': PropertySchema(
-      id: 140,
+      id: 144,
       name: r'progressThumbStyle',
       type: IsarType.long,
     ),
     r'progressThumbWidth': PropertySchema(
-      id: 141,
+      id: 145,
       name: r'progressThumbWidth',
       type: IsarType.double,
     ),
     r'progressWaveFromStart': PropertySchema(
-      id: 142,
+      id: 146,
       name: r'progressWaveFromStart',
       type: IsarType.bool,
     ),
     r'progressWaveHeight': PropertySchema(
-      id: 143,
+      id: 147,
       name: r'progressWaveHeight',
       type: IsarType.double,
     ),
     r'progressWaveLength': PropertySchema(
-      id: 144,
+      id: 148,
       name: r'progressWaveLength',
       type: IsarType.double,
     ),
     r'progressWaveSpeed': PropertySchema(
-      id: 145,
+      id: 149,
       name: r'progressWaveSpeed',
       type: IsarType.double,
     ),
     r'qualityBadgeColors': PropertySchema(
-      id: 146,
+      id: 150,
       name: r'qualityBadgeColors',
       type: IsarType.long,
     ),
     r'qualityBadgeFields': PropertySchema(
-      id: 147,
+      id: 151,
       name: r'qualityBadgeFields',
       type: IsarType.long,
     ),
     r'qualityBadgeIcon': PropertySchema(
-      id: 148,
+      id: 152,
       name: r'qualityBadgeIcon',
       type: IsarType.long,
     ),
     r'qualityBadgeLayout': PropertySchema(
-      id: 149,
+      id: 153,
       name: r'qualityBadgeLayout',
       type: IsarType.long,
     ),
     r'qualityBadgeLook': PropertySchema(
-      id: 150,
+      id: 154,
       name: r'qualityBadgeLook',
       type: IsarType.long,
     ),
     r'qualityBadgeSeparator': PropertySchema(
-      id: 151,
+      id: 155,
       name: r'qualityBadgeSeparator',
       type: IsarType.long,
     ),
     r'qualityBadgeShape': PropertySchema(
-      id: 152,
+      id: 156,
       name: r'qualityBadgeShape',
       type: IsarType.long,
     ),
     r'repeatMode': PropertySchema(
-      id: 153,
+      id: 157,
       name: r'repeatMode',
       type: IsarType.long,
     ),
     r'resumeAfterCall': PropertySchema(
-      id: 154,
+      id: 158,
       name: r'resumeAfterCall',
       type: IsarType.bool,
     ),
     r'resumeOnBluetoothConnect': PropertySchema(
-      id: 155,
+      id: 159,
       name: r'resumeOnBluetoothConnect',
       type: IsarType.bool,
     ),
     r'resumeOnStart': PropertySchema(
-      id: 156,
+      id: 160,
       name: r'resumeOnStart',
       type: IsarType.bool,
     ),
     r'saveDynamicColor': PropertySchema(
-      id: 157,
+      id: 161,
       name: r'saveDynamicColor',
       type: IsarType.bool,
     ),
     r'searchPlaysOnlySong': PropertySchema(
-      id: 158,
+      id: 162,
       name: r'searchPlaysOnlySong',
       type: IsarType.bool,
     ),
     r'segmentedUtilityButtons': PropertySchema(
-      id: 159,
+      id: 163,
       name: r'segmentedUtilityButtons',
       type: IsarType.bool,
     ),
     r'selectedAvatarAsset': PropertySchema(
-      id: 160,
+      id: 164,
       name: r'selectedAvatarAsset',
       type: IsarType.string,
     ),
     r'settingsV2': PropertySchema(
-      id: 161,
+      id: 165,
       name: r'settingsV2',
       type: IsarType.bool,
     ),
     r'settingsV3': PropertySchema(
-      id: 162,
+      id: 166,
       name: r'settingsV3',
       type: IsarType.bool,
     ),
     r'sheetBlurIntensity': PropertySchema(
-      id: 163,
+      id: 167,
       name: r'sheetBlurIntensity',
       type: IsarType.double,
     ),
     r'showAlbumInQuickPicks': PropertySchema(
-      id: 164,
+      id: 168,
       name: r'showAlbumInQuickPicks',
       type: IsarType.bool,
     ),
     r'showAlbumNextToArtist': PropertySchema(
-      id: 165,
+      id: 169,
       name: r'showAlbumNextToArtist',
       type: IsarType.bool,
     ),
     r'showCachedSongs': PropertySchema(
-      id: 166,
+      id: 170,
       name: r'showCachedSongs',
       type: IsarType.bool,
     ),
     r'showHeaderProfilePhoto': PropertySchema(
-      id: 167,
+      id: 171,
       name: r'showHeaderProfilePhoto',
       type: IsarType.bool,
     ),
     r'showHomeAlbums': PropertySchema(
-      id: 168,
+      id: 172,
       name: r'showHomeAlbums',
       type: IsarType.bool,
     ),
     r'showHomeArtists': PropertySchema(
-      id: 169,
+      id: 173,
       name: r'showHomeArtists',
       type: IsarType.bool,
     ),
     r'showHomeGenres': PropertySchema(
-      id: 170,
+      id: 174,
       name: r'showHomeGenres',
       type: IsarType.bool,
     ),
     r'showHomePlaylists': PropertySchema(
-      id: 171,
+      id: 175,
       name: r'showHomePlaylists',
       type: IsarType.bool,
     ),
     r'showHomeRecent': PropertySchema(
-      id: 172,
+      id: 176,
       name: r'showHomeRecent',
       type: IsarType.bool,
     ),
     r'showLyricsRomanization': PropertySchema(
-      id: 173,
+      id: 177,
       name: r'showLyricsRomanization',
       type: IsarType.bool,
     ),
     r'showLyricsTranslation': PropertySchema(
-      id: 174,
+      id: 178,
       name: r'showLyricsTranslation',
       type: IsarType.bool,
     ),
     r'showPerformanceOptimizer': PropertySchema(
-      id: 175,
+      id: 179,
       name: r'showPerformanceOptimizer',
       type: IsarType.bool,
     ),
     r'showQualityBadge': PropertySchema(
-      id: 176,
+      id: 180,
       name: r'showQualityBadge',
       type: IsarType.bool,
     ),
     r'showRemainingTime': PropertySchema(
-      id: 177,
+      id: 181,
       name: r'showRemainingTime',
       type: IsarType.bool,
     ),
-    r'shuffle': PropertySchema(id: 178, name: r'shuffle', type: IsarType.bool),
+    r'shuffle': PropertySchema(id: 182, name: r'shuffle', type: IsarType.bool),
     r'songsDarkness': PropertySchema(
-      id: 179,
+      id: 183,
       name: r'songsDarkness',
       type: IsarType.double,
     ),
     r'sortAscending': PropertySchema(
-      id: 180,
+      id: 184,
       name: r'sortAscending',
       type: IsarType.bool,
     ),
     r'sortStrategyIndex': PropertySchema(
-      id: 181,
+      id: 185,
       name: r'sortStrategyIndex',
       type: IsarType.long,
     ),
     r'stackSansDefaultMigrated': PropertySchema(
-      id: 182,
+      id: 186,
       name: r'stackSansDefaultMigrated',
       type: IsarType.bool,
     ),
     r'statusBarBlur': PropertySchema(
-      id: 183,
+      id: 187,
       name: r'statusBarBlur',
       type: IsarType.bool,
     ),
     r'statusBarBlurIntensity': PropertySchema(
-      id: 184,
+      id: 188,
       name: r'statusBarBlurIntensity',
       type: IsarType.double,
     ),
     r'stopOnTaskRemoved': PropertySchema(
-      id: 185,
+      id: 189,
       name: r'stopOnTaskRemoved',
       type: IsarType.bool,
     ),
     r'swipeToSwitchTabs': PropertySchema(
-      id: 186,
+      id: 190,
       name: r'swipeToSwitchTabs',
       type: IsarType.bool,
     ),
     r'useNewFont': PropertySchema(
-      id: 187,
+      id: 191,
       name: r'useNewFont',
       type: IsarType.bool,
     ),
     r'useNewFontLyrics': PropertySchema(
-      id: 188,
+      id: 192,
       name: r'useNewFontLyrics',
       type: IsarType.bool,
     ),
     r'userName': PropertySchema(
-      id: 189,
+      id: 193,
       name: r'userName',
       type: IsarType.string,
     ),
     r'userPhotoPath': PropertySchema(
-      id: 190,
+      id: 194,
       name: r'userPhotoPath',
       type: IsarType.string,
     ),
-    r'volume': PropertySchema(id: 191, name: r'volume', type: IsarType.double),
+    r'volume': PropertySchema(id: 195, name: r'volume', type: IsarType.double),
   },
 
   estimateSize: _appSettingsEstimateSize,
@@ -10828,65 +10848,69 @@ void _appSettingsSerialize(
   writer.writeString(offsets[130], object.playerStyle);
   writer.writeBool(offsets[131], object.playerStyleAccent);
   writer.writeBool(offsets[132], object.playerStyleBlur);
-  writer.writeLong(offsets[133], object.progressBarDesign);
-  writer.writeDouble(offsets[134], object.progressBarThickness);
-  writer.writeBool(offsets[135], object.progressFreezeWhenPaused);
-  writer.writeBool(offsets[136], object.progressGrowThumbOnDrag);
-  writer.writeDouble(offsets[137], object.progressInactiveOpacity);
-  writer.writeDouble(offsets[138], object.progressThumbGap);
-  writer.writeDouble(offsets[139], object.progressThumbHeight);
-  writer.writeLong(offsets[140], object.progressThumbStyle);
-  writer.writeDouble(offsets[141], object.progressThumbWidth);
-  writer.writeBool(offsets[142], object.progressWaveFromStart);
-  writer.writeDouble(offsets[143], object.progressWaveHeight);
-  writer.writeDouble(offsets[144], object.progressWaveLength);
-  writer.writeDouble(offsets[145], object.progressWaveSpeed);
-  writer.writeLong(offsets[146], object.qualityBadgeColors);
-  writer.writeLong(offsets[147], object.qualityBadgeFields);
-  writer.writeLong(offsets[148], object.qualityBadgeIcon);
-  writer.writeLong(offsets[149], object.qualityBadgeLayout);
-  writer.writeLong(offsets[150], object.qualityBadgeLook);
-  writer.writeLong(offsets[151], object.qualityBadgeSeparator);
-  writer.writeLong(offsets[152], object.qualityBadgeShape);
-  writer.writeLong(offsets[153], object.repeatMode);
-  writer.writeBool(offsets[154], object.resumeAfterCall);
-  writer.writeBool(offsets[155], object.resumeOnBluetoothConnect);
-  writer.writeBool(offsets[156], object.resumeOnStart);
-  writer.writeBool(offsets[157], object.saveDynamicColor);
-  writer.writeBool(offsets[158], object.searchPlaysOnlySong);
-  writer.writeBool(offsets[159], object.segmentedUtilityButtons);
-  writer.writeString(offsets[160], object.selectedAvatarAsset);
-  writer.writeBool(offsets[161], object.settingsV2);
-  writer.writeBool(offsets[162], object.settingsV3);
-  writer.writeDouble(offsets[163], object.sheetBlurIntensity);
-  writer.writeBool(offsets[164], object.showAlbumInQuickPicks);
-  writer.writeBool(offsets[165], object.showAlbumNextToArtist);
-  writer.writeBool(offsets[166], object.showCachedSongs);
-  writer.writeBool(offsets[167], object.showHeaderProfilePhoto);
-  writer.writeBool(offsets[168], object.showHomeAlbums);
-  writer.writeBool(offsets[169], object.showHomeArtists);
-  writer.writeBool(offsets[170], object.showHomeGenres);
-  writer.writeBool(offsets[171], object.showHomePlaylists);
-  writer.writeBool(offsets[172], object.showHomeRecent);
-  writer.writeBool(offsets[173], object.showLyricsRomanization);
-  writer.writeBool(offsets[174], object.showLyricsTranslation);
-  writer.writeBool(offsets[175], object.showPerformanceOptimizer);
-  writer.writeBool(offsets[176], object.showQualityBadge);
-  writer.writeBool(offsets[177], object.showRemainingTime);
-  writer.writeBool(offsets[178], object.shuffle);
-  writer.writeDouble(offsets[179], object.songsDarkness);
-  writer.writeBool(offsets[180], object.sortAscending);
-  writer.writeLong(offsets[181], object.sortStrategyIndex);
-  writer.writeBool(offsets[182], object.stackSansDefaultMigrated);
-  writer.writeBool(offsets[183], object.statusBarBlur);
-  writer.writeDouble(offsets[184], object.statusBarBlurIntensity);
-  writer.writeBool(offsets[185], object.stopOnTaskRemoved);
-  writer.writeBool(offsets[186], object.swipeToSwitchTabs);
-  writer.writeBool(offsets[187], object.useNewFont);
-  writer.writeBool(offsets[188], object.useNewFontLyrics);
-  writer.writeString(offsets[189], object.userName);
-  writer.writeString(offsets[190], object.userPhotoPath);
-  writer.writeDouble(offsets[191], object.volume);
+  writer.writeBool(offsets[133], object.progressAmbientFx);
+  writer.writeLong(offsets[134], object.progressBarDesign);
+  writer.writeDouble(offsets[135], object.progressBarThickness);
+  writer.writeBool(offsets[136], object.progressBeatFx);
+  writer.writeBool(offsets[137], object.progressDragFx);
+  writer.writeBool(offsets[138], object.progressEffectsOn);
+  writer.writeBool(offsets[139], object.progressFreezeWhenPaused);
+  writer.writeBool(offsets[140], object.progressGrowThumbOnDrag);
+  writer.writeDouble(offsets[141], object.progressInactiveOpacity);
+  writer.writeDouble(offsets[142], object.progressThumbGap);
+  writer.writeDouble(offsets[143], object.progressThumbHeight);
+  writer.writeLong(offsets[144], object.progressThumbStyle);
+  writer.writeDouble(offsets[145], object.progressThumbWidth);
+  writer.writeBool(offsets[146], object.progressWaveFromStart);
+  writer.writeDouble(offsets[147], object.progressWaveHeight);
+  writer.writeDouble(offsets[148], object.progressWaveLength);
+  writer.writeDouble(offsets[149], object.progressWaveSpeed);
+  writer.writeLong(offsets[150], object.qualityBadgeColors);
+  writer.writeLong(offsets[151], object.qualityBadgeFields);
+  writer.writeLong(offsets[152], object.qualityBadgeIcon);
+  writer.writeLong(offsets[153], object.qualityBadgeLayout);
+  writer.writeLong(offsets[154], object.qualityBadgeLook);
+  writer.writeLong(offsets[155], object.qualityBadgeSeparator);
+  writer.writeLong(offsets[156], object.qualityBadgeShape);
+  writer.writeLong(offsets[157], object.repeatMode);
+  writer.writeBool(offsets[158], object.resumeAfterCall);
+  writer.writeBool(offsets[159], object.resumeOnBluetoothConnect);
+  writer.writeBool(offsets[160], object.resumeOnStart);
+  writer.writeBool(offsets[161], object.saveDynamicColor);
+  writer.writeBool(offsets[162], object.searchPlaysOnlySong);
+  writer.writeBool(offsets[163], object.segmentedUtilityButtons);
+  writer.writeString(offsets[164], object.selectedAvatarAsset);
+  writer.writeBool(offsets[165], object.settingsV2);
+  writer.writeBool(offsets[166], object.settingsV3);
+  writer.writeDouble(offsets[167], object.sheetBlurIntensity);
+  writer.writeBool(offsets[168], object.showAlbumInQuickPicks);
+  writer.writeBool(offsets[169], object.showAlbumNextToArtist);
+  writer.writeBool(offsets[170], object.showCachedSongs);
+  writer.writeBool(offsets[171], object.showHeaderProfilePhoto);
+  writer.writeBool(offsets[172], object.showHomeAlbums);
+  writer.writeBool(offsets[173], object.showHomeArtists);
+  writer.writeBool(offsets[174], object.showHomeGenres);
+  writer.writeBool(offsets[175], object.showHomePlaylists);
+  writer.writeBool(offsets[176], object.showHomeRecent);
+  writer.writeBool(offsets[177], object.showLyricsRomanization);
+  writer.writeBool(offsets[178], object.showLyricsTranslation);
+  writer.writeBool(offsets[179], object.showPerformanceOptimizer);
+  writer.writeBool(offsets[180], object.showQualityBadge);
+  writer.writeBool(offsets[181], object.showRemainingTime);
+  writer.writeBool(offsets[182], object.shuffle);
+  writer.writeDouble(offsets[183], object.songsDarkness);
+  writer.writeBool(offsets[184], object.sortAscending);
+  writer.writeLong(offsets[185], object.sortStrategyIndex);
+  writer.writeBool(offsets[186], object.stackSansDefaultMigrated);
+  writer.writeBool(offsets[187], object.statusBarBlur);
+  writer.writeDouble(offsets[188], object.statusBarBlurIntensity);
+  writer.writeBool(offsets[189], object.stopOnTaskRemoved);
+  writer.writeBool(offsets[190], object.swipeToSwitchTabs);
+  writer.writeBool(offsets[191], object.useNewFont);
+  writer.writeBool(offsets[192], object.useNewFontLyrics);
+  writer.writeString(offsets[193], object.userName);
+  writer.writeString(offsets[194], object.userPhotoPath);
+  writer.writeDouble(offsets[195], object.volume);
 }
 
 AppSettings _appSettingsDeserialize(
@@ -11030,65 +11054,69 @@ AppSettings _appSettingsDeserialize(
   object.playerStyle = reader.readString(offsets[130]);
   object.playerStyleAccent = reader.readBool(offsets[131]);
   object.playerStyleBlur = reader.readBool(offsets[132]);
-  object.progressBarDesign = reader.readLongOrNull(offsets[133]);
-  object.progressBarThickness = reader.readDoubleOrNull(offsets[134]);
-  object.progressFreezeWhenPaused = reader.readBool(offsets[135]);
-  object.progressGrowThumbOnDrag = reader.readBool(offsets[136]);
-  object.progressInactiveOpacity = reader.readDoubleOrNull(offsets[137]);
-  object.progressThumbGap = reader.readDoubleOrNull(offsets[138]);
-  object.progressThumbHeight = reader.readDoubleOrNull(offsets[139]);
-  object.progressThumbStyle = reader.readLongOrNull(offsets[140]);
-  object.progressThumbWidth = reader.readDoubleOrNull(offsets[141]);
-  object.progressWaveFromStart = reader.readBool(offsets[142]);
-  object.progressWaveHeight = reader.readDoubleOrNull(offsets[143]);
-  object.progressWaveLength = reader.readDoubleOrNull(offsets[144]);
-  object.progressWaveSpeed = reader.readDoubleOrNull(offsets[145]);
-  object.qualityBadgeColors = reader.readLongOrNull(offsets[146]);
-  object.qualityBadgeFields = reader.readLongOrNull(offsets[147]);
-  object.qualityBadgeIcon = reader.readLongOrNull(offsets[148]);
-  object.qualityBadgeLayout = reader.readLongOrNull(offsets[149]);
-  object.qualityBadgeLook = reader.readLongOrNull(offsets[150]);
-  object.qualityBadgeSeparator = reader.readLongOrNull(offsets[151]);
-  object.qualityBadgeShape = reader.readLongOrNull(offsets[152]);
-  object.repeatMode = reader.readLong(offsets[153]);
-  object.resumeAfterCall = reader.readBool(offsets[154]);
-  object.resumeOnBluetoothConnect = reader.readBool(offsets[155]);
-  object.resumeOnStart = reader.readBool(offsets[156]);
-  object.saveDynamicColor = reader.readBool(offsets[157]);
-  object.searchPlaysOnlySong = reader.readBool(offsets[158]);
-  object.segmentedUtilityButtons = reader.readBool(offsets[159]);
-  object.selectedAvatarAsset = reader.readString(offsets[160]);
-  object.settingsV2 = reader.readBool(offsets[161]);
-  object.settingsV3 = reader.readBool(offsets[162]);
-  object.sheetBlurIntensity = reader.readDouble(offsets[163]);
-  object.showAlbumInQuickPicks = reader.readBool(offsets[164]);
-  object.showAlbumNextToArtist = reader.readBool(offsets[165]);
-  object.showCachedSongs = reader.readBool(offsets[166]);
-  object.showHeaderProfilePhoto = reader.readBool(offsets[167]);
-  object.showHomeAlbums = reader.readBool(offsets[168]);
-  object.showHomeArtists = reader.readBool(offsets[169]);
-  object.showHomeGenres = reader.readBool(offsets[170]);
-  object.showHomePlaylists = reader.readBoolOrNull(offsets[171]);
-  object.showHomeRecent = reader.readBool(offsets[172]);
-  object.showLyricsRomanization = reader.readBool(offsets[173]);
-  object.showLyricsTranslation = reader.readBool(offsets[174]);
-  object.showPerformanceOptimizer = reader.readBool(offsets[175]);
-  object.showQualityBadge = reader.readBool(offsets[176]);
-  object.showRemainingTime = reader.readBoolOrNull(offsets[177]);
-  object.shuffle = reader.readBool(offsets[178]);
-  object.songsDarkness = reader.readDouble(offsets[179]);
-  object.sortAscending = reader.readBool(offsets[180]);
-  object.sortStrategyIndex = reader.readLong(offsets[181]);
-  object.stackSansDefaultMigrated = reader.readBool(offsets[182]);
-  object.statusBarBlur = reader.readBool(offsets[183]);
-  object.statusBarBlurIntensity = reader.readDouble(offsets[184]);
-  object.stopOnTaskRemoved = reader.readBool(offsets[185]);
-  object.swipeToSwitchTabs = reader.readBool(offsets[186]);
-  object.useNewFont = reader.readBool(offsets[187]);
-  object.useNewFontLyrics = reader.readBool(offsets[188]);
-  object.userName = reader.readString(offsets[189]);
-  object.userPhotoPath = reader.readString(offsets[190]);
-  object.volume = reader.readDouble(offsets[191]);
+  object.progressAmbientFx = reader.readBoolOrNull(offsets[133]);
+  object.progressBarDesign = reader.readLongOrNull(offsets[134]);
+  object.progressBarThickness = reader.readDoubleOrNull(offsets[135]);
+  object.progressBeatFx = reader.readBoolOrNull(offsets[136]);
+  object.progressDragFx = reader.readBoolOrNull(offsets[137]);
+  object.progressEffectsOn = reader.readBoolOrNull(offsets[138]);
+  object.progressFreezeWhenPaused = reader.readBool(offsets[139]);
+  object.progressGrowThumbOnDrag = reader.readBool(offsets[140]);
+  object.progressInactiveOpacity = reader.readDoubleOrNull(offsets[141]);
+  object.progressThumbGap = reader.readDoubleOrNull(offsets[142]);
+  object.progressThumbHeight = reader.readDoubleOrNull(offsets[143]);
+  object.progressThumbStyle = reader.readLongOrNull(offsets[144]);
+  object.progressThumbWidth = reader.readDoubleOrNull(offsets[145]);
+  object.progressWaveFromStart = reader.readBool(offsets[146]);
+  object.progressWaveHeight = reader.readDoubleOrNull(offsets[147]);
+  object.progressWaveLength = reader.readDoubleOrNull(offsets[148]);
+  object.progressWaveSpeed = reader.readDoubleOrNull(offsets[149]);
+  object.qualityBadgeColors = reader.readLongOrNull(offsets[150]);
+  object.qualityBadgeFields = reader.readLongOrNull(offsets[151]);
+  object.qualityBadgeIcon = reader.readLongOrNull(offsets[152]);
+  object.qualityBadgeLayout = reader.readLongOrNull(offsets[153]);
+  object.qualityBadgeLook = reader.readLongOrNull(offsets[154]);
+  object.qualityBadgeSeparator = reader.readLongOrNull(offsets[155]);
+  object.qualityBadgeShape = reader.readLongOrNull(offsets[156]);
+  object.repeatMode = reader.readLong(offsets[157]);
+  object.resumeAfterCall = reader.readBool(offsets[158]);
+  object.resumeOnBluetoothConnect = reader.readBool(offsets[159]);
+  object.resumeOnStart = reader.readBool(offsets[160]);
+  object.saveDynamicColor = reader.readBool(offsets[161]);
+  object.searchPlaysOnlySong = reader.readBool(offsets[162]);
+  object.segmentedUtilityButtons = reader.readBool(offsets[163]);
+  object.selectedAvatarAsset = reader.readString(offsets[164]);
+  object.settingsV2 = reader.readBool(offsets[165]);
+  object.settingsV3 = reader.readBool(offsets[166]);
+  object.sheetBlurIntensity = reader.readDouble(offsets[167]);
+  object.showAlbumInQuickPicks = reader.readBool(offsets[168]);
+  object.showAlbumNextToArtist = reader.readBool(offsets[169]);
+  object.showCachedSongs = reader.readBool(offsets[170]);
+  object.showHeaderProfilePhoto = reader.readBool(offsets[171]);
+  object.showHomeAlbums = reader.readBool(offsets[172]);
+  object.showHomeArtists = reader.readBool(offsets[173]);
+  object.showHomeGenres = reader.readBool(offsets[174]);
+  object.showHomePlaylists = reader.readBoolOrNull(offsets[175]);
+  object.showHomeRecent = reader.readBool(offsets[176]);
+  object.showLyricsRomanization = reader.readBool(offsets[177]);
+  object.showLyricsTranslation = reader.readBool(offsets[178]);
+  object.showPerformanceOptimizer = reader.readBool(offsets[179]);
+  object.showQualityBadge = reader.readBool(offsets[180]);
+  object.showRemainingTime = reader.readBoolOrNull(offsets[181]);
+  object.shuffle = reader.readBool(offsets[182]);
+  object.songsDarkness = reader.readDouble(offsets[183]);
+  object.sortAscending = reader.readBool(offsets[184]);
+  object.sortStrategyIndex = reader.readLong(offsets[185]);
+  object.stackSansDefaultMigrated = reader.readBool(offsets[186]);
+  object.statusBarBlur = reader.readBool(offsets[187]);
+  object.statusBarBlurIntensity = reader.readDouble(offsets[188]);
+  object.stopOnTaskRemoved = reader.readBool(offsets[189]);
+  object.swipeToSwitchTabs = reader.readBool(offsets[190]);
+  object.useNewFont = reader.readBool(offsets[191]);
+  object.useNewFontLyrics = reader.readBool(offsets[192]);
+  object.userName = reader.readString(offsets[193]);
+  object.userPhotoPath = reader.readString(offsets[194]);
+  object.volume = reader.readDouble(offsets[195]);
   return object;
 }
 
@@ -11366,39 +11394,39 @@ P _appSettingsDeserializeProp<P>(
     case 132:
       return (reader.readBool(offset)) as P;
     case 133:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 134:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 135:
-      return (reader.readBool(offset)) as P;
-    case 136:
-      return (reader.readBool(offset)) as P;
-    case 137:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 138:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 139:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 140:
       return (reader.readLongOrNull(offset)) as P;
+    case 135:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 136:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 137:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 138:
+      return (reader.readBoolOrNull(offset)) as P;
+    case 139:
+      return (reader.readBool(offset)) as P;
+    case 140:
+      return (reader.readBool(offset)) as P;
     case 141:
       return (reader.readDoubleOrNull(offset)) as P;
     case 142:
-      return (reader.readBool(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 143:
       return (reader.readDoubleOrNull(offset)) as P;
     case 144:
-      return (reader.readDoubleOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 145:
       return (reader.readDoubleOrNull(offset)) as P;
     case 146:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 147:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 148:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 149:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readDoubleOrNull(offset)) as P;
     case 150:
       return (reader.readLongOrNull(offset)) as P;
     case 151:
@@ -11406,35 +11434,35 @@ P _appSettingsDeserializeProp<P>(
     case 152:
       return (reader.readLongOrNull(offset)) as P;
     case 153:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 154:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 155:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 156:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 157:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 158:
       return (reader.readBool(offset)) as P;
     case 159:
       return (reader.readBool(offset)) as P;
     case 160:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 161:
       return (reader.readBool(offset)) as P;
     case 162:
       return (reader.readBool(offset)) as P;
     case 163:
-      return (reader.readDouble(offset)) as P;
-    case 164:
       return (reader.readBool(offset)) as P;
+    case 164:
+      return (reader.readString(offset)) as P;
     case 165:
       return (reader.readBool(offset)) as P;
     case 166:
       return (reader.readBool(offset)) as P;
     case 167:
-      return (reader.readBool(offset)) as P;
+      return (reader.readDouble(offset)) as P;
     case 168:
       return (reader.readBool(offset)) as P;
     case 169:
@@ -11442,7 +11470,7 @@ P _appSettingsDeserializeProp<P>(
     case 170:
       return (reader.readBool(offset)) as P;
     case 171:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 172:
       return (reader.readBool(offset)) as P;
     case 173:
@@ -11450,38 +11478,46 @@ P _appSettingsDeserializeProp<P>(
     case 174:
       return (reader.readBool(offset)) as P;
     case 175:
-      return (reader.readBool(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 176:
       return (reader.readBool(offset)) as P;
     case 177:
-      return (reader.readBoolOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 178:
       return (reader.readBool(offset)) as P;
     case 179:
-      return (reader.readDouble(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 180:
       return (reader.readBool(offset)) as P;
     case 181:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 182:
       return (reader.readBool(offset)) as P;
     case 183:
-      return (reader.readBool(offset)) as P;
-    case 184:
       return (reader.readDouble(offset)) as P;
-    case 185:
+    case 184:
       return (reader.readBool(offset)) as P;
+    case 185:
+      return (reader.readLong(offset)) as P;
     case 186:
       return (reader.readBool(offset)) as P;
     case 187:
       return (reader.readBool(offset)) as P;
     case 188:
-      return (reader.readBool(offset)) as P;
+      return (reader.readDouble(offset)) as P;
     case 189:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 190:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 191:
+      return (reader.readBool(offset)) as P;
+    case 192:
+      return (reader.readBool(offset)) as P;
+    case 193:
+      return (reader.readString(offset)) as P;
+    case 194:
+      return (reader.readString(offset)) as P;
+    case 195:
       return (reader.readDouble(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -19217,6 +19253,33 @@ extension AppSettingsQueryFilter
   }
 
   QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressAmbientFxIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'progressAmbientFx'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressAmbientFxIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'progressAmbientFx'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressAmbientFxEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'progressAmbientFx', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
   progressBarDesignIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -19378,6 +19441,87 @@ extension AppSettingsQueryFilter
 
           epsilon: epsilon,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressBeatFxIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'progressBeatFx'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressBeatFxIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'progressBeatFx'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressBeatFxEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'progressBeatFx', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressDragFxIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'progressDragFx'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressDragFxIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'progressDragFx'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressDragFxEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'progressDragFx', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressEffectsOnIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'progressEffectsOn'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressEffectsOnIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'progressEffectsOn'),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  progressEffectsOnEqualTo(bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'progressEffectsOn', value: value),
       );
     });
   }
@@ -23546,6 +23690,20 @@ extension AppSettingsQuerySortBy
   }
 
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByProgressAmbientFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressAmbientFx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByProgressAmbientFxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressAmbientFx', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
   sortByProgressBarDesign() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'progressBarDesign', Sort.asc);
@@ -23570,6 +23728,46 @@ extension AppSettingsQuerySortBy
   sortByProgressBarThicknessDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'progressBarThickness', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByProgressBeatFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressBeatFx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByProgressBeatFxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressBeatFx', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByProgressDragFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressDragFx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByProgressDragFxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressDragFx', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByProgressEffectsOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressEffectsOn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByProgressEffectsOnDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressEffectsOn', Sort.desc);
     });
   }
 
@@ -26063,6 +26261,20 @@ extension AppSettingsQuerySortThenBy
   }
 
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByProgressAmbientFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressAmbientFx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByProgressAmbientFxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressAmbientFx', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
   thenByProgressBarDesign() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'progressBarDesign', Sort.asc);
@@ -26087,6 +26299,46 @@ extension AppSettingsQuerySortThenBy
   thenByProgressBarThicknessDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'progressBarThickness', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByProgressBeatFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressBeatFx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByProgressBeatFxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressBeatFx', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByProgressDragFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressDragFx', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByProgressDragFxDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressDragFx', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByProgressEffectsOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressEffectsOn', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByProgressEffectsOnDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressEffectsOn', Sort.desc);
     });
   }
 
@@ -27817,6 +28069,13 @@ extension AppSettingsQueryWhereDistinct
   }
 
   QueryBuilder<AppSettings, AppSettings, QDistinct>
+  distinctByProgressAmbientFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'progressAmbientFx');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct>
   distinctByProgressBarDesign() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'progressBarDesign');
@@ -27827,6 +28086,25 @@ extension AppSettingsQueryWhereDistinct
   distinctByProgressBarThickness() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'progressBarThickness');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct> distinctByProgressBeatFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'progressBeatFx');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct> distinctByProgressDragFx() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'progressDragFx');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct>
+  distinctByProgressEffectsOn() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'progressEffectsOn');
     });
   }
 
@@ -29119,6 +29397,13 @@ extension AppSettingsQueryProperty
     });
   }
 
+  QueryBuilder<AppSettings, bool?, QQueryOperations>
+  progressAmbientFxProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'progressAmbientFx');
+    });
+  }
+
   QueryBuilder<AppSettings, int?, QQueryOperations>
   progressBarDesignProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -29130,6 +29415,25 @@ extension AppSettingsQueryProperty
   progressBarThicknessProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'progressBarThickness');
+    });
+  }
+
+  QueryBuilder<AppSettings, bool?, QQueryOperations> progressBeatFxProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'progressBeatFx');
+    });
+  }
+
+  QueryBuilder<AppSettings, bool?, QQueryOperations> progressDragFxProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'progressDragFx');
+    });
+  }
+
+  QueryBuilder<AppSettings, bool?, QQueryOperations>
+  progressEffectsOnProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'progressEffectsOn');
     });
   }
 
@@ -29505,6 +29809,1563 @@ extension AppSettingsQueryProperty
   QueryBuilder<AppSettings, double, QQueryOperations> volumeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'volume');
+    });
+  }
+}
+
+// coverage:ignore-file
+// ignore_for_file: duplicate_ignore, non_constant_identifier_names, constant_identifier_names, invalid_use_of_protected_member, unnecessary_cast, prefer_const_constructors, lines_longer_than_80_chars, require_trailing_commas, inference_failure_on_function_invocation, unnecessary_parenthesis, unnecessary_raw_strings, unnecessary_null_checks, join_return_with_assignment, prefer_final_locals, avoid_js_rounded_ints, avoid_positional_boolean_parameters, always_specify_types, experimental_member_use
+
+extension GetTrustedDeviceCollection on Isar {
+  IsarCollection<TrustedDevice> get trustedDevices => this.collection();
+}
+
+const TrustedDeviceSchema = CollectionSchema(
+  name: r'TrustedDevice',
+  id: -5886672128197132756,
+  properties: {
+    r'deviceId': PropertySchema(
+      id: 0,
+      name: r'deviceId',
+      type: IsarType.string,
+    ),
+    r'deviceName': PropertySchema(
+      id: 1,
+      name: r'deviceName',
+      type: IsarType.string,
+    ),
+    r'lastSeenAt': PropertySchema(
+      id: 2,
+      name: r'lastSeenAt',
+      type: IsarType.dateTime,
+    ),
+    r'pairedAt': PropertySchema(
+      id: 3,
+      name: r'pairedAt',
+      type: IsarType.dateTime,
+    ),
+    r'platform': PropertySchema(
+      id: 4,
+      name: r'platform',
+      type: IsarType.string,
+    ),
+    r'publicKeyBase64': PropertySchema(
+      id: 5,
+      name: r'publicKeyBase64',
+      type: IsarType.string,
+    ),
+    r'sharedSecretBase64': PropertySchema(
+      id: 6,
+      name: r'sharedSecretBase64',
+      type: IsarType.string,
+    ),
+  },
+
+  estimateSize: _trustedDeviceEstimateSize,
+  serialize: _trustedDeviceSerialize,
+  deserialize: _trustedDeviceDeserialize,
+  deserializeProp: _trustedDeviceDeserializeProp,
+  idName: r'id',
+  indexes: {
+    r'deviceId': IndexSchema(
+      id: 4442814072367132509,
+      name: r'deviceId',
+      unique: true,
+      replace: true,
+      properties: [
+        IndexPropertySchema(
+          name: r'deviceId',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+      ],
+    ),
+  },
+  links: {},
+  embeddedSchemas: {},
+
+  getId: _trustedDeviceGetId,
+  getLinks: _trustedDeviceGetLinks,
+  attach: _trustedDeviceAttach,
+  version: '3.4.1',
+);
+
+int _trustedDeviceEstimateSize(
+  TrustedDevice object,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  var bytesCount = offsets.last;
+  bytesCount += 3 + object.deviceId.length * 3;
+  bytesCount += 3 + object.deviceName.length * 3;
+  bytesCount += 3 + object.platform.length * 3;
+  bytesCount += 3 + object.publicKeyBase64.length * 3;
+  bytesCount += 3 + object.sharedSecretBase64.length * 3;
+  return bytesCount;
+}
+
+void _trustedDeviceSerialize(
+  TrustedDevice object,
+  IsarWriter writer,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  writer.writeString(offsets[0], object.deviceId);
+  writer.writeString(offsets[1], object.deviceName);
+  writer.writeDateTime(offsets[2], object.lastSeenAt);
+  writer.writeDateTime(offsets[3], object.pairedAt);
+  writer.writeString(offsets[4], object.platform);
+  writer.writeString(offsets[5], object.publicKeyBase64);
+  writer.writeString(offsets[6], object.sharedSecretBase64);
+}
+
+TrustedDevice _trustedDeviceDeserialize(
+  Id id,
+  IsarReader reader,
+  List<int> offsets,
+  Map<Type, List<int>> allOffsets,
+) {
+  final object = TrustedDevice();
+  object.deviceId = reader.readString(offsets[0]);
+  object.deviceName = reader.readString(offsets[1]);
+  object.id = id;
+  object.lastSeenAt = reader.readDateTime(offsets[2]);
+  object.pairedAt = reader.readDateTime(offsets[3]);
+  object.platform = reader.readString(offsets[4]);
+  object.publicKeyBase64 = reader.readString(offsets[5]);
+  object.sharedSecretBase64 = reader.readString(offsets[6]);
+  return object;
+}
+
+P _trustedDeviceDeserializeProp<P>(
+  IsarReader reader,
+  int propertyId,
+  int offset,
+  Map<Type, List<int>> allOffsets,
+) {
+  switch (propertyId) {
+    case 0:
+      return (reader.readString(offset)) as P;
+    case 1:
+      return (reader.readString(offset)) as P;
+    case 2:
+      return (reader.readDateTime(offset)) as P;
+    case 3:
+      return (reader.readDateTime(offset)) as P;
+    case 4:
+      return (reader.readString(offset)) as P;
+    case 5:
+      return (reader.readString(offset)) as P;
+    case 6:
+      return (reader.readString(offset)) as P;
+    default:
+      throw IsarError('Unknown property with id $propertyId');
+  }
+}
+
+Id _trustedDeviceGetId(TrustedDevice object) {
+  return object.id;
+}
+
+List<IsarLinkBase<dynamic>> _trustedDeviceGetLinks(TrustedDevice object) {
+  return [];
+}
+
+void _trustedDeviceAttach(
+  IsarCollection<dynamic> col,
+  Id id,
+  TrustedDevice object,
+) {
+  object.id = id;
+}
+
+extension TrustedDeviceByIndex on IsarCollection<TrustedDevice> {
+  Future<TrustedDevice?> getByDeviceId(String deviceId) {
+    return getByIndex(r'deviceId', [deviceId]);
+  }
+
+  TrustedDevice? getByDeviceIdSync(String deviceId) {
+    return getByIndexSync(r'deviceId', [deviceId]);
+  }
+
+  Future<bool> deleteByDeviceId(String deviceId) {
+    return deleteByIndex(r'deviceId', [deviceId]);
+  }
+
+  bool deleteByDeviceIdSync(String deviceId) {
+    return deleteByIndexSync(r'deviceId', [deviceId]);
+  }
+
+  Future<List<TrustedDevice?>> getAllByDeviceId(List<String> deviceIdValues) {
+    final values = deviceIdValues.map((e) => [e]).toList();
+    return getAllByIndex(r'deviceId', values);
+  }
+
+  List<TrustedDevice?> getAllByDeviceIdSync(List<String> deviceIdValues) {
+    final values = deviceIdValues.map((e) => [e]).toList();
+    return getAllByIndexSync(r'deviceId', values);
+  }
+
+  Future<int> deleteAllByDeviceId(List<String> deviceIdValues) {
+    final values = deviceIdValues.map((e) => [e]).toList();
+    return deleteAllByIndex(r'deviceId', values);
+  }
+
+  int deleteAllByDeviceIdSync(List<String> deviceIdValues) {
+    final values = deviceIdValues.map((e) => [e]).toList();
+    return deleteAllByIndexSync(r'deviceId', values);
+  }
+
+  Future<Id> putByDeviceId(TrustedDevice object) {
+    return putByIndex(r'deviceId', object);
+  }
+
+  Id putByDeviceIdSync(TrustedDevice object, {bool saveLinks = true}) {
+    return putByIndexSync(r'deviceId', object, saveLinks: saveLinks);
+  }
+
+  Future<List<Id>> putAllByDeviceId(List<TrustedDevice> objects) {
+    return putAllByIndex(r'deviceId', objects);
+  }
+
+  List<Id> putAllByDeviceIdSync(
+    List<TrustedDevice> objects, {
+    bool saveLinks = true,
+  }) {
+    return putAllByIndexSync(r'deviceId', objects, saveLinks: saveLinks);
+  }
+}
+
+extension TrustedDeviceQueryWhereSort
+    on QueryBuilder<TrustedDevice, TrustedDevice, QWhere> {
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhere> anyId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(const IdWhereClause.any());
+    });
+  }
+}
+
+extension TrustedDeviceQueryWhere
+    on QueryBuilder<TrustedDevice, TrustedDevice, QWhereClause> {
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhereClause> idEqualTo(
+    Id id,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhereClause> idNotEqualTo(
+    Id id,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            )
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IdWhereClause.greaterThan(lower: id, includeLower: false),
+            )
+            .addWhereClause(
+              IdWhereClause.lessThan(upper: id, includeUpper: false),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhereClause> idGreaterThan(
+    Id id, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.greaterThan(lower: id, includeLower: include),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhereClause> idLessThan(
+    Id id, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.lessThan(upper: id, includeUpper: include),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhereClause> idBetween(
+    Id lowerId,
+    Id upperId, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IdWhereClause.between(
+          lower: lowerId,
+          includeLower: includeLower,
+          upper: upperId,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhereClause> deviceIdEqualTo(
+    String deviceId,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'deviceId', value: [deviceId]),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterWhereClause>
+  deviceIdNotEqualTo(String deviceId) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'deviceId',
+                lower: [],
+                upper: [deviceId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'deviceId',
+                lower: [deviceId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'deviceId',
+                lower: [deviceId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'deviceId',
+                lower: [],
+                upper: [deviceId],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+}
+
+extension TrustedDeviceQueryFilter
+    on QueryBuilder<TrustedDevice, TrustedDevice, QFilterCondition> {
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'deviceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'deviceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'deviceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'deviceId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'deviceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'deviceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'deviceId',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'deviceId',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'deviceId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceIdIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'deviceId', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'deviceName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'deviceName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'deviceName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'deviceName',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'deviceName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'deviceName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'deviceName',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'deviceName',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'deviceName', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  deviceNameIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'deviceName', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition> idEqualTo(
+    Id value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'id', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  idGreaterThan(Id value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition> idLessThan(
+    Id value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition> idBetween(
+    Id lower,
+    Id upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'id',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  lastSeenAtEqualTo(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'lastSeenAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  lastSeenAtGreaterThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'lastSeenAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  lastSeenAtLessThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'lastSeenAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  lastSeenAtBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'lastSeenAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  pairedAtEqualTo(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'pairedAt', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  pairedAtGreaterThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'pairedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  pairedAtLessThan(DateTime value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'pairedAt',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  pairedAtBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'pairedAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformEqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'platform',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformGreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'platform',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'platform',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformBetween(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'platform',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'platform',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'platform',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'platform',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'platform',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'platform', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  platformIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'platform', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64EqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'publicKeyBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64GreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'publicKeyBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64LessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'publicKeyBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64Between(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'publicKeyBase64',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64StartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'publicKeyBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64EndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'publicKeyBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64Contains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'publicKeyBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64Matches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'publicKeyBase64',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64IsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'publicKeyBase64', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  publicKeyBase64IsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'publicKeyBase64', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64EqualTo(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'sharedSecretBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64GreaterThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'sharedSecretBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64LessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'sharedSecretBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64Between(
+    String lower,
+    String upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'sharedSecretBase64',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64StartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'sharedSecretBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64EndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'sharedSecretBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64Contains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'sharedSecretBase64',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64Matches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'sharedSecretBase64',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64IsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'sharedSecretBase64', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterFilterCondition>
+  sharedSecretBase64IsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'sharedSecretBase64', value: ''),
+      );
+    });
+  }
+}
+
+extension TrustedDeviceQueryObject
+    on QueryBuilder<TrustedDevice, TrustedDevice, QFilterCondition> {}
+
+extension TrustedDeviceQueryLinks
+    on QueryBuilder<TrustedDevice, TrustedDevice, QFilterCondition> {}
+
+extension TrustedDeviceQuerySortBy
+    on QueryBuilder<TrustedDevice, TrustedDevice, QSortBy> {
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> sortByDeviceId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortByDeviceIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> sortByDeviceName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortByDeviceNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceName', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> sortByLastSeenAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastSeenAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortByLastSeenAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastSeenAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> sortByPairedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pairedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortByPairedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pairedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> sortByPlatform() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'platform', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortByPlatformDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'platform', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortByPublicKeyBase64() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'publicKeyBase64', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortByPublicKeyBase64Desc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'publicKeyBase64', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortBySharedSecretBase64() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharedSecretBase64', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  sortBySharedSecretBase64Desc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharedSecretBase64', Sort.desc);
+    });
+  }
+}
+
+extension TrustedDeviceQuerySortThenBy
+    on QueryBuilder<TrustedDevice, TrustedDevice, QSortThenBy> {
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> thenByDeviceId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenByDeviceIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> thenByDeviceName() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceName', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenByDeviceNameDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'deviceName', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> thenById() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> thenByIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'id', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> thenByLastSeenAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastSeenAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenByLastSeenAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastSeenAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> thenByPairedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pairedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenByPairedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pairedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy> thenByPlatform() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'platform', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenByPlatformDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'platform', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenByPublicKeyBase64() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'publicKeyBase64', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenByPublicKeyBase64Desc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'publicKeyBase64', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenBySharedSecretBase64() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharedSecretBase64', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QAfterSortBy>
+  thenBySharedSecretBase64Desc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'sharedSecretBase64', Sort.desc);
+    });
+  }
+}
+
+extension TrustedDeviceQueryWhereDistinct
+    on QueryBuilder<TrustedDevice, TrustedDevice, QDistinct> {
+  QueryBuilder<TrustedDevice, TrustedDevice, QDistinct> distinctByDeviceId({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'deviceId', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QDistinct> distinctByDeviceName({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'deviceName', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QDistinct> distinctByLastSeenAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'lastSeenAt');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QDistinct> distinctByPairedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'pairedAt');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QDistinct> distinctByPlatform({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'platform', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QDistinct>
+  distinctByPublicKeyBase64({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'publicKeyBase64',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<TrustedDevice, TrustedDevice, QDistinct>
+  distinctBySharedSecretBase64({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'sharedSecretBase64',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+}
+
+extension TrustedDeviceQueryProperty
+    on QueryBuilder<TrustedDevice, TrustedDevice, QQueryProperty> {
+  QueryBuilder<TrustedDevice, int, QQueryOperations> idProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, String, QQueryOperations> deviceIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'deviceId');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, String, QQueryOperations> deviceNameProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'deviceName');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, DateTime, QQueryOperations> lastSeenAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lastSeenAt');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, DateTime, QQueryOperations> pairedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'pairedAt');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, String, QQueryOperations> platformProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'platform');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, String, QQueryOperations>
+  publicKeyBase64Property() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'publicKeyBase64');
+    });
+  }
+
+  QueryBuilder<TrustedDevice, String, QQueryOperations>
+  sharedSecretBase64Property() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'sharedSecretBase64');
     });
   }
 }

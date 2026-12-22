@@ -1,3 +1,5 @@
+import 'package:looper_player/core/motion/app_routes.dart';
+import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
@@ -127,6 +129,7 @@ class _SleepTimerSheetContentState
             ..._buildSection(
               title: l10n.stopByTime,
               valueLabel: l10n.minutesShort(_customMinutes),
+              canDecrease: _customMinutes > 1,
               accentColor: accentColor,
               onMinus: () {
                 if (_customMinutes > 1) setState(() => _customMinutes--);
@@ -145,6 +148,7 @@ class _SleepTimerSheetContentState
             ..._buildSection(
               title: l10n.stopBySongCount,
               valueLabel: l10n.songsCountTitle(_customSongs),
+              canDecrease: _customSongs > 1,
               accentColor: accentColor,
               onMinus: () {
                 if (_customSongs > 1) setState(() => _customSongs--);
@@ -160,29 +164,42 @@ class _SleepTimerSheetContentState
               ],
             ),
             const SizedBox(height: AppSpacing.s24),
-            if (isSleepTimerActive)
-              ElevatedButton.icon(
-                onPressed: () {
-                  AppHaptics.medium();
-                  ref.read(playbackProvider.notifier).stopSleepTimer();
-                  Navigator.pop(context);
-                },
-                icon: const Icon(LucideIcons.xCircle, size: 20),
-                label: Text(
-                  l10n.cancelSleepTimer,
-                  style: AppFonts.jostStyle(fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.redAccent.withValues(alpha: 0.2),
-                  foregroundColor: Colors.redAccent,
-                  elevation: 0,
-                  side: const BorderSide(color: Colors.redAccent, width: 1),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
-                ),
-              ),
+            AnimatedSize(
+              duration: Motion.reducedOf(context)
+                  ? Duration.zero
+                  : AppDurations.short4,
+              curve: AppCurves.standard,
+              alignment: Alignment.topCenter,
+              child: isSleepTimerActive
+                  ? ElevatedButton.icon(
+                      onPressed: () {
+                        AppHaptics.medium();
+                        ref.read(playbackProvider.notifier).stopSleepTimer();
+                        Navigator.pop(context);
+                      },
+                      icon: const Icon(LucideIcons.xCircle, size: 20),
+                      label: Text(
+                        l10n.cancelSleepTimer,
+                        style: AppFonts.jostStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.redAccent.withValues(alpha: 0.2),
+                        foregroundColor: Colors.redAccent,
+                        elevation: 0,
+                        side: const BorderSide(
+                          color: Colors.redAccent,
+                          width: 1,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s16,
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ],
         ),
       ),
@@ -198,6 +215,10 @@ class _SleepTimerSheetContentState
       );
     }
 
+    final routeAnim = ModalRoute.of(context)?.animation;
+    if (routeAnim != null) {
+      return FrozenByAnimations(animations: [routeAnim], child: sheetContent);
+    }
     return sheetContent;
   }
 
@@ -207,6 +228,7 @@ class _SleepTimerSheetContentState
   List<Widget> _buildSection({
     required String title,
     required String valueLabel,
+    required bool canDecrease,
     required Color accentColor,
     required VoidCallback onMinus,
     required VoidCallback onPlus,
@@ -214,15 +236,19 @@ class _SleepTimerSheetContentState
     required List<Widget> chips,
   }) {
     final l10n = AppLocalizations.of(context)!;
+    final reduced = Motion.reducedOf(context);
 
-    Widget stepButton(IconData icon, VoidCallback onStep) => IconButton(
-      onPressed: () {
-        AppHaptics.light();
-        onStep();
-      },
-      icon: Icon(icon, color: Colors.white70),
+    Widget stepButton(IconData icon, VoidCallback? onStep) => IconButton(
+      onPressed: onStep == null
+          ? null
+          : () {
+              AppHaptics.selection();
+              onStep();
+            },
+      icon: Icon(icon, color: onStep == null ? Colors.white24 : Colors.white70),
       style: IconButton.styleFrom(
         backgroundColor: Colors.white10,
+        disabledBackgroundColor: Colors.white.withValues(alpha: 0.04),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
@@ -252,14 +278,21 @@ class _SleepTimerSheetContentState
           children: [
             Row(
               children: [
-                stepButton(LucideIcons.minus, onMinus),
+                stepButton(LucideIcons.minus, canDecrease ? onMinus : null),
                 const SizedBox(width: AppSpacing.s16),
-                Text(
-                  valueLabel,
-                  style: AppFonts.jostStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                AnimatedSwitcher(
+                  duration: reduced ? Duration.zero : AppDurations.short3,
+                  transitionBuilder: (child, anim) =>
+                      FadeTransition(opacity: anim, child: child),
+                  child: Text(
+                    valueLabel,
+                    key: ValueKey(valueLabel),
+                    style: AppFonts.jostStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s16),
@@ -304,11 +337,13 @@ class _SleepTimerSheetContentState
   }
 
   void _startTimer(Duration duration) {
+    AppHaptics.medium();
     ref.read(playbackProvider.notifier).startSleepTimer(duration: duration);
     Navigator.pop(context);
   }
 
   void _startSongs(int count) {
+    AppHaptics.medium();
     ref.read(playbackProvider.notifier).startSleepTimer(songCount: count);
     Navigator.pop(context);
   }
@@ -319,25 +354,24 @@ class _SleepTimerSheetContentState
   }) {
     return Container(
       margin: const EdgeInsets.only(right: AppSpacing.s8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.06),
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-                vertical: AppSpacing.s10,
-              ),
-              child: Text(
-                label,
-                style: AppFonts.jostStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
+      child: BouncyTap(
+        pressedScale: 0.96,
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s10,
+          ),
+          child: Text(
+            label,
+            style: AppFonts.jostStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
             ),
           ),
         ),

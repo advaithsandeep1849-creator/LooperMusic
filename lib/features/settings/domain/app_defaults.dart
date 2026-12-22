@@ -275,6 +275,10 @@ abstract final class AppDefaults {
   static const bool progressWaveFromStart = false;
   static const bool progressFreezeWhenPaused = false;
   static const bool progressGrowThumbOnDrag = true;
+  static const bool progressEffectsOn = true;
+  static const bool progressBeatFx = true;
+  static const bool progressDragFx = true;
+  static const bool progressAmbientFx = true;
   static const bool disableSquiggle = false;
   static const bool disableAnimatedDuration = false;
 

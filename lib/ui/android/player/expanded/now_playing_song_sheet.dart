@@ -1,3 +1,5 @@
+import 'package:looper_player/core/motion/app_routes.dart';
+import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:flutter/material.dart';
@@ -173,16 +175,19 @@ class NowPlayingSongSheet extends StatelessWidget {
     required VoidCallback onTap,
     required EdgeInsets padding,
     required Widget child,
-  }) => Material(
-    color: _card,
-    borderRadius: _cardRadius,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () {
-        AppHaptics.light();
-        onTap();
-      },
-      child: Padding(padding: padding, child: child),
+  }) => BouncyTap(
+    pressedScale: 0.97,
+    onTap: () {
+      AppHaptics.light();
+      onTap();
+    },
+    child: Container(
+      decoration: const BoxDecoration(
+        color: _card,
+        borderRadius: _cardRadius,
+      ),
+      padding: padding,
+      child: child,
     ),
   );
 
@@ -290,7 +295,7 @@ class NowPlayingSongSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final String album = song.album?.trim() ?? '';
-    return Align(
+    final sheet = Align(
       alignment: Alignment.bottomCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -394,5 +399,9 @@ class NowPlayingSongSheet extends StatelessWidget {
         ),
       ),
     );
+    final routeAnim = ModalRoute.of(context)?.animation;
+    return routeAnim != null
+        ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+        : sheet;
   }
 }

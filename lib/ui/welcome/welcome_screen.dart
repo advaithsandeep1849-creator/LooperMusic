@@ -1,3 +1,5 @@
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'dart:async';
 import 'dart:io';
@@ -547,11 +549,14 @@ const _languages = [
 void _showLanguageSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     backgroundColor: kSetupCard,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
-    builder: (context) => Consumer(
-      builder: (context, ref, _) {
+    builder: (context) {
+      final routeAnim = ModalRoute.of(context)?.animation;
+      final sheet = Consumer(
+        builder: (context, ref, _) {
         final current = ref.watch(settingsProvider.select((s) => s.language));
         final l10n = AppLocalizations.of(context)!;
         return ConstrainedBox(
@@ -590,14 +595,23 @@ void _showLanguageSheet(BuildContext context) {
                   ),
                   trailing: SetupCheck(on: code == current),
                   onTap: () {
-                    ref.read(settingsProvider.notifier).updateLanguage(code);
+                    AppHaptics.selection();
                     Navigator.pop(context);
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => ref
+                          .read(settingsProvider.notifier)
+                          .updateLanguage(code),
+                    );
                   },
                 ),
             ],
           ),
         );
       },
-    ),
+    );
+    return routeAnim != null
+        ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+        : sheet;
+  },
   );
 }

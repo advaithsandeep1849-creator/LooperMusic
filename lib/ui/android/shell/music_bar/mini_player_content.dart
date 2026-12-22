@@ -55,18 +55,7 @@ extension _MiniPlayerContent on PremiumMusicBarState {
                 borderRadius: BorderRadius.circular(artRadius),
                 child: Hero(
                   tag: 'album_art',
-                  child: OptimizedImage(
-                    imagePath:
-                        song.artPath != null &&
-                            !song.artPath!.startsWith('http')
-                        ? song.artPath
-                        : null,
-                    imageUrl:
-                        song.artPath != null && song.artPath!.startsWith('http')
-                        ? song.artPath
-                        : null,
-                    fit: BoxFit.cover,
-                  ),
+                  child: SongArtworkImage(song: song, fit: BoxFit.cover),
                 ),
               ),
             ),
@@ -94,7 +83,7 @@ extension _MiniPlayerContent on PremiumMusicBarState {
             text: artistAlbumLabel(
               song,
               context.l10n,
-              showAlbum: settings.showAlbumNextToArtist as bool,
+              showAlbum: settings.showAlbumNextToArtist,
             ),
             style: AppFonts.jostStyle(
               color: Colors.white.withValues(alpha: 0.65),
@@ -173,7 +162,7 @@ extension _MiniPlayerContent on PremiumMusicBarState {
 
     // 02 · Sections: 3 pieces, 6dp gaps, echoing Classic navbar.
     if (barStyle == MusicBarStyle.sections) {
-      final bool frosted = settings.frostedMusicBar as bool;
+      final bool frosted = settings.frostedMusicBar;
       final Color pieceFill = frosted
           ? PremiumMusicBarState.frostBarColor
           : useBlur

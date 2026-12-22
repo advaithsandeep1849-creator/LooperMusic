@@ -98,6 +98,7 @@ class _AvatarPickerSheetContent extends ConsumerWidget {
             activeThumbColor: accentColor,
             value: dynamicColor,
             onChanged: (value) {
+              AppHaptics.selection();
               ref
                   .read(settingsProvider.notifier)
                   .updateAvatarDynamicColor(value);

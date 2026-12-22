@@ -43,7 +43,7 @@ class DockNavbar extends ConsumerWidget {
       settingsProvider.select((s) => s.navbarBlurSigma),
     );
     final l10n = AppLocalizations.of(context)!;
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom;
     final bool compact = Responsive.isShort(MediaQuery.sizeOf(context));
     final items = [for (final tab in tabs) navTabInfo(tab, l10n)];
     final double pillH = compact ? 54.0 : 70.0;

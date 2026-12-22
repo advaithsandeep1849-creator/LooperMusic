@@ -1432,9 +1432,13 @@ int songsNeedingEnrichment(Ref ref) {
 class ExcludedFolders extends _$ExcludedFolders {
   static const _storeKey = 'excluded_folders';
 
+  /// Every change waits for this: changing the still-empty list first would
+  /// save it over the folders excluded earlier.
+  late Future<void> _loaded;
+
   @override
   List<String> build() {
-    _load();
+    _loaded = _load();
     return [];
   }
 
@@ -1447,6 +1451,7 @@ class ExcludedFolders extends _$ExcludedFolders {
   Future<void> _persist() => LocalJsonStore.write(_storeKey, state);
 
   Future<void> add(String folder) async {
+    await _loaded;
     if (state.contains(folder)) return;
     state = [...state, folder];
     await _persist();
@@ -1473,6 +1478,7 @@ class ExcludedFolders extends _$ExcludedFolders {
   /// always works, instead of the folder staying silently excluded forever
   /// because [remove]'s own scan would recurse right back into this call).
   Future<void> removeQuietly(String folder) async {
+    await _loaded;
     if (!state.contains(folder)) return;
     state = state.where((f) => f != folder).toList();
     await _persist();
@@ -1499,6 +1505,7 @@ class ExcludedFolders extends _$ExcludedFolders {
   /// rescanning itself - used by backup restore, which already triggers one
   /// rescan of its own after every section is merged.
   Future<void> mergeFrom(List<String> imported) async {
+    await _loaded;
     final merged = {...state, ...imported}.toList();
     if (merged.length == state.length) return;
     state = merged;

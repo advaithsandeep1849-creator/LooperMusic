@@ -1,3 +1,5 @@
+import 'package:looper_player/ui/android/player/lyrics/lyrics_route.dart';
+import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/core/services/orientation_policy.dart';
 import 'dart:math' as math;
 import 'dart:ui';
@@ -15,7 +17,7 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/ui/android/player/expanded/android_expanded_player.dart';
 import 'package:looper_player/ui/android/player/expanded/gesture_artwork.dart';
 import 'package:looper_player/ui/android/player/expanded/styled_player_layout.dart';
-import 'package:looper_player/ui/widgets/common/optimized_image.dart';
+import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:looper_player/core/utils/responsive.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/core/utils/music_bar_motion_log.dart';
@@ -239,16 +241,17 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     );
   }
 
-  // Release target: from inside a stretch, always back to the stretched end
-  // (a rubber band, so a small flick while letting go never flips it);
-  // otherwise velocity first, then position.
+  // Release target: from inside a stretch, settle back to the stretched end
+  // (unless flicked firmly downward out of the open end); otherwise velocity
+  // first, then the midpoint (0.5) so catching or releasing past halfway
+  // finishes opening instead of jumping back closed.
   double _releaseTarget(double pixelsPerSecondDy) {
     final double r = _dragController.value;
-    if (r > 1.0) return 1.0;
+    if (r > 1.0) return pixelsPerSecondDy > 250 ? 0.0 : 1.0;
     if (r < 0.0) return 0.0;
     if (pixelsPerSecondDy < -200) return 1.0;
     if (pixelsPerSecondDy > 150) return 0.0;
-    return r > 0.72 ? 1.0 : 0.0;
+    return r > 0.5 ? 1.0 : 0.0;
   }
 
   // Runs every animation frame / drag event. Only feeds the shared notifier -
@@ -403,7 +406,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
       await Navigator.of(context).push(
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) =>
-              const AndroidExpandedPlayer(),
+              const SheetBackdrop(child: AndroidExpandedPlayer()),
           transitionDuration: AppDurations.medium4,
           reverseTransitionDuration: AppDurations.medium2,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -433,7 +436,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                   begin: const Offset(0, 0.12),
                   end: Offset.zero,
                 ).animate(rise),
-                child: child,
+                child: SemanticsWhileStill(animation: animation, child: child),
               ),
             );
           },
@@ -447,6 +450,9 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
   Widget build(BuildContext context) {
     final song = ref.watch(playbackProvider.select((s) => s.currentSong));
     final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final remoteArtworkBytes = ref.watch(
+      playbackProvider.select((s) => s.remoteArtworkBytes),
+    );
     final settings = ref.watch(settingsProvider);
     final useBlur = settings.enableDynamicTheming;
     final motionSettings = ref.watch(animatedArtworkSettingsProvider);
@@ -462,7 +468,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // The expanded panel's background; playerDynamicBackground gives it the
     // art without app-wide Dynamic Theming.
     final showArtBackground =
-        (useBlur || settings.playerDynamicBackground) && song?.artPath != null;
+        (useBlur || settings.playerDynamicBackground) &&
+        (song?.artPath != null || remoteArtworkBytes != null);
     ref.listen<int>(playerCollapseTriggerProvider, (prev, next) {
       if (settings.enableSlideGesture) {
         _isDragging = false;
@@ -820,14 +827,13 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     // At rest the bar shows a still cover: a video or the playing bars there
     // redrew the whole screen, backdrop blur included, on every frame.
     Widget? morphStill;
-    if (song.artPath != null) {
+    if (song.artPath != null || remoteArtworkBytes != null) {
       final double dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
       final double decodeWidth = isLandscape
           ? expandedSlotRect.width
           : windowSize.width;
-      morphImage = OptimizedImage(
-        imagePath: !song.artPath!.startsWith('http') ? song.artPath : null,
-        imageUrl: song.artPath!.startsWith('http') ? song.artPath : null,
+      morphImage = SongArtworkImage(
+        song: song,
         fit: BoxFit.cover,
         cacheWidth: (decodeWidth * dpr).toInt(),
       );
@@ -1297,13 +1303,15 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                                           alpha: minimizedBgColor.a * rest,
                                         ),
                                       );
-                                      if (!isBlurActive || rest <= 0) {
+                                      final double sigma =
+                                          (barBlurSigma * rest).roundToDouble();
+                                      if (!isBlurActive || sigma < 1.0) {
                                         return fill;
                                       }
                                       return BackdropFilter(
                                         filter: ImageFilter.blur(
-                                          sigmaX: barBlurSigma * rest,
-                                          sigmaY: barBlurSigma * rest,
+                                          sigmaX: sigma,
+                                          sigmaY: sigma,
                                         ),
                                         child: fill,
                                       );

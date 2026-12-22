@@ -30,7 +30,20 @@ class PlayerArtworkRect extends _$PlayerArtworkRect {
   @override
   Rect? build() => null;
 
-  void set(Rect? value) => state = value;
+  void set(Rect? value) {
+    final prev = state;
+    // Ignore sub-pixel drift so PositionReporter never triggers a full
+    // PremiumMusicBar rebuild mid-expand for an unchanged artwork slot.
+    if (prev != null &&
+        value != null &&
+        (prev.left - value.left).abs() < 0.5 &&
+        (prev.top - value.top).abs() < 0.5 &&
+        (prev.width - value.width).abs() < 0.5 &&
+        (prev.height - value.height).abs() < 0.5) {
+      return;
+    }
+    state = value;
+  }
 }
 
 @Riverpod(keepAlive: true)

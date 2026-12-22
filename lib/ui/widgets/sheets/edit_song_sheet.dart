@@ -1,4 +1,6 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
@@ -101,7 +103,8 @@ class _EditSongSheetState extends ConsumerState<EditSongSheet> {
       final l10n = AppLocalizations.of(context)!;
       setState(() => _isSaving = false);
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showHapticSnackBar(
+        success ? AppHaptics.success : AppHaptics.error,
         SnackBar(
           content: Text(
             success ? l10n.songInfoUpdated : l10n.failedToSaveChanges,

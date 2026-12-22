@@ -76,7 +76,7 @@ float spikes(vec3 p) {
     float z = 1.0 - (2.0 * i + 1.0) / uSpikes;
     float r = sqrt(max(0.0, 1.0 - z * z));
     float x = length(vec3(cos(a) * r, sin(a) * r, z) - p) / spacing;
-    float b = band(i / uSpikes * 1.25);
+    float b = band(i / max(1.0, uSpikes - 1.0));
     h = max(h, (0.02 + b * b * 0.5) * exp(-2.5 * (sqrt(x * x + 0.02) - 0.14)));
   }
   return h;
@@ -135,9 +135,11 @@ void main() {
       float l = length(p);
       float fr = pow(1.0 - max(0.0, dot(n, -rd)), 4.0);
       float tip = smoothstep(0.72, 1.1, l);
+      vec3 turned = turn(p / l, r);
+      float spikeU = clamp(0.5 - turned.z * 0.5, 0.0, 1.0);
       col = env(reflect(rd, n), 1.5 * (1.0 - smoothstep(0.74, 0.92, l))) * (0.72 + 0.8 * fr) *
                 mix(0.6, 1.0, smoothstep(0.55, 0.8, l)) +
-            pal(band(0.1)) * tip * (0.3 + 0.9 * uBeat);
+            pal(spikeU) * tip * (0.3 + 0.9 * max(uBeat, band(spikeU)));
     }
   }
   fragColor = vec4(clamp(col / (1.0 + col * 0.22) + dither(), 0.0, 1.0), 1.0);

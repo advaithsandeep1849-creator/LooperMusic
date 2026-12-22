@@ -60,7 +60,7 @@ float dither() {
 vec3 look(vec2 p, float folds) {
   float r = max(length(p), 1e-3);
   float part = 3.14159265 / folds;
-  float lr = log(r) + (band(r * 0.62) - 0.25) * 0.2 * uOn;
+  float lr = log(r) + (band(clamp(r * 0.95, 0.0, 1.0)) - 0.25) * 0.22 * uOn;
   float a = (atan(p.y, p.x) + lr * uTwirl + uFlow * 0.06) / part;
   float z = lr / part - uZoom;
   vec2 uv = vec2(abs(mod(a, 2.0) - 1.0), abs(mod(z, 2.0) - 1.0));

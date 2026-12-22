@@ -1,3 +1,4 @@
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:looper_player/ui/android/player/expanded/visualizer_full_screen.dart';
 import 'package:looper_player/features/settings/domain/artwork_visualizer_style.dart';
 import 'package:looper_player/features/settings/presentation/widgets/artwork_visualizer_sheet.dart';
@@ -816,15 +817,16 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     required VoidCallback onTap,
     required Widget child,
     BoxBorder? border,
-  }) => Material(
-    color: Colors.white.withValues(alpha: 0.05),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.ml),
-      side: border is Border ? border.top : BorderSide.none,
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
+  }) => BouncyTap(
+    pressedScale: 0.97,
+    onTap: onTap,
+    child: Material(
+      color: Colors.white.withValues(alpha: 0.05),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.ml),
+        side: border is Border ? border.top : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: SizedBox(height: height, child: child),
     ),
   );
@@ -928,7 +930,10 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                 ),
                 isDownloaded ? l10n.downloaded : l10n.download,
                 isDownloaded
-                    ? () {}
+                    ? () {
+                        AppHaptics.tick();
+                        snack(l10n.downloaded);
+                      }
                     : () {
                         AppHaptics.light();
                         ref
@@ -1069,11 +1074,25 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         _rowTile(
           const Icon(LucideIcons.listX, size: 18, color: Colors.white),
           l10n.removeFromPlaylist,
-          () async {
+          () {
             AppHaptics.medium();
-            await PlaylistService.removeSongFromPlaylist(playlist!, song);
-            if (context.mounted) Navigator.pop(context);
-            snack(l10n.removedFromPlaylist);
+            final targetPlaylist = playlist!;
+            final messenger = ScaffoldMessenger.of(parentContext);
+            Navigator.pop(context);
+            unawaited(() async {
+              await PlaylistService.removeSongFromPlaylist(
+                targetPlaylist,
+                song,
+              );
+              if (!messenger.mounted) return;
+              messenger.showHapticSnackBar(
+                AppHaptics.success,
+                SnackBar(
+                  content: Text(l10n.removedFromPlaylist),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }());
           },
         ),
       if (showEqualizerAndTechnicalInfoOptions && local)
@@ -1116,14 +1135,24 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
           _rowTile(
             const Icon(LucideIcons.history, size: 18, color: Colors.white),
             l10n.removeFromYouTubeHistory,
-            () async {
+            () {
               AppHaptics.light();
-              await YtmActivity.sendFeedback(
-                histMatch.feedbackToken!,
-                removedHistoryVideoId: song.videoId,
-              );
-              if (context.mounted) Navigator.pop(context);
-              snack(l10n.removedFromYouTubeHistory);
+              final messenger = ScaffoldMessenger.of(parentContext);
+              Navigator.pop(context);
+              unawaited(() async {
+                await YtmActivity.sendFeedback(
+                  histMatch.feedbackToken!,
+                  removedHistoryVideoId: song.videoId,
+                );
+                if (!messenger.mounted) return;
+                messenger.showHapticSnackBar(
+                  AppHaptics.success,
+                  SnackBar(
+                    content: Text(l10n.removedFromYouTubeHistory),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }());
             },
           ),
       if (song.isOnline &&
@@ -1132,26 +1161,34 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         _rowTile(
           const Icon(LucideIcons.userX, size: 18, color: Colors.white),
           l10n.blockArtist(song.artist!),
-          () async {
+          () {
             final artist = song.artist!.trim();
             AppHaptics.light();
-            await NotInterestedStore.blockArtist(artist);
-            ref.invalidate(onlineHomeProvider);
-            if (context.mounted) Navigator.pop(context);
-            if (!parentContext.mounted) return;
-            ScaffoldMessenger.of(parentContext).showSnackBar(
-              SnackBar(
-                content: Text(l10n.artistBlocked),
-                behavior: SnackBarBehavior.floating,
-                action: SnackBarAction(
-                  label: l10n.undo,
-                  onPressed: () async {
-                    await NotInterestedStore.unblockArtist(artist);
-                    ref.invalidate(onlineHomeProvider);
-                  },
-                ),
-              ),
+            final messenger = ScaffoldMessenger.of(parentContext);
+            final container = ProviderScope.containerOf(
+              parentContext,
+              listen: false,
             );
+            Navigator.pop(context);
+            unawaited(() async {
+              await NotInterestedStore.blockArtist(artist);
+              container.invalidate(onlineHomeProvider);
+              if (!messenger.mounted) return;
+              messenger.showHapticSnackBar(
+                AppHaptics.success,
+                SnackBar(
+                  content: Text(l10n.artistBlocked),
+                  behavior: SnackBarBehavior.floating,
+                  action: SnackBarAction(
+                    label: l10n.undo,
+                    onPressed: () async {
+                      await NotInterestedStore.unblockArtist(artist);
+                      container.invalidate(onlineHomeProvider);
+                    },
+                  ),
+                ),
+              );
+            }());
           },
         ),
     ];

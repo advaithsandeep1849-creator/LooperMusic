@@ -1,3 +1,4 @@
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -106,25 +107,34 @@ class AppBottomSheetContainer extends ConsumerWidget {
     // (not just given sigma 0) when blur is disabled — otherwise every
     // bottom sheet in the app pays the full blur cost for no visual effect.
     final blurSigma = settings.sheetBlurSigma;
-    Widget content = ClipRRect(
+    final routeAnim = ModalRoute.of(context)?.animation;
+    // Freeze the sheet's own body while the route slides in/out; kept inside
+    // SheetBackdropBlur so _BakedBackdrop still re-positions every frame.
+    final Widget frozenBody = routeAnim != null
+        ? FrozenByAnimations(animations: [routeAnim], child: sheetBody)
+        : sheetBody;
+    final Widget content = ClipRRect(
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(AppRadius.x4l),
         topRight: Radius.circular(AppRadius.x4l),
       ),
       child: useBlur
-          ? SheetBackdropBlur(sigma: blurSigma, child: sheetBody)
-          : sheetBody,
+          ? SheetBackdropBlur(sigma: blurSigma, child: frozenBody)
+          : frozenBody,
     );
 
     if (useBlur) {
+      // SheetBackdropBlur owns the blur (baked while moving, live at rest);
+      // forceNoBlur stops PremiumSection from adding a second BackdropFilter
+      // outside it that would re-blur every frame during open/close/drag.
       return PremiumSection(
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(AppRadius.x4l),
           topRight: Radius.circular(AppRadius.x4l),
         ),
-        useBlur: true,
-        blurAmount: blurSigma,
-        forceBlur: true,
+        useBlur: false,
+        forceNoBlur: true,
+        backgroundColor: Colors.white.withValues(alpha: 0.05),
         useExpanded: false,
         useCenter: false,
         child: content,
@@ -180,12 +190,20 @@ class SheetBackdropBlurState extends State<SheetBackdropBlur>
     );
   }
 
+  void _releaseBaked() {
+    final old = _baked;
+    if (old == null) return;
+    _baked = null;
+    // Defer disposal so the texture isn't freed while the current frame's
+    // display list still references it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
   void _onStatus(AnimationStatus status, {bool rebuild = true}) {
     final moving =
         status == AnimationStatus.forward || status == AnimationStatus.reverse;
     if (moving == _moving && (_baked != null || !moving)) return;
-    _baked?.dispose();
-    _baked = null;
+    _releaseBaked();
     if (moving) {
       final baked = SheetBackdrop.blurredPage(
         _route!,
@@ -207,7 +225,7 @@ class SheetBackdropBlurState extends State<SheetBackdropBlur>
   @override
   void dispose() {
     _route?.animation?.removeStatusListener(_onStatus);
-    _baked?.dispose();
+    _releaseBaked();
     _settle.dispose();
     super.dispose();
   }
@@ -215,7 +233,13 @@ class SheetBackdropBlurState extends State<SheetBackdropBlur>
   @override
   Widget build(BuildContext context) {
     final route = _route;
-    final child = RepaintBoundary(child: widget.child);
+    final routeAnim = route?.animation;
+    // Freeze sheet body while route moves; _BakedBackdrop stays outside so it
+    // can re-place the baked page image every frame.
+    final Widget inner = widget.child is FrozenByAnimations || routeAnim == null
+        ? widget.child
+        : FrozenByAnimations(animations: [routeAnim], child: widget.child);
+    final child = RepaintBoundary(child: inner);
     if (_moving && _baked != null && route is PopupRoute) {
       return _BakedBackdrop(
         image: _baked!,

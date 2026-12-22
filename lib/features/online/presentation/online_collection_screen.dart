@@ -7,6 +7,7 @@ import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/features/online/data/online_api.dart';
@@ -426,6 +427,7 @@ class _OnlineCollectionScreenState
                                                 color: Colors.white,
                                               ),
                                               onSelected: (action) async {
+                                                AppHaptics.light();
                                                 if (action == 'rename') {
                                                   await _renameYouTubePlaylist(
                                                     playlistId,
@@ -444,7 +446,8 @@ class _OnlineCollectionScreenState
                                                   if (!context.mounted) return;
                                                   ScaffoldMessenger.of(
                                                     context,
-                                                  ).showSnackBar(
+                                                  ).showHapticSnackBar(
+                                                    AppHaptics.success,
                                                     SnackBar(
                                                       content: Text(
                                                         l10n.addedTo(title),

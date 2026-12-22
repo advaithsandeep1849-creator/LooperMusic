@@ -1,5 +1,6 @@
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'package:looper_player/core/utils/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
@@ -393,8 +394,8 @@ class _AddToPlaylistSheet extends ConsumerWidget {
                       ),
                     ),
                     for (final ytPlaylist in ytPlaylists)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      BouncyTap(
+                        pressedScale: 0.97,
                         onTap: () {
                           AppHaptics.light();
                           Navigator.pop(context, ytPlaylist);
@@ -491,8 +492,8 @@ class _AddToPlaylistSheet extends ConsumerWidget {
                     Builder(
                       builder: (context) {
                         final hasAll = paths.every(playlist.songPaths.contains);
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        return BouncyTap(
+                          pressedScale: 0.97,
                           onTap: () {
                             AppHaptics.light();
                             Navigator.pop(context, playlist);
@@ -543,12 +544,21 @@ class _AddToPlaylistSheet extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                if (hasAll)
-                                  Icon(
-                                    LucideIcons.checkCircle2,
-                                    size: 20,
-                                    color: accent,
-                                  ),
+                                AnimatedSwitcher(
+                                  duration: Motion.reducedOf(context)
+                                      ? Duration.zero
+                                      : AppDurations.short3,
+                                  child: hasAll
+                                      ? Icon(
+                                          LucideIcons.checkCircle2,
+                                          key: const ValueKey('checked'),
+                                          size: 20,
+                                          color: accent,
+                                        )
+                                      : const SizedBox.shrink(
+                                          key: ValueKey('unchecked'),
+                                        ),
+                                ),
                               ],
                             ),
                           ),

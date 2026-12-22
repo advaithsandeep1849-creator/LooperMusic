@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:looper_player/core/services/support_prompt.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/app_links.dart';
@@ -200,7 +202,7 @@ class _SupportSheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    final frame = ClipRRect(
       borderRadius: AppRadius.sheetTop,
       child: ColoredBox(
         color: AppColors.grey0D,
@@ -270,6 +272,10 @@ class _SupportSheetFrame extends StatelessWidget {
         ),
       ),
     );
+    final routeAnim = ModalRoute.of(context)?.animation;
+    return routeAnim != null
+        ? FrozenByAnimations(animations: [routeAnim], child: frame)
+        : frame;
   }
 }
 
@@ -290,37 +296,37 @@ class _SheetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.grey18,
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: height,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                icon!,
-                const SizedBox(width: AppSpacing.s10),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.settingsStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w500,
-                    color: dim
-                        ? Colors.white.withValues(alpha: 0.5)
-                        : Colors.white,
-                  ),
+    return BouncyTap(
+      pressedScale: 0.97,
+      onTap: onTap,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: AppColors.grey18,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              icon!,
+              const SizedBox(width: AppSpacing.s10),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.settingsStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
+                  color: dim
+                      ? Colors.white.withValues(alpha: 0.5)
+                      : Colors.white,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

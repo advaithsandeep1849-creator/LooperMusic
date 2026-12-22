@@ -33,7 +33,7 @@ class PremiumNavbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom;
     // Landscape phones are short: tighter padding and smaller icon/label.
     final bool compact = Responsive.isShort(MediaQuery.sizeOf(context));
     final items = [for (final tab in tabs) navTabInfo(tab, l10n)];

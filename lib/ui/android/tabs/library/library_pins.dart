@@ -213,7 +213,7 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
       ),
     );
 
-    return DraggableScrollableSheet(
+    final sheet = DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.7,
       maxChildSize: 0.92,
@@ -252,6 +252,8 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
             SliverReorderableList(
               proxyDecorator: reorderLift,
               itemCount: pins.length,
+              onReorderStart: (_) => AppHaptics.selection(),
+              onReorderEnd: (_) => AppHaptics.light(),
               itemBuilder: (context, i) => Material(
                 key: ValueKey(pins[i]),
                 color: Colors.transparent,
@@ -275,5 +277,9 @@ class _CustomizeLibrarySheet extends ConsumerWidget {
         ],
       ),
     );
+    final routeAnim = ModalRoute.of(context)?.animation;
+    return routeAnim != null
+        ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+        : sheet;
   }
 }

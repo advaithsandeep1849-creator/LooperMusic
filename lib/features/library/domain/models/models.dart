@@ -205,6 +205,12 @@ class AppSettings {
   bool progressWaveFromStart = AppDefaults.progressWaveFromStart;
   bool progressFreezeWhenPaused = AppDefaults.progressFreezeWhenPaused;
   bool progressGrowThumbOnDrag = AppDefaults.progressGrowThumbOnDrag;
+  // Reactive effect switches for all progress bar styles. Nullable so
+  // existing databases default to true (on).
+  bool? progressEffectsOn;
+  bool? progressBeatFx;
+  bool? progressDragFx;
+  bool? progressAmbientFx;
 
   // Now Playing artwork visualizer, see ArtworkVisualizerType. Null means
   // none / the default intensity / artwork colors.
@@ -554,4 +560,19 @@ class AppSettings {
   /// Whether liking a song on Now Playing plays the center-screen wavy star
   /// celebration animation. Null on existing installs, treated as true.
   bool? likeCelebrationAnimation;
+}
+
+@collection
+class TrustedDevice {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true, replace: true)
+  late String deviceId;
+
+  late String deviceName;
+  late String platform;
+  late String publicKeyBase64;
+  late String sharedSecretBase64;
+  late DateTime pairedAt;
+  late DateTime lastSeenAt;
 }
