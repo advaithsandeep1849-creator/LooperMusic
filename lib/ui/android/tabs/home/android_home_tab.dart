@@ -113,8 +113,17 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
   AlbumSortOption? _cachedAlbumSort;
   List<Album> _cachedAlbums = const [];
 
+  // First show: Home waits (briefly) for its small queries, then fades in
+  // whole. Without it the hero, Recent and Playlists each popped in a moment
+  // after the page and pushed the rows below them down.
+  static const _firstShowLimit = Duration(milliseconds: 800);
+  bool _shown = false;
+  bool _waitedEnough = false;
+  Timer? _firstShowTimer;
+
   @override
   void dispose() {
+    _firstShowTimer?.cancel();
     ScrollSettler.setScrolling(false);
     _overscroll.dispose();
     _scrolled.dispose();
@@ -324,8 +333,10 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
         ),
       ),
     );
-    final recentSongs = ref.watch(dashboardRecentlyPlayedProvider).value ?? [];
-    final playlists = ref.watch(dashboardPlaylistsProvider).value ?? [];
+    final recentAsync = ref.watch(dashboardRecentlyPlayedProvider);
+    final playlistsAsync = ref.watch(dashboardPlaylistsProvider);
+    final recentSongs = recentAsync.value ?? [];
+    final playlists = playlistsAsync.value ?? [];
 
     final albumSort =
         AlbumSortOption.values[albumSortOptionIndex.clamp(
@@ -462,6 +473,21 @@ class _AndroidHomeTabState extends ConsumerState<AndroidHomeTab>
         ? ref.watch(homeHeroOnlineProvider)
         : null;
     final heroOnline = heroOnlineAsync?.value;
+    if (!_shown) {
+      bool pending(AsyncValue<Object?>? v) =>
+          v != null && !v.hasValue && !v.hasError;
+      if (!_waitedEnough &&
+          (pending(recentAsync) ||
+              pending(playlistsAsync) ||
+              pending(heroOnlineAsync))) {
+        _firstShowTimer ??= Timer(_firstShowLimit, () {
+          if (mounted) setState(() => _waitedEnough = true);
+        });
+        return const LoadStateSwitcher(state: 'loading', child: HomeSkeleton());
+      }
+      _firstShowTimer?.cancel();
+      _shown = true;
+    }
     final useOnlineHero = heroOnline != null && heroOnline.mix.isNotEmpty;
     // While homeHeroOnlineProvider queries playEvents on launch, keep showing
     // the already-loaded online quick picks instead of flashing the local

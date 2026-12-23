@@ -61,9 +61,6 @@ class DbService {
     final active = Isar.getInstance();
     if (!_invalidated && active != null && active.isOpen) {
       _instance = active;
-      LoggerHelper.write(
-        'DbService: Isar database already open, reusing active instance.',
-      );
       return;
     }
 

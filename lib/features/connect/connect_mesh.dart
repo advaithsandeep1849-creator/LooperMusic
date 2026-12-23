@@ -105,8 +105,9 @@ class ConnectMeshRouter {
     _routes.removeWhere((_, route) => route.updatedAt.isBefore(cutoff));
   }
 
-  /// Merges a `mesh_peers` advertisement received from [viaDeviceId].
-  /// Returns `true` if any route was added or improved.
+  /// Merges a `mesh_peers` advertisement received from [viaDeviceId]. It is
+  /// that device's whole list, so a route through it that is missing is gone.
+  /// Returns `true` if any route was added, changed or removed.
   bool ingestAdvertisements({
     required String localDeviceId,
     required String viaDeviceId,
@@ -116,7 +117,15 @@ class ConnectMeshRouter {
   }) {
     final stamp = now ?? DateTime.now();
     pruneExpired(now: stamp);
-    var changed = false;
+    final listed = {
+      for (final raw in entries)
+        if (raw is Map) raw['deviceId'],
+    };
+    final before = _routes.length;
+    _routes.removeWhere(
+      (id, route) => route.viaDeviceId == viaDeviceId && !listed.contains(id),
+    );
+    var changed = _routes.length != before;
 
     for (final raw in entries) {
       if (raw is! Map) continue;
@@ -136,7 +145,7 @@ class ConnectMeshRouter {
       final shouldReplace =
           existing == null ||
           nextHops < existing.hops ||
-          (existing.viaDeviceId == viaDeviceId && nextHops <= existing.hops) ||
+          existing.viaDeviceId == viaDeviceId ||
           stamp.difference(existing.updatedAt) > routeTtl ~/ 2;
       if (!shouldReplace) continue;
 
@@ -210,9 +219,12 @@ class ConnectMeshRouter {
     };
   }
 
-  /// Builds the `peers` payload to gossip to neighbors.
+  /// Builds the `peers` payload to gossip to [forDeviceId]. Routes learned
+  /// from that device are left out: told back to it, a device it just lost
+  /// would look reachable through us.
   List<Map<String, Object?>> buildAdvertisement({
     required Set<String> directPeerIds,
+    String? forDeviceId,
     Map<String, ({String name, String platform, String host, int port, String pubKey})>
     directMetadata = const {},
     DateTime? now,
@@ -233,7 +245,7 @@ class ConnectMeshRouter {
     }
     for (final entry in activeRoutes(directPeerIds: directPeerIds, now: now).entries) {
       final route = entry.value;
-      if (route.hops >= maxHops) continue;
+      if (route.hops >= maxHops || route.viaDeviceId == forDeviceId) continue;
       out.add({
         'deviceId': entry.key,
         'hops': route.hops,

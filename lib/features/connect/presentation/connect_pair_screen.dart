@@ -159,7 +159,10 @@ class _ConnectPairScreenState extends State<ConnectPairScreen> {
           'Moved playback from ${_invite.name} to this device.',
       };
       _showPill(message);
-      if (mounted) Navigator.of(context).pop();
+      // Not if the user already went back: that would close the screen below.
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
     } catch (error) {
       final msg = 'Could not connect to ${_invite.name}: $error';
       _showPill(msg, isError: true);

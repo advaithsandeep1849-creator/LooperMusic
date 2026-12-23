@@ -503,6 +503,20 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
         final tones = v
             ? ref.watch(_vistaTonesProvider(song.artPath ?? '')).asData?.value
             : null;
+        void openConnect() {
+          AppHaptics.selection();
+          showConnectDevicePicker(context);
+        }
+
+        Widget connectIcon(bool active) => Icon(
+          LucideIcons.radio,
+          size: 17 * s,
+          color: !active
+              ? activeColor
+              : useAccentColor
+              ? onActiveColor
+              : (tones?.$2 ?? Colors.black),
+        );
         // Each part of the pill: (highlight from, to, icon centre, icon
         // height), in design units from the pill's left edge.
         Widget part(
@@ -536,18 +550,20 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
                         top: 0,
                         bottom: 0,
                         child: Center(
-                          child: SvgPicture.asset(
-                            '$_icons/vista_$icon.svg',
-                            height: ih * s,
-                            colorFilter: active
-                                ? ColorFilter.mode(
-                                    useAccentColor
-                                        ? onActiveColor
-                                        : (tones?.$2 ?? Colors.black),
-                                    BlendMode.srcIn,
-                                  )
-                                : accentFilter,
-                          ),
+                          child: icon == 'connect'
+                              ? connectIcon(active)
+                              : SvgPicture.asset(
+                                  '$_icons/vista_$icon.svg',
+                                  height: ih * s,
+                                  colorFilter: active
+                                      ? ColorFilter.mode(
+                                          useAccentColor
+                                              ? onActiveColor
+                                              : (tones?.$2 ?? Colors.black),
+                                          BlendMode.srcIn,
+                                        )
+                                      : accentFilter,
+                                ),
                         ),
                       ),
                     ],
@@ -582,19 +598,21 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
                 color: active ? activeColor : _studioCircle,
                 borderRadius: radius,
               ),
-              child: SvgPicture.asset(
-                '$_icons/pill_$icon.svg',
-                width: width * s,
-                height: 41 * s,
-                colorFilter: active
-                    ? ColorFilter.mode(
-                        useAccentColor
-                            ? onActiveColor
-                            : (tones?.$2 ?? Colors.black),
-                        BlendMode.srcIn,
-                      )
-                    : accentFilter,
-              ),
+              child: icon == 'connect'
+                  ? connectIcon(active)
+                  : SvgPicture.asset(
+                      '$_icons/pill_$icon.svg',
+                      width: width * s,
+                      height: 41 * s,
+                      colorFilter: active
+                          ? ColorFilter.mode(
+                              useAccentColor
+                                  ? onActiveColor
+                                  : (tones?.$2 ?? Colors.black),
+                              BlendMode.srcIn,
+                            )
+                          : accentFilter,
+                    ),
             ),
           ),
         );
@@ -605,7 +623,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20.5 * s),
                   child: Container(
-                    width: 141 * s,
+                    width: 183 * s,
                     height: 41 * s,
                     color: _studioCircle,
                     child: Stack(
@@ -624,8 +642,17 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
                           l10n.queue,
                           queue,
                         ),
+                        ConnectStatusBuilder(
+                          builder: (context, active, label) => part(
+                            (91, 133, 110.6, 0),
+                            'connect',
+                            openConnect,
+                            label,
+                            active,
+                          ),
+                        ),
                         part(
-                          (91, 141, 109, 3.2),
+                          (133, 183, 151, 3.2),
                           'more',
                           () => _setMenu(!_menu),
                           'Menu',
@@ -637,7 +664,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
                 ),
               )
             : Center(
-                // Studio / Immersive: three separate parts, 3 apart, only the
+                // Studio / Immersive: four separate parts, 3 apart, only the
                 // outer ends fully round.
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -661,6 +688,17 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
                       () => _setMode(_StudioMode.queue),
                       l10n.queue,
                       queue,
+                    ),
+                    SizedBox(width: 3 * s),
+                    ConnectStatusBuilder(
+                      builder: (context, active, label) => seg(
+                        43,
+                        BorderRadius.circular(4 * s),
+                        'connect',
+                        openConnect,
+                        label,
+                        active,
+                      ),
                     ),
                     SizedBox(width: 3 * s),
                     seg(

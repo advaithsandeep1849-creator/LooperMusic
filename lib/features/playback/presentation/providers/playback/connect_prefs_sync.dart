@@ -469,6 +469,8 @@ class ConnectPrefsSync {
     if (update.isNotEmpty) {
       await isar.writeTxn(() => isar.songs.putAll(update));
     }
+    // Every reconnect sends all likes again; mostly nothing is new.
+    if (update.isEmpty && insert.isEmpty) return;
     if (!_disposed) onLikesChanged();
   }
 }

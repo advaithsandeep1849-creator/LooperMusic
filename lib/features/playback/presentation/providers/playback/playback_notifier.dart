@@ -7,6 +7,7 @@ import 'connect_prefs_sync.dart';
 import 'package:looper_player/features/connect/connect_lan_cache.dart';
 import 'package:looper_player/features/connect/connect_media_share.dart';
 import 'package:looper_player/features/connect/connect_playback_protocol.dart';
+import 'package:looper_player/features/connect/connect_room.dart';
 import 'package:looper_player/features/connect/connect_runtime.dart';
 import 'package:looper_player/features/connect/connect_sync_math.dart';
 import 'package:looper_player/features/connect/presentation/connect_pill.dart';
@@ -75,6 +76,7 @@ part 'listen_tracking.dart';
 part 'maintenance.dart';
 part 'online_hooks.dart';
 part 'connect_listen_together.dart';
+part 'connect_local_hold.dart';
 
 Uint8List? _compressConnectArtwork(Uint8List bytes) {
   if (bytes.isEmpty) return null;
@@ -119,6 +121,13 @@ class Playback extends _$Playback {
   bool isRemoteUpdate = false;
   bool _playbackDisposed = false;
   PlaybackState? _localStateBeforeRemote;
+
+  /// This device's own state while a handoff is arriving, for when it fails.
+  PlaybackState? _localStateBeforeTakeover;
+  bool _engineHeldRemoteTrack = false;
+
+  /// Clears the kept song when a newly controlled device never answers.
+  Timer? _firstSnapshotTimer;
   Timer? _connectPositionTimer;
   Timer? _connectPositionSyncTimer;
   Timer? _remotePositionTimer;
@@ -137,6 +146,12 @@ class Playback extends _$Playback {
   double _ltBaseRate = 1.0;
   DateTime _ltLastSeek = DateTime.fromMillisecondsSinceEpoch(0);
   final ConnectDriftCorrector _ltDrift = ConnectDriftCorrector();
+  final ConnectHostProgress _ltHost = ConnectHostProgress();
+  // Paused from the notification while leading (connect_local_hold.dart).
+  Timer? _holdTimer;
+  Duration _holdFrom = Duration.zero;
+  DateTime _holdAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime? _holdAloneSince;
   int _loadGeneration = 0;
   bool _isTransitionArming = false;
   // The armed incoming song's YouTube loudness, applied at the swap.
@@ -247,8 +262,8 @@ class Playback extends _$Playback {
       ref.read(androidAudioFocusManagerProvider);
     }
     final audioSvc = ref.read(audioServiceProvider);
-    audioSvc.onNext = skipNext;
-    audioSvc.onPrevious = skipPrevious;
+    audioSvc.onNext = () => _onOsSkip(skipNext);
+    audioSvc.onPrevious = () => _onOsSkip(skipPrevious);
     audioSvc.onFavoriteToggle = toggleFavorite;
     // mpv_audio_kit has already applied every command below to mpv by the
     // time it reaches us (see AudioService's callback docs), so these only
@@ -274,6 +289,7 @@ class Playback extends _$Playback {
       ..onZeroLatencyChanged = _onZeroLatencyToggled
       ..onRemotePositionSync = _deferConnectPositionSync
       ..localHandoffBuilder = _buildConnectHandoff
+      ..localTrackFinder = _findConnectTrackHere
       ..onHandoff = _applyConnectHandoff;
     final prefsSync = _prefsSync = ConnectPrefsSync(
       ref,
@@ -347,8 +363,38 @@ class Playback extends _$Playback {
 
   bool get _routesToRemoteDevice => state.isRemoteControl && !isRemoteUpdate;
 
+  /// Tells the connected devices what this phone's user did in the app. What
+  /// another device asked for is announced by the runtime, in its name.
+  void _announce(
+    ConnectActivityKind kind, {
+    String? title,
+    Duration? position,
+  }) {
+    if (isRemoteUpdate || state.isRemoteControl) return;
+    ConnectRuntime.instance.room.byUser(kind, title: title, position: position);
+  }
+
+  void _announceSongChange(PlaybackState? previous, PlaybackState next) {
+    final song = next.currentSong;
+    final old = previous?.currentSong;
+    if (song == null ||
+        identical(song, old) ||
+        next.isRemoteControl ||
+        previous == null ||
+        previous.isRemoteControl) {
+      return;
+    }
+    if (old != null &&
+        ConnectTrackDescriptor.fromSong(old).trackKey ==
+            ConnectTrackDescriptor.fromSong(song).trackKey) {
+      return;
+    }
+    ConnectRuntime.instance.room.songChanged(song.title);
+  }
+
   void _onPlaybackStateChanged(PlaybackState? previous, PlaybackState next) {
     _updateConnectPositionTimer(next);
+    _announceSongChange(previous, next);
     if (isRemoteUpdate || next.isRemoteControl) return;
 
     // Runs on every position tick, so unchanged objects are not compared
@@ -457,6 +503,9 @@ class Playback extends _$Playback {
   /// `position` is the last one reported, up to some 100 ms old.
   Future<({int positionMs, DateTime at})?> _audiblePosition() async {
     final before = DateTime.now();
+    if (_localHold && !state.isRemoteControl) {
+      return (positionMs: _heldPosition.inMilliseconds, at: before);
+    }
     String? raw;
     try {
       raw = await player.getRawProperty('audio-pts');
@@ -487,6 +536,9 @@ class Playback extends _$Playback {
         !state.isRemoteControl ||
         state.remoteTrackKey != trackKey) {
       return;
+    }
+    if (isPlaying) {
+      _ltHost.add(positionMs, DateTime.now().millisecondsSinceEpoch);
     }
     var adjustedMs = positionMs;
     if (isPlaying) {
@@ -550,6 +602,19 @@ class Playback extends _$Playback {
       );
     }
     return ConnectTrackDescriptor.fromSong(song, lanUrl: lanUrl);
+  }
+
+  /// Another device asks for this device's own file of [track]. Never an
+  /// online stream: it can get that itself.
+  Future<ConnectTrackDescriptor?> _findConnectTrackHere(
+    ConnectTrackDescriptor track,
+  ) async {
+    final song = await OnlinePlayback.localTwin(track.toPlaceholderSong());
+    if (song == null || !await File(song.path).exists()) return null;
+    final url = ConnectRuntime.instance.lanUrlFor(song.path);
+    return url == null
+        ? null
+        : ConnectTrackDescriptor.fromSong(song, lanUrl: url);
   }
 
   Map<String, Object?>? _buildConnectSnapshot() {
@@ -777,6 +842,14 @@ class Playback extends _$Playback {
   Future<void> _onConnectTargetChanged(bool isRemoteTarget) async {
     if (isRemoteTarget) {
       if (state.isRemoteControl) return;
+      if (_localHold) {
+        // Not awaited: the first snapshot is dropped until isRemoteControl is
+        // set below. Not published: the new leader must not pause too.
+        final previous = isRemoteUpdate;
+        isRemoteUpdate = true;
+        unawaited(_endLeaderHold(playing: false));
+        isRemoteUpdate = previous;
+      }
       _localStateBeforeRemote = state;
       _remotePositionTimer?.cancel();
       _remotePositionTimer = null;
@@ -803,7 +876,11 @@ class Playback extends _$Playback {
     }
 
     final engineHeldRemoteTrack = await _ltStop();
-    final localState = _localStateBeforeRemote;
+    // Paused from the notification: this phone's own song must not start now.
+    final localState = _localHold
+        ? _localStateBeforeRemote?.copyWith(isPlaying: false)
+        : _localStateBeforeRemote;
+    ConnectRuntime.instance.pausedHere = false;
     _localStateBeforeRemote = null;
     _remotePositionTimer?.cancel();
     _remotePositionTimer = null;
@@ -823,14 +900,26 @@ class Playback extends _$Playback {
       });
       return;
     }
-    await _runRemoteUpdate(() async {
-      state = localState.copyWith(
-        isRemoteControl: false,
-        isPlaying: false,
-        remoteArtworkBytes: null,
-        remoteTrackKey: null,
-      );
-    });
+    if (ConnectRuntime.instance.isTakingOver) {
+      // The other device's song continues here in a moment: keep showing it
+      // instead of flashing this device's old one.
+      _localStateBeforeTakeover = localState;
+      _engineHeldRemoteTrack = engineHeldRemoteTrack;
+      await _runRemoteUpdate(() async {
+        state = localState.copyWith(
+          currentSong: state.currentSong,
+          queue: state.queue,
+          position: state.position,
+          duration: state.duration,
+          remoteArtworkBytes: state.remoteArtworkBytes,
+          remoteTrackKey: state.remoteTrackKey,
+          isRemoteControl: false,
+          isPlaying: false,
+        );
+      });
+      return;
+    }
+    await _restoreLocalState(localState);
     if (engineHeldRemoteTrack && localState.currentSong != null) {
       // The engine was playing along with the other device: put this
       // device's own song back where it was.
@@ -847,8 +936,42 @@ class Playback extends _$Playback {
     if (localState.isPlaying) await _resumeFromUser();
   }
 
-  void _applyConnectSnapshot(ConnectPlaybackSnapshot? snapshot) {
+  Future<void> _restoreLocalState(PlaybackState localState) =>
+      _runRemoteUpdate(() async {
+        LoggerHelper.record(
+          '[connect] own song back: ${localState.currentSong?.title ?? 'none'}',
+        );
+        state = localState.copyWith(
+          isRemoteControl: false,
+          isPlaying: false,
+          remoteArtworkBytes: null,
+          remoteTrackKey: null,
+        );
+      });
+
+  void _applyConnectSnapshot(
+    ConnectPlaybackSnapshot? snapshot, {
+    bool clear = false,
+  }) {
+    _firstSnapshotTimer?.cancel();
+    _firstSnapshotTimer = null;
     if (!state.isRemoteControl) return;
+    if (snapshot == null && !clear) {
+      // Just linked; the first real snapshot is on its way. Emptying the
+      // player until then flashed "No song playing" on every switch.
+      _updateRemotePositionTimer(false);
+      if (state.isPlaying) state = state.copyWith(isPlaying: false);
+      _syncListenTogether();
+      _firstSnapshotTimer = Timer(const Duration(seconds: 3), () {
+        if (_playbackDisposed) return;
+        if (ConnectRuntime.instance.remoteSnapshot != null) return;
+        LoggerHelper.record(
+          '[connect] player emptied: no song from the other device in 3 s',
+        );
+        _applyConnectSnapshot(null, clear: true);
+      });
+      return;
+    }
     final queue =
         snapshot?.queueSummary
             .map((track) => track.toPlaceholderSong())
@@ -874,6 +997,14 @@ class Playback extends _$Playback {
       }
       currentSong ??= remoteTrack.toPlaceholderSong();
       currentSong.isFavorite = _prefsSync?.likedState(currentSong) ?? false;
+      // The same song as on screen: its cover stays until (and unless) the
+      // other device sends one.
+      final shown = state.currentSong;
+      if (shown?.artPath != null &&
+          ConnectTrackDescriptor.fromSong(shown!).trackKey ==
+              remoteTrack.trackKey) {
+        currentSong.artPath ??= shown.artPath;
+      }
     }
     final repeatMode = switch (snapshot?.repeatMode) {
       'one' => RepeatMode.one,
@@ -882,6 +1013,14 @@ class Playback extends _$Playback {
     };
     final trackKey = remoteTrack?.trackKey;
     final trackChanged = state.remoteTrackKey != trackKey;
+    if (trackChanged) {
+      LoggerHelper.record(
+        '[connect] song from the other device: ${remoteTrack?.title ?? 'none'}',
+      );
+    }
+    if (trackChanged || snapshot?.isPlaying != true) {
+      _ltHost.reset(DateTime.now().millisecondsSinceEpoch);
+    }
     var remotePositionMs = snapshot?.positionMs ?? 0;
     if (snapshot != null && snapshot.isPlaying) {
       // Time the snapshot spent on the way, on the sender's clock.
@@ -1360,7 +1499,7 @@ class Playback extends _$Playback {
 
     _subscriptions.add(
       p.stream.playing.skip(1).listen((playing) {
-        if (state.isRemoteControl) return;
+        if (state.isRemoteControl || _localHold) return;
         // Safety net: a faded pause leaves the fade gain at 0, so if mpv
         // starts playing through any path that didn't fade back in
         // (plugin auto-resume, repeat-one, ...) it would play silently.
@@ -1384,6 +1523,15 @@ class Playback extends _$Playback {
         if ((_isTransitioning || state.isBuffering) && !playing) {
           _pauseListenSegment();
           unawaited(_flushListenedTime());
+          return;
+        }
+        // The system's pause can show up here before its command does. The
+        // app's own pause sets isPlaying first, so this one isn't it.
+        if (!playing &&
+            state.isPlaying &&
+            !p.state.playback.playWhenReady &&
+            _leadsZone) {
+          _onRemotePause();
           return;
         }
 
@@ -1419,7 +1567,7 @@ class Playback extends _$Playback {
 
     _subscriptions.add(
       p.stream.position.skip(1).listen((position) {
-        if (state.isRemoteControl) return;
+        if (state.isRemoteControl || _localHold) return;
         if (!state.isScrubbing) {
           // seek() already set state.position to the seek target the
           // instant it was called, before the native player actually
@@ -1614,7 +1762,7 @@ class Playback extends _$Playback {
 
     _subscriptions.add(
       p.stream.completed.skip(1).listen((completed) {
-        if (state.isRemoteControl) return;
+        if (state.isRemoteControl || _localHold) return;
         debugPrint("======== COMPLETED ========");
         debugPrint("completed = $completed");
         debugPrint("position  = ${p.state.playback.position}");
@@ -1751,6 +1899,7 @@ class Playback extends _$Playback {
       _sendRemoteCommand('jump_to_index', arguments: {'index': index});
       return;
     }
+    _announce(ConnectActivityKind.picked);
     if (index >= 0 && index < _playlist.length) {
       final endOfManual = _currentIndex + _manualQueueCount;
       _manualQueueCount = (index < endOfManual) ? endOfManual - index : 0;
@@ -1844,6 +1993,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.picked);
     // Enabling shuffle rearranges the old queue. Preserve its manual entries
     // before that rearrangement changes which songs follow the current one.
     final manualSongs = _manualQueueSongs;
@@ -1902,6 +2052,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.picked);
     _setPlaylist(
       songs,
       manualSongs: _manualQueueSongs,
@@ -1927,6 +2078,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.picked);
     _soloQueue = false;
     _playlist = [song];
     _originalPlaylist = [song];
@@ -1954,6 +2106,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.picked);
     _playlist = [song];
     _originalPlaylist = [song];
     _currentIndex = 0;
@@ -2563,7 +2716,11 @@ class Playback extends _$Playback {
       if (state.repeatMode == RepeatMode.one) {
         _isTransitioning = false;
         player.seek(Duration.zero);
-        ref.read(audioServiceProvider).resume();
+        if (_localHold) {
+          _anchorHold(Duration.zero);
+        } else {
+          ref.read(audioServiceProvider).resume();
+        }
       } else {
         _isTransitioning = true;
         skipNext(isManual: false);
@@ -2619,7 +2776,7 @@ class Playback extends _$Playback {
     _songCompletionTimer?.cancel();
     _pausedForRouteChange = false;
     final settings = ref.read(settingsProvider);
-    if (play && blockDuringCall && settings.audioFocus) {
+    if (play && blockDuringCall && settings.audioFocus && !_localHold) {
       final onCall = await ref.read(audioServiceProvider).isOnCall();
       if (onCall) {
         _showErrorSnackBar(
@@ -2773,7 +2930,8 @@ class Playback extends _$Playback {
       if (song.artPath != null) 'artPath': song.artPath!,
       if (song.duration != null) 'duration': song.duration!,
     };
-    bool targetPlay = play;
+    // Paused from the notification while others listen: load it silently.
+    final bool targetPlay = play && !_localHold;
     final int fadeLength = settings.fadePlayPauseStop
         ? settings.playPauseStopFadeLength
         : 0;
@@ -2833,7 +2991,7 @@ class Playback extends _$Playback {
       _cueScanner.opened(player, song.path);
     }
 
-    if (targetPlay) {
+    if (play) {
       state = state.copyWith(isPlaying: true);
       _updateNotification(forceFresh: true);
       // Note: audio focus itself is requested natively by mpv_audio_kit's own
@@ -3005,6 +3163,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.queued, title: song.title);
     // Remove duplicate upcoming songs if present
     final startSearchIndex = _currentIndex + _manualQueueCount;
     for (int i = _playlist.length - 1; i > startSearchIndex; i--) {
@@ -3110,6 +3269,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.queued, title: song.title);
     // Remove from the upcoming queue (if present) to prevent immediate duplicate playback
     for (int i = _playlist.length - 1; i > _currentIndex; i--) {
       if (_playlist[i].path == song.path) {
@@ -3255,9 +3415,14 @@ class Playback extends _$Playback {
 
   Future<void> togglePlay() async {
     if (_routesToRemoteDevice) {
+      // Play for everyone includes this phone again.
+      if (!state.isPlaying) ConnectRuntime.instance.pausedHere = false;
       _sendRemoteCommand('toggle_play_pause');
       return;
     }
+    _announce(
+      state.isPlaying ? ConnectActivityKind.paused : ConnectActivityKind.played,
+    );
     if (state.isPlaying) {
       await _pauseFromUser();
     } else {
@@ -3268,6 +3433,7 @@ class Playback extends _$Playback {
   /// In-app pause (button, widget, sleep-timer-free paths): fade out, then
   /// pause mpv - unless a play tap superseded the fade in the meantime.
   Future<void> _pauseFromUser() async {
+    if (_localHold) await _endLeaderHold(playing: false);
     ref.read(audioServiceProvider).transitionDirector.pauseTransition();
     _silenceTimer?.cancel();
     _songCompletionTimer?.cancel();
@@ -3402,7 +3568,8 @@ class Playback extends _$Playback {
   // --- OS media-session commands (already applied to mpv, see build()) ---
 
   Future<void> _onRemotePlay() async {
-    if (state.isRemoteControl) return;
+    if (state.isRemoteControl) return _osPlayWhileRemote();
+    if (_localHold) await _endLeaderHold(playing: true);
     _silenceTimer?.cancel();
     state = state.copyWith(isPlaying: true);
     _updateNotification();
@@ -3419,12 +3586,14 @@ class Playback extends _$Playback {
   }
 
   void _onRemotePause() {
-    if (state.isRemoteControl) return;
+    if (state.isRemoteControl) return _osPauseWhileRemote();
+    if (_localHold) return;
     // Only a pause that stopped playback: the plugin also sends one at the
     // start of a call while already paused, and stamping that made the
     // call's Bluetooth route switch read as an unplug that stopped us, so
     // Resume on Bluetooth Connect played the paused song after the call.
     if (state.isPlaying) _lastRemotePauseAt = DateTime.now();
+    if (state.isPlaying && _leadsZone) return _holdLeader();
     // The plugin paused only the player that holds the media session; mid
     // crossfade the other song would play on through a call.
     ref.read(audioServiceProvider).transitionDirector.pauseTransition();
@@ -3440,7 +3609,6 @@ class Playback extends _$Playback {
   }
 
   Future<void> _onRemotePlayPause() async {
-    if (state.isRemoteControl) return;
     // The plugin resolves the toggle against its own play intent and
     // applies it asynchronously; let that land, then follow whichever way
     // it went instead of toggling our own flag (the two can disagree).
@@ -3453,7 +3621,7 @@ class Playback extends _$Playback {
   }
 
   void _onRemoteStop() {
-    if (state.isRemoteControl) return;
+    if (state.isRemoteControl) return _osPauseWhileRemote(unloaded: true);
     // mpv's stop unloads the file; remember where to pick up again.
     _resumePositionAfterStop = state.position;
     _onRemotePause();
@@ -3461,6 +3629,11 @@ class Playback extends _$Playback {
 
   void _onRemoteSeek(Duration target) {
     if (state.isRemoteControl) return;
+    if (_leadsZone) {
+      // The player has already moved; put it back with the others.
+      unawaited(player.seek(state.position).catchError((_) {}));
+      return;
+    }
     _songCompletionTimer?.cancel();
     _lastSeekTime = DateTime.now();
     final clamped = target < Duration.zero
@@ -3478,12 +3651,14 @@ class Playback extends _$Playback {
   void _onRemoteShuffle(bool _) {
     if (state.isRemoteControl) return;
     unawaited(player.setShuffle(false));
+    if (_leadsZone) return;
     unawaited(toggleShuffle());
   }
 
   void _onRemoteRepeat(Loop _) {
     if (state.isRemoteControl) return;
     unawaited(player.setLoop(Loop.off));
+    if (_leadsZone) return;
     nextRepeatMode();
   }
 
@@ -3513,6 +3688,7 @@ class Playback extends _$Playback {
       _sendRemoteCommand('next');
       return;
     }
+    if (isManual) _announce(ConnectActivityKind.next);
     if (_playlist.isEmpty) return;
 
     final director = ref.read(audioServiceProvider).transitionDirector;
@@ -3588,6 +3764,7 @@ class Playback extends _$Playback {
       _sendRemoteCommand('previous', arguments: {'force': force});
       return;
     }
+    _announce(ConnectActivityKind.previous);
     if (_playlist.isEmpty) return;
     final director = ref.read(audioServiceProvider).transitionDirector;
     if (director.isRunning) {
@@ -3626,6 +3803,7 @@ class Playback extends _$Playback {
       _sendRemoteCommand('toggle_shuffle');
       return;
     }
+    _announce(ConnectActivityKind.shuffle);
     final newState = !state.isShuffle;
     state = state.copyWith(isShuffle: newState);
     await ref.read(settingsProvider.notifier).updateShuffle(newState);
@@ -3690,6 +3868,7 @@ class Playback extends _$Playback {
       _sendRemoteCommand('cycle_repeat');
       return;
     }
+    _announce(ConnectActivityKind.repeat);
     final nextMode = RepeatMode
         .values[(state.repeatMode.index + 1) % RepeatMode.values.length];
     state = state.copyWith(repeatMode: nextMode);
@@ -3705,6 +3884,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.volume);
     state = state.copyWith(volume: volume);
     _applyVolume();
     ref.read(settingsProvider.notifier).updateVolume(volume);
@@ -3740,6 +3920,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.seeked, position: position);
     final director = ref.read(audioServiceProvider).transitionDirector;
     if (director.isRunning) {
       // Before the swap the UI still shows the old song, so its position
@@ -3753,6 +3934,7 @@ class Playback extends _$Playback {
 
     _songCompletionTimer?.cancel();
     _lastSeekTime = DateTime.now();
+    if (_localHold) _anchorHold(position);
 
     if (state.isScrubbing && state.isStreaming) {
       _pendingSeek = position;
@@ -3979,6 +4161,7 @@ class Playback extends _$Playback {
       return;
     }
     if (_playlist.isEmpty) return;
+    _announce(ConnectActivityKind.queueChanged);
 
     final targetSongPath = rotationSongPath ?? state.currentSong?.path;
     final rotationIdx = targetSongPath != null
@@ -4045,6 +4228,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.queueChanged);
     if (index >= 0 && index < _playlist.length) {
       final song = _playlist[index];
       final wasCurrent = index == _currentIndex;
@@ -4096,6 +4280,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.queueChanged);
     final current = state.currentSong;
     if (current == null) return clearQueue();
     _soloQueue = true;
@@ -4119,6 +4304,7 @@ class Playback extends _$Playback {
       );
       return;
     }
+    _announce(ConnectActivityKind.cleared);
     _soloQueue = false;
     _playlist = [];
     _originalPlaylist = [];
@@ -4149,11 +4335,21 @@ class Playback extends _$Playback {
           YtmActivity.like(videoId, liked, song: song.toOnlineSong()),
         );
       }
+      ConnectRuntime.instance.room.byUser(
+        liked ? ConnectActivityKind.liked : ConnectActivityKind.unliked,
+        title: song.title,
+      );
       await sync.setLiked(song, liked);
       return;
     }
 
     final newFavoriteState = !song.isFavorite;
+    _announce(
+      newFavoriteState
+          ? ConnectActivityKind.liked
+          : ConnectActivityKind.unliked,
+      title: song.title,
+    );
 
     // Optimistically update in-memory state immediately so UI reacts with 0ms latency
     song.isFavorite = newFavoriteState;
@@ -4740,7 +4936,12 @@ class Playback extends _$Playback {
   Future<void> resumeOnBluetoothConnect() async {
     // The setting is hidden while Manage Audio Focus is off.
     if (!ref.read(settingsProvider).audioFocus) return;
-    if (state.isPlaying || !_pausedForRouteChange) return;
+    if (!_pausedForRouteChange) return;
+    if (_localHold) {
+      // Fell silent when the headphones left; the others played on.
+    } else if (state.isPlaying || state.isRemoteControl) {
+      return;
+    }
     // Headsets reconnect during calls too; the call's end decides then.
     if (await ref.read(audioServiceProvider).isOnCall()) return;
     // A reconnect long after the disconnect shouldn't start music by surprise.
@@ -4750,6 +4951,11 @@ class Playback extends _$Playback {
       return;
     }
     if (!ref.read(settingsProvider).resumeOnBluetoothConnect) return;
+    if (state.isRemoteControl) {
+      _pausedForRouteChange = false;
+      return _osPlayWhileRemote();
+    }
+    if (_localHold) await _endLeaderHold(playing: true);
 
     _silenceTimer?.cancel();
     state = state.copyWith(isPlaying: true);
@@ -4764,6 +4970,8 @@ class Playback extends _$Playback {
   }
 
   void _disposePlayback() {
+    _holdTimer?.cancel();
+    _firstSnapshotTimer?.cancel();
     _replanTimer?.cancel();
     _cueScanner.stop();
     // Best-effort: flush whatever real listening time is pending. There's no

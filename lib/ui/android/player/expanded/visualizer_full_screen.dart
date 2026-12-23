@@ -35,6 +35,9 @@ class VisualizerFullScreenNotifier extends Notifier<VisualizerFullScreen> {
     ref.onDispose(() => _timer?.cancel());
     // Paused, the controls come back and stay.
     ref.listen(playbackProvider.select((s) => s.isPlaying), (_, _) => wake());
+    ref.listen(playbackProvider.select((s) => s.currentSong == null), (_, gone) {
+      if (gone) exit();
+    });
     return VisualizerFullScreen.off;
   }
 

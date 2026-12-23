@@ -97,20 +97,9 @@ class SongArtworkImage extends ConsumerWidget {
             : null,
       ),
     );
-    if (remoteBytes != null && remoteBytes.isNotEmpty) {
-      return Image.memory(
-        remoteBytes,
-        width: width,
-        height: height,
-        fit: fit,
-        gaplessPlayback: true,
-        cacheWidth: cacheWidth,
-        cacheHeight: cacheHeight,
-        errorBuilder: (_, _, _) => placeholder ?? const SizedBox.shrink(),
-      );
-    }
     return OptimizedImage(
       imagePath: song.artPath,
+      bytes: remoteBytes?.isNotEmpty == true ? remoteBytes : null,
       width: width,
       height: height,
       fit: fit,

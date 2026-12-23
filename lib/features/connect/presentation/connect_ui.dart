@@ -7,14 +7,17 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/ui/widgets/common/selected_avatar.dart';
 
 import '../connect_discovery_service.dart';
 import '../connect_profile.dart';
+import '../connect_room.dart';
 import '../connect_runtime.dart';
 
 /// Shared pieces of the Looper Connect screens, in the settings design:
@@ -134,6 +137,123 @@ class ConnectPeerAvatar extends StatelessWidget {
 String connectPeerTitle(String deviceId, String deviceName) {
   final name = ConnectProfiles.instance.peer(deviceId)?.name.trim() ?? '';
   return name.isEmpty ? deviceName : name;
+}
+
+/// How [target] is linked right now; empty when it isn't.
+String connectLinkType(ConnectDeviceTarget target) => !target.isConnected
+    ? ''
+    : target.isRelayed
+    ? 'via mesh (${target.meshHops} ${target.meshHops == 1 ? 'hop' : 'hops'})'
+    : target.isInternet
+    ? currentL10n().connectViaInternet
+    : currentL10n().connectViaLocal;
+
+/// "Asha paused", in the app's language. Used by the pill; an activity list
+/// can use it too.
+String connectActivityText(ConnectActivity activity) {
+  final l10n = currentL10n();
+  final name = activity.byName;
+  final song = activity.title;
+  return switch (activity.kind) {
+    ConnectActivityKind.played => l10n.connectEventPlayed(name),
+    ConnectActivityKind.paused => l10n.connectEventPaused(name),
+    ConnectActivityKind.seeked => l10n.connectEventSeeked(
+      name,
+      UiUtils.formatPlaybackDuration(activity.position ?? Duration.zero),
+    ),
+    ConnectActivityKind.next ||
+    ConnectActivityKind.previous ||
+    ConnectActivityKind.picked =>
+      song == null
+          ? l10n.connectEventSkipped(name)
+          : l10n.connectEventSkippedTo(name, song),
+    ConnectActivityKind.restarted => l10n.connectEventRestarted(name),
+    ConnectActivityKind.liked => l10n.connectEventLiked(name, song ?? ''),
+    ConnectActivityKind.unliked => l10n.connectEventUnliked(name, song ?? ''),
+    ConnectActivityKind.queued when song != null => l10n.connectEventQueued(
+      name,
+      song,
+    ),
+    ConnectActivityKind.queued ||
+    ConnectActivityKind.queueChanged => l10n.connectEventQueueChanged(name),
+    ConnectActivityKind.cleared => l10n.connectEventCleared(name),
+    ConnectActivityKind.shuffle => l10n.connectEventShuffle(name),
+    ConnectActivityKind.repeat => l10n.connectEventRepeat(name),
+    ConnectActivityKind.volume => l10n.connectEventVolume(name),
+    ConnectActivityKind.connected => l10n.connectDeviceOnline(name),
+    ConnectActivityKind.disconnected => l10n.connectEventDisconnected(name),
+    ConnectActivityKind.songChanged => l10n.connectEventNowPlaying(song ?? ''),
+    ConnectActivityKind.modeChanged => l10n.connectEventMode(name),
+  };
+}
+
+IconData connectActivityIcon(ConnectActivityKind kind) => switch (kind) {
+  ConnectActivityKind.played => LucideIcons.play,
+  ConnectActivityKind.paused => LucideIcons.pause,
+  ConnectActivityKind.seeked => LucideIcons.fastForward,
+  ConnectActivityKind.next => LucideIcons.skipForward,
+  ConnectActivityKind.previous => LucideIcons.skipBack,
+  ConnectActivityKind.restarted => LucideIcons.rotateCcw,
+  ConnectActivityKind.picked ||
+  ConnectActivityKind.songChanged => LucideIcons.music,
+  ConnectActivityKind.liked => LucideIcons.heart,
+  ConnectActivityKind.unliked => LucideIcons.heartOff,
+  ConnectActivityKind.queued ||
+  ConnectActivityKind.queueChanged => LucideIcons.listMusic,
+  ConnectActivityKind.cleared => LucideIcons.listX,
+  ConnectActivityKind.shuffle => LucideIcons.shuffle,
+  ConnectActivityKind.repeat => LucideIcons.repeat,
+  ConnectActivityKind.volume => LucideIcons.volume2,
+  ConnectActivityKind.connected ||
+  ConnectActivityKind.modeChanged => LucideIcons.radio,
+  ConnectActivityKind.disconnected => LucideIcons.unplug,
+};
+
+/// What a sync mode means here. Both devices show it when either changes the
+/// mode; null means the other device ended the session.
+String connectModeMessage(ConnectDirection? direction, TrustedDevice device) {
+  final l10n = currentL10n();
+  final name = connectPeerTitle(device.deviceId, device.deviceName);
+  return switch (direction) {
+    ConnectDirection.bothWays => l10n.connectModeBoth(name),
+    ConnectDirection.toThere => l10n.connectModeThere(name),
+    ConnectDirection.toHere => l10n.connectModeHere(name),
+    null => l10n.connectModeEnded(name),
+  };
+}
+
+/// A device's picture, with a green dot while it is [online].
+class ConnectOnlineDot extends StatelessWidget {
+  const ConnectOnlineDot({
+    super.key,
+    required this.online,
+    required this.child,
+  });
+
+  final bool online;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      child,
+      if (online)
+        Positioned(
+          right: -1,
+          bottom: -1,
+          child: Container(
+            width: 13,
+            height: 13,
+            decoration: BoxDecoration(
+              color: AppColors.green,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFF1C1C1C), width: 2),
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Pill button: [primary] is white with black text, otherwise a faint

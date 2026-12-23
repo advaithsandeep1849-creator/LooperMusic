@@ -1,3 +1,4 @@
+import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_route.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/core/services/orientation_policy.dart';
@@ -259,6 +260,8 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
   void _onExpandTick() {
     final double next = FluidPlayerGeometry.progressOf(_dragController.value);
     if (next == _expandProgress.value) return;
+    if (next == 1.0) ActivityLog.log('[player] full screen');
+    if (next == 0.0) ActivityLog.log('[player] mini bar');
     MusicBarMotionLog.noteVisualFeedback();
     dismissFocusWhenPlayerExpands(_expandProgress.value, next);
     _expandProgress.value = next;
@@ -485,10 +488,18 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     });
 
     if (song == null) {
-      // Dismissed: put the bar back at rest, hidden, for the next song.
-      if (_dismissController.value != 0.0) {
+      // Dismissed, or the song went away under the open player (a Connect
+      // mode change to a side with nothing playing): put the bar back at
+      // rest for the next song. Left open, it kept the page under it hidden
+      // with no player to show: a black screen that took no touches.
+      if (_dismissController.value != 0.0 || _dragController.value != 0.0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
+          if (!mounted || ref.read(playbackProvider).currentSong != null) {
+            return;
+          }
+          if (_expandProgress.value > 0.01) {
+            ActivityLog.log('[player] closed: its song was cleared while open');
+          }
           _dismissController.value = 0.0;
           _dragController.value = 0.0;
         });

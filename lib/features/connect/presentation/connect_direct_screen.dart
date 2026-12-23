@@ -13,6 +13,7 @@ import '../connect_direct_codes.dart';
 import '../connect_direct_link.dart';
 import '../connect_discovery_service.dart';
 import '../connect_link.dart';
+import '../connect_routes.dart';
 import '../connect_runtime.dart';
 import 'connect_device_picker.dart';
 import 'connect_scan_screen.dart';
@@ -34,6 +35,7 @@ enum _Step { start, invited, joining, reply, linking, linked }
 
 class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
   final _runtime = ConnectRuntime.instance;
+  late final AppLifecycleListener _lifecycle;
   _Step _step = _Step.start;
   bool _busy = false;
   String? _error;
@@ -41,9 +43,28 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
   String? _invite;
   ConnectDirectJoin? _join;
 
+  /// This phone's addresses, and both phones' once a code was read.
+  ConnectAddresses? _mine;
+  ({ConnectAddresses mine, ConnectAddresses theirs})? _routes;
+
+  Future<void> _checkNetwork() async {
+    try {
+      final mine = await ConnectAddresses.ofThisPhone();
+      LoggerHelper.record('Connect network check: $mine');
+      if (mounted) setState(() => _mine = mine);
+    } catch (error) {
+      LoggerHelper.write('Connect network check failed', error);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    unawaited(_checkNetwork());
+    // Coming back from the settings after switching networks.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_checkNetwork()),
+    );
     final code = widget.code;
     if (code != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _useCode(code));
@@ -52,6 +73,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     // A sent invite stays active in the background; a half-done join doesn't.
     final join = _join;
     if (join != null && _step != _Step.linked) {
@@ -88,6 +110,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _routes = null;
     });
     try {
       final link = await _runtime.createInternetInvite();
@@ -111,6 +134,15 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
   Future<void> _useCode(String text) async {
     if (_busy) return;
     final reply = ConnectDirectReply.tryParse(text);
+    LoggerHelper.record(
+      'Connect code read: ${reply != null
+          ? 'reply'
+          : ConnectDirectInvite.tryParse(text) != null
+          ? 'invite'
+          : hasDirectCode(text)
+          ? 'damaged or another version'
+          : 'none'}, ${text.length} letters',
+    );
     if (reply != null) return _acceptReply(reply);
     final invite = ConnectDirectInvite.tryParse(text);
     if (invite != null) {
@@ -129,11 +161,17 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _routes = null;
       _peerName = reply.name;
     });
     try {
       final accepted = await _runtime.acceptInternetReply(reply);
-      if (mounted) setState(() => _step = _Step.linking);
+      if (mounted) {
+        setState(() {
+          _step = _Step.linking;
+          _routes = _runtime.rtc.routesOf(reply.sid);
+        });
+      }
       await accepted.opened;
       _linked();
     } catch (error) {
@@ -165,6 +203,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _routes = null;
       _peerName = invite.name;
       _step = _Step.joining;
     });
@@ -179,6 +218,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
         return;
       }
       _join = join;
+      _routes = _runtime.rtc.routesOf(join.sid);
       unawaited(
         join.delivered.then((delivered) {
           if (!mounted || _step != _Step.joining || _join != join) return;
@@ -225,6 +265,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
               ),
               const SizedBox(height: AppSpacing.s20),
               ..._body(),
+              if (_step != _Step.linked) ..._network(),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.s16),
                 ConnectNotice(text: _error!, error: true),
@@ -247,6 +288,38 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
       ],
     ),
   );
+
+  /// What this phone's network offers, and what is wrong when the two phones
+  /// have no address in common.
+  List<Widget> _network() {
+    final mine = _routes?.mine ?? _mine;
+    final theirs = _routes?.theirs;
+    if (mine == null) return const [];
+    final l10n = context.l10n;
+    String state(ConnectAddresses a) => [
+      'IPv6: ${a.ipv6.isEmpty ? l10n.connectNetNone : l10n.connectNetReady}',
+      'IPv4: ${a.publicIPv4.isNotEmpty
+          ? l10n.connectNetReady
+          : a.sharedIPv4.isNotEmpty
+          ? l10n.connectNetShared
+          : l10n.connectNetNone}',
+    ].join('\n');
+    final problem = !mine.hasIPv4 && mine.ipv6.isEmpty
+        ? l10n.connectNetOffline
+        : theirs != null && !mine.canReach(theirs)
+        ? (mine.ipv6.isEmpty
+              ? l10n.connectNetNoIpv6Here
+              : l10n.connectNetNoIpv6There(_peerName))
+        : theirs == null && mine.ipv6.isEmpty && mine.publicIPv4.isEmpty
+        ? l10n.connectNetNoIpv6Here
+        : null;
+    return [
+      _gap,
+      _card(l10n.connectNetThisPhone, state(mine)),
+      if (theirs != null) ...[_gap, _card(_peerName, state(theirs))],
+      if (problem != null) ...[_gap, ConnectNotice(text: problem, error: true)],
+    ];
+  }
 
   static const _gap = SizedBox(height: AppSpacing.s12);
 

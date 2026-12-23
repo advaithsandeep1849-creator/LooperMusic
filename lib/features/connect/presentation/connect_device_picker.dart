@@ -6,13 +6,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../connect_discovery_service.dart';
 import '../connect_runtime.dart';
 import 'connect_ui.dart';
 import 'connect_pill.dart';
+
+/// Rebuilds [builder] when a Connect session starts, ends or changes device.
+/// `label` names the Connect button for screen readers and tooltips.
+class ConnectStatusBuilder extends StatelessWidget {
+  const ConnectStatusBuilder({super.key, required this.builder});
+
+  final Widget Function(BuildContext context, bool active, String label)
+  builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final runtime = ConnectRuntime.instance;
+    return ListenableBuilder(
+      listenable: runtime,
+      builder: (context, _) => builder(
+        context,
+        runtime.hasActiveSession,
+        'Looper Connect · '
+        '${runtime.isControllingRemote ? runtime.activeDeviceName : 'Devices'}',
+      ),
+    );
+  }
+}
 
 class ConnectDevicePickerButton extends StatelessWidget {
   const ConnectDevicePickerButton({
@@ -86,6 +111,7 @@ class _ConnectDevicePickerSheetState
   bool _discovering = true;
   bool _connecting = false;
   bool _holdingDiscovery = false;
+  Timer? _scanTimer;
 
   @override
   void initState() {
@@ -95,10 +121,15 @@ class _ConnectDevicePickerSheetState
 
   @override
   void dispose() {
-    if (_holdingDiscovery) {
-      unawaited(_runtime.discovery.stopDiscovery());
-    }
+    _releaseDiscovery();
     super.dispose();
+  }
+
+  void _releaseDiscovery() {
+    _scanTimer?.cancel();
+    if (!_holdingDiscovery) return;
+    _holdingDiscovery = false;
+    unawaited(_runtime.discovery.stopDiscovery());
   }
 
   Future<void> _startLiveDiscovery() async {
@@ -110,8 +141,13 @@ class _ConnectDevicePickerSheetState
     if (!_holdingDiscovery) {
       try {
         _holdingDiscovery = true;
+        _scanTimer = Timer(
+          ConnectDiscoveryService.screenScanTime,
+          _releaseDiscovery,
+        );
         await _runtime.discovery.startDiscovery(onPeerFound: (_) {});
       } catch (error) {
+        _scanTimer?.cancel();
         _holdingDiscovery = false;
         if (mounted) {
           setState(() {
@@ -166,7 +202,7 @@ class _ConnectDevicePickerSheetState
     try {
       await _runtime.selectLocal();
       _showPill('Playback switched to this device.');
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      _close();
     } catch (error) {
       if (mounted) {
         setState(() => _error = 'Could not switch to this device: $error');
@@ -186,16 +222,8 @@ class _ConnectDevicePickerSheetState
     });
     try {
       await _runtime.connect(target, direction);
-      final message = switch (direction) {
-        ConnectDirection.bothWays =>
-          'Listening together with ${target.device.deviceName}.',
-        ConnectDirection.toThere =>
-          'Connected to ${target.device.deviceName}.',
-        ConnectDirection.toHere =>
-          'Moved playback from ${target.device.deviceName} here.',
-      };
-      _showPill(message);
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      _showPill(connectModeMessage(direction, target.device));
+      _close();
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -203,8 +231,36 @@ class _ConnectDevicePickerSheetState
     }
   }
 
-  void _openSettings() {
+  Future<void> _toggleZone(ConnectDeviceTarget target, bool on) async {
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
+    try {
+      if (on) {
+        await _runtime.addToZone(target);
+        _showPill(
+          connectModeMessage(ConnectDirection.bothWays, target.device),
+        );
+      } else {
+        await _runtime.removeFromZone(target.device.deviceId);
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _connecting = false);
+    }
+  }
+
+  /// Closes this sheet, unless it is already closing: a second pop would
+  /// take the home screen with it and leave a black one.
+  void _close() {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     Navigator.of(context, rootNavigator: true).pop();
+  }
+
+  void _openSettings() {
+    _close();
     ref
         .read(appNavigationProvider.notifier)
         .showSettingsCategory(id: 'connect', title: 'Looper Connect');
@@ -217,6 +273,8 @@ class _ConnectDevicePickerSheetState
       builder: (context, _) {
         final remote = _runtime.isControllingRemote;
         final targets = _runtime.availableTargets;
+        final linked = targets.where((t) => t.isConnected).toList();
+        final zone = _runtime.zoneMembers;
         return AppBottomSheetContainer(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.s16,
@@ -226,7 +284,12 @@ class _ConnectDevicePickerSheetState
           ),
           child: Theme(
             data: settingsTheme(Theme.of(context)),
-            child: Column(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -286,6 +349,7 @@ class _ConnectDevicePickerSheetState
                               _runtime.directionFor(target.device.deviceId) !=
                               null,
                           offline: !target.isAvailable,
+                          online: target.isConnected,
                           onTap: null,
                         ),
                         Padding(
@@ -308,6 +372,35 @@ class _ConnectDevicePickerSheetState
                     ],
                   ),
                 ),
+                if (linked.length > 1) ...[
+                  const SizedBox(height: AppSpacing.s12),
+                  SettingsCardBox(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ListTile(
+                          title: Text(context.l10n.connectZoneTitle),
+                          subtitle: Text(context.l10n.connectZoneHint),
+                        ),
+                        for (final target in linked)
+                          SettingsSwitchTile(
+                            title: Text(
+                              connectPeerTitle(
+                                target.device.deviceId,
+                                target.device.deviceName,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            value: zone.contains(target.device.deviceId),
+                            onChanged: _connecting
+                                ? null
+                                : (on) => _toggleZone(target, on),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (_discovering || _connecting) ...[
                   const SizedBox(height: AppSpacing.s12),
                   const ConnectProgressBar(),
@@ -344,6 +437,8 @@ class _ConnectDevicePickerSheetState
                 ),
               ],
             ),
+              ),
+            ),
           ),
         );
       },
@@ -352,25 +447,22 @@ class _ConnectDevicePickerSheetState
 }
 
 String _targetSubtitle(ConnectDeviceTarget target, ConnectRuntime runtime) {
-  final dir = runtime.directionFor(target.device.deviceId);
-  final hopSuffix = target.isRelayed
-      ? ' · via mesh (${target.meshHops} ${target.meshHops == 1 ? 'hop' : 'hops'})'
-      : target.isInternet
-      ? ' · over the internet'
-      : '';
-  final owner = connectPeerTitle(
-    target.device.deviceId,
-    target.device.deviceName,
-  );
-  final devicePrefix = owner == target.device.deviceName
-      ? ''
-      : '${target.device.deviceName} · ';
-  if (dir != null) return '$devicePrefix${_directionLabel(dir)}$hopSuffix';
-  if (target.isConnected) {
-    return '${devicePrefix}Connected$hopSuffix · pick a sync mode';
-  }
-  if (target.peer != null) return '${devicePrefix}Nearby · pick a sync mode';
-  return '${devicePrefix}Not on this Wi-Fi';
+  final device = target.device;
+  final dir = runtime.directionFor(device.deviceId);
+  return [
+    if (target.isConnected) connectLinkType(target),
+    if (connectPeerTitle(device.deviceId, device.deviceName) !=
+        device.deviceName)
+      device.deviceName,
+    if (dir != null)
+      _directionLabel(dir)
+    else if (target.isConnected)
+      'Pick a sync mode'
+    else if (target.peer != null)
+      'Nearby · pick a sync mode'
+    else
+      'Not on this Wi-Fi',
+  ].join(' · ');
 }
 
 String _directionLabel(ConnectDirection? direction) => switch (direction) {
@@ -388,6 +480,7 @@ class _DeviceRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.offline = false,
+    this.online = false,
     this.deviceId,
   });
 
@@ -397,6 +490,9 @@ class _DeviceRow extends StatelessWidget {
   final String subtitle;
   final bool selected;
   final bool offline;
+
+  /// Linked right now, not merely seen nearby.
+  final bool online;
   final VoidCallback? onTap;
 
   @override
@@ -406,10 +502,13 @@ class _DeviceRow extends StatelessWidget {
       onTap: onTap,
       leading: deviceId == null
           ? ConnectDeviceBadge(icon: icon, active: selected)
-          : ConnectPeerAvatar(
-              deviceId: deviceId!,
-              fallbackIcon: icon,
-              active: selected,
+          : ConnectOnlineDot(
+              online: online,
+              child: ConnectPeerAvatar(
+                deviceId: deviceId!,
+                fallbackIcon: icon,
+                active: selected,
+              ),
             ),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),

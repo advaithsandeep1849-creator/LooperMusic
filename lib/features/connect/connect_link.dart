@@ -5,14 +5,18 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:looper_player/core/providers/providers.dart';
+import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'connect_direct_codes.dart';
 import 'connect_lan_cache.dart';
 import 'connect_peer.dart';
 import 'presentation/connect_direct_screen.dart';
 import 'presentation/connect_pair_screen.dart';
+import 'connect_runtime.dart';
 import 'presentation/connect_pill.dart';
+import 'presentation/connect_ui.dart';
 
 /// What a pairing QR carries: enough to reach the device and prove it is the
 /// one shown (its public key), plus the one-time PIN.
@@ -177,6 +181,52 @@ class ConnectLinkHandler with WidgetsBindingObserver {
       'Received “$name”',
       icon: Icons.download_done_rounded,
     );
+    // Nobody is looking: don't leave a stale message for later.
+    bool visible() {
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    }
+
+    ConnectRuntime.instance
+      ..onDeviceOnline = (target) {
+        if (!visible()) return;
+        final device = target.device;
+        final online = currentL10n().connectDeviceOnline(
+          connectPeerTitle(device.deviceId, device.deviceName),
+        );
+        ConnectPill.show(
+          '$online · ${connectLinkType(target)}',
+          icon: LucideIcons.radio,
+          deviceId: device.deviceId,
+        );
+      }
+      ..onModeChangedByPeer = (device, direction) {
+        if (!visible()) return;
+        ConnectPill.show(
+          connectModeMessage(direction, device),
+          icon: LucideIcons.radio,
+          deviceId: device.deviceId,
+        );
+      }
+      ..room.onActivity = (activity) {
+        if (activity.isMine || !activity.kind.inPlayer || !visible()) return;
+        ConnectPill.show(
+          connectActivityText(activity),
+          icon: connectActivityIcon(activity.kind),
+          deviceId: activity.byId,
+          isMinor: true,
+        );
+      }
+      ..room.onMessage = (message) {
+        if (!visible()) return;
+        ConnectPill.show(
+          message.text,
+          title: message.fromName,
+          icon: LucideIcons.messageCircle,
+          deviceId: message.fromId,
+          isPrivate: true,
+        );
+      };
     if (!Platform.isAndroid) return;
     if (!_started) {
       _started = true;

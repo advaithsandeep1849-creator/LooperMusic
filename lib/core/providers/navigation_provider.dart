@@ -63,6 +63,14 @@ class NavigationState {
     this.isPlayerExpanded = false,
   });
 
+  /// For the activity log.
+  @override
+  String toString() => [
+    activeItem.name,
+    ?settingsCategoryId,
+    ?collectionTitle,
+  ].join(' > ');
+
   NavigationState copyWith({
     NavItem? activeItem,
     String? collectionTitle,

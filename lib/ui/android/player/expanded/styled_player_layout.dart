@@ -27,6 +27,7 @@ import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
 import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
+import 'package:looper_player/features/connect/presentation/connect_device_picker.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/features/playback/domain/lyric_models.dart';
 import 'package:looper_player/features/playback/presentation/providers/lyrics/lyrics_notifier.dart';
@@ -40,6 +41,7 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/features/settings/presentation/screens/settings_category_screen.dart'
     show showSettingsCategorySheet;
 import 'package:looper_player/l10n/app_localizations.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:looper_player/ui/widgets/player/artwork_visualizer/artwork_visualizer.dart';
 
@@ -156,6 +158,10 @@ class _Spec {
   final double prevFromBottom;
   final double playFromBottom;
   final double nextFromBottom;
+
+  /// Looper Connect, the last button above the queue: the column is spaced
+  /// evenly with it.
+  final double connectFromBottom;
   final double lyricsTopFromBottom;
   final double lyricsHeight;
   final double bigTitleBottomFromBottom;
@@ -165,6 +171,7 @@ class _Spec {
     required this.prevFromBottom,
     required this.playFromBottom,
     required this.nextFromBottom,
+    required this.connectFromBottom,
     required this.lyricsTopFromBottom,
     required this.lyricsHeight,
     required this.bigTitleBottomFromBottom,
@@ -172,20 +179,22 @@ class _Spec {
 
   static const arc = _Spec(
     chevronFromBottom: 401.5,
-    starFromBottom: 336,
-    prevFromBottom: 271.5,
-    playFromBottom: 205.5,
-    nextFromBottom: 140.5,
+    starFromBottom: 347,
+    prevFromBottom: 292.5,
+    playFromBottom: 237.5,
+    nextFromBottom: 183,
+    connectFromBottom: 128.5,
     lyricsTopFromBottom: 388,
     lyricsHeight: 251,
     bigTitleBottomFromBottom: 59,
   );
   static const linear = _Spec(
     chevronFromBottom: 472.5,
-    starFromBottom: 407,
-    prevFromBottom: 345.5,
-    playFromBottom: 279.5,
-    nextFromBottom: 214.5,
+    starFromBottom: 421,
+    prevFromBottom: 369.5,
+    playFromBottom: 317.5,
+    nextFromBottom: 266,
+    connectFromBottom: 214.5,
     lyricsTopFromBottom: 432,
     lyricsHeight: 251,
     // Above the seek row (its timestamps start at 722).
@@ -193,9 +202,10 @@ class _Spec {
   );
   static const card = _Spec(
     chevronFromBottom: 336,
-    prevFromBottom: 271.5,
-    playFromBottom: 205.5,
-    nextFromBottom: 140.5,
+    prevFromBottom: 283.5,
+    playFromBottom: 231,
+    nextFromBottom: 179,
+    connectFromBottom: 126.5,
     lyricsTopFromBottom: 368,
     lyricsHeight: 251,
     bigTitleBottomFromBottom: 59,
@@ -203,9 +213,10 @@ class _Spec {
   static const asymmetric = _Spec(
     chevronFromBottom: 512,
     starFromBottom: 336,
-    prevFromBottom: 271.5,
-    playFromBottom: 205.5,
-    nextFromBottom: 140.5,
+    prevFromBottom: 283.5,
+    playFromBottom: 231,
+    nextFromBottom: 179,
+    connectFromBottom: 126.5,
     lyricsTopFromBottom: 382,
     lyricsHeight: 251,
     bigTitleBottomFromBottom: 59,
@@ -569,6 +580,16 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                     colorFilter: fullFilter,
                   ),
                 ),
+                FluidSectionMotion.utilityRow,
+              ),
+            ),
+
+            // Looper Connect.
+            centeredAt(
+              cx,
+              spec.connectFromBottom,
+              fade(
+                _ConnectButton.figma(s, fullAccent),
                 FluidSectionMotion.utilityRow,
               ),
             ),
@@ -1007,6 +1028,17 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
           ),
         );
 
+        // Looper Connect, a twin of the chevron on its left.
+        Widget connectBtn({Color? bg}) => _ConnectButton(
+          width: 44 * s,
+          height: 44 * s,
+          iconSize: 19 * s,
+          background: bg ?? Colors.white.withValues(alpha: 0.08),
+          color: Colors.white,
+          activeBackground: c.primary,
+          activeColor: c.onPrimary,
+        );
+
         Widget starBtn({double? radius, Color? bg}) {
           final fullAccent = ref.watch(_fullAccentColorProvider);
           final useFullAccent = fullAccent != Colors.white;
@@ -1248,6 +1280,11 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                     ),
                                   ),
                                 ),
+                                SizedBox(width: 12 * s),
+                                connectBtn(
+                                  bg: Colors.black.withValues(alpha: 0.28),
+                                ),
+                                SizedBox(width: 8 * s),
                                 chevronBtn(
                                   bg: Colors.black.withValues(alpha: 0.28),
                                 ),
@@ -1974,6 +2011,20 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                 widget.onShowOptions();
                               },
                             ),
+                            ConnectStatusBuilder(
+                              builder: (context, active, label) => Semantics(
+                                button: true,
+                                label: label,
+                                child: actionDotBtn(
+                                  icon: LucideIcons.radio,
+                                  active: active,
+                                  onTap: () {
+                                    AppHaptics.light();
+                                    showConnectDevicePicker(context);
+                                  },
+                                ),
+                              ),
+                            ),
                             actionDotBtn(
                               icon: Icons.shuffle_rounded,
                               active: isShuffle,
@@ -2199,7 +2250,14 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                             )
                           else
                             const SizedBox.shrink(),
-                          chevronBtn(),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              connectBtn(),
+                              SizedBox(width: 8 * s),
+                              chevronBtn(),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -2453,7 +2511,14 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                               ],
                             ),
                           ),
-                          chevronBtn(),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              connectBtn(),
+                              SizedBox(width: 8 * s),
+                              chevronBtn(),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -3467,6 +3532,67 @@ class _IconTapState extends State<_IconTap> {
       ),
     );
   }
+}
+
+/// Looper Connect in the round (or pill) buttons of the styled players:
+/// quiet like its neighbours, filled while a session is on.
+class _ConnectButton extends StatelessWidget {
+  final double width;
+  final double height;
+  final double iconSize;
+  final Color background;
+  final Color color;
+  final Color activeBackground;
+  final Color activeColor;
+  const _ConnectButton({
+    required this.width,
+    required this.height,
+    required this.iconSize,
+    required this.background,
+    required this.color,
+    required this.activeBackground,
+    required this.activeColor,
+  });
+
+  /// The 30-unit circle of the Figma players, a twin of the chevron / queue.
+  factory _ConnectButton.figma(double s, Color accent) => _ConnectButton(
+    width: 30 * s,
+    height: 30 * s,
+    iconSize: 14 * s,
+    background: accent.withValues(alpha: 0.05),
+    color: accent,
+    // Brighter, not solid: a filled circle outshone the play button.
+    activeBackground: accent.withValues(alpha: 0.24),
+    activeColor: accent,
+  );
+
+  @override
+  Widget build(BuildContext context) => ConnectStatusBuilder(
+    builder: (context, active, label) => _IconTap(
+      semanticLabel: label,
+      // At least 44 to touch, also around the 30-unit circle.
+      size: math.max(44, math.max(width, height)),
+      onTap: () {
+        AppHaptics.light();
+        showConnectDevicePicker(context);
+      },
+      child: AnimatedContainer(
+        duration: AppDurations.short4,
+        width: width,
+        height: height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? activeBackground : background,
+          borderRadius: BorderRadius.circular(height / 2),
+        ),
+        child: Icon(
+          LucideIcons.radio,
+          size: iconSize,
+          color: active ? activeColor : color,
+        ),
+      ),
+    ),
+  );
 }
 
 class _PlayPauseButton extends ConsumerWidget {
@@ -5150,25 +5276,34 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
 
         // Transport anchors (design units): arc is one row along the
         // bottom, classic / linear a column on the right.
-        final ({Offset prev, Offset play, Offset next, Offset star}) t =
+        final ({
+          Offset prev,
+          Offset play,
+          Offset next,
+          Offset star,
+          Offset connect,
+        }) t =
             switch (style) {
               PlayerLayoutStyle.arc || PlayerLayoutStyle.disc => (
                 prev: const Offset(537, 334.5),
-                play: const Offset(599.5, 334.5),
-                next: const Offset(662, 334.5),
-                star: const Offset(760.5, 334.5),
+                play: const Offset(591.5, 334.5),
+                next: const Offset(646, 334.5),
+                star: const Offset(701, 334.5),
+                connect: const Offset(755.5, 334.5),
               ),
               PlayerLayoutStyle.fullbleed => (
-                prev: const Offset(810, 136.5),
-                play: const Offset(810, 202.5),
-                next: const Offset(810, 267.5),
+                prev: const Offset(810, 123),
+                play: const Offset(810, 178),
+                next: const Offset(810, 233.5),
                 star: const Offset(810, 67.5),
+                connect: const Offset(810, 288.5),
               ),
               _ => (
-                prev: const Offset(810, 145.5),
-                play: const Offset(810, 211.5),
-                next: const Offset(810, 276.5),
+                prev: const Offset(810, 130),
+                play: const Offset(810, 183.5),
+                next: const Offset(810, 237),
                 star: const Offset(810, 76.5),
+                connect: const Offset(810, 290.5),
               ),
             };
         final Offset queue = arc
@@ -5343,6 +5478,16 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                     colorFilter: fullFilter,
                   ),
                 ),
+                FluidSectionMotion.utilityRow,
+              ),
+            ),
+
+            // Looper Connect, beside the queue in the same row or column.
+            at(
+              t.connect.dx,
+              t.connect.dy,
+              fade(
+                _ConnectButton.figma(s, fullAccent),
                 FluidSectionMotion.utilityRow,
               ),
             ),
@@ -6303,6 +6448,15 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                             ),
                           ),
                         ],
+                        _ConnectButton(
+                          width: 40 * s,
+                          height: 34 * s,
+                          iconSize: 17 * s,
+                          background: Colors.white.withValues(alpha: 0.08),
+                          color: Colors.white.withValues(alpha: 0.8),
+                          activeBackground: c.primary,
+                          activeColor: c.onPrimary,
+                        ),
                         if (style != PlayerLayoutStyle.m3burst)
                           IconButton(
                             tooltip: l10n.queue,

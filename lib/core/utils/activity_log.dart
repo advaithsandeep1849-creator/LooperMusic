@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,8 +27,42 @@ abstract final class ActivityLog {
     _installed = true;
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     _lifecycle = AppLifecycleListener(
-      onStateChange: (s) => log('[app] ${s.name}'),
+      onStateChange: (s) {
+        final now = DateTime.now();
+        if (s == AppLifecycleState.paused) _leftAt = now;
+        final left = s == AppLifecycleState.resumed ? _leftAt : null;
+        if (left != null) _leftAt = null;
+        log(
+          '[app] ${s.name}'
+          '${left == null ? '' : ', opened again after ${now.difference(left).inSeconds} s'}',
+        );
+      },
     );
+    // A screen that stands still shows here with where the time went.
+    SchedulerBinding.instance.addTimingsCallback((timings) {
+      for (final t in timings) {
+        if (t.buildDuration < _stall && t.rasterDuration < _stall) continue;
+        log(
+          '[frozen] a frame took ${t.buildDuration.inMilliseconds} ms to '
+          'build, ${t.rasterDuration.inMilliseconds} ms to draw',
+        );
+      }
+    });
+    unawaited(_logLastExit());
+  }
+
+  static const _stall = Duration(milliseconds: 700);
+  static DateTime? _leftAt;
+
+  /// Why Android says the app stopped last time: closed by the user, a
+  /// crash, not responding, low memory.
+  static Future<void> _logLastExit() async {
+    try {
+      final exit = await const MethodChannel(
+        'com.looper.music/system_ui',
+      ).invokeMethod<String>('lastExit');
+      if (exit != null) log('[app] last closed: $exit');
+    } catch (_) {} // Android 10, or no Android at all.
   }
 
   static void log(String line) => LoggerHelper.record(line);
@@ -132,7 +169,8 @@ class ActivityNavObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
       ActivityLog.log(
-        '[screen:$name] close ${_route(route)} -> ${_route(previousRoute)}',
+        '[screen:$name] close ${_route(route)} -> ${_route(previousRoute)}'
+        '${previousRoute == null ? ' NOTHING LEFT TO SHOW\n${StackTrace.current}' : ''}',
       );
 
   @override

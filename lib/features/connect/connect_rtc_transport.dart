@@ -10,6 +10,7 @@ import 'package:looper_player/core/utils/logger_helper.dart';
 import 'connect_direct_codes.dart';
 import 'connect_media_share.dart';
 import 'connect_pairing_service.dart';
+import 'connect_routes.dart';
 
 /// The other phone of an internet link.
 class ConnectRtcPeer {
@@ -77,7 +78,10 @@ class ConnectRtcTransport {
           await pc.createDataChannel(label, RTCDataChannelInit()..ordered = true),
         );
       }
-      await pc.setLocalDescription(await pc.createOffer());
+      await _step(
+        'making the invite',
+        pc.createOffer().then(pc.setLocalDescription),
+      );
       final sdp = await _gatheredSdp(attempt);
       _abortAfter(attempt, lifetime);
       return sdp;
@@ -98,8 +102,9 @@ class ConnectRtcTransport {
     attempt.peer = peer;
     _abortAfter(attempt, _openTimeout);
     try {
-      await attempt.pc!.setRemoteDescription(
-        RTCSessionDescription(sdp, 'answer'),
+      await _step(
+        'reading the reply',
+        attempt.pc!.setRemoteDescription(RTCSessionDescription(sdp, 'answer')),
       );
     } catch (_) {
       await cancel(sid);
@@ -126,8 +131,14 @@ class ConnectRtcTransport {
     _attempts[sid] = attempt;
     try {
       final pc = await _newPeerConnection(attempt);
-      await pc.setRemoteDescription(RTCSessionDescription(offerSdp, 'offer'));
-      await pc.setLocalDescription(await pc.createAnswer());
+      await _step(
+        'reading the invite',
+        pc.setRemoteDescription(RTCSessionDescription(offerSdp, 'offer')),
+      );
+      await _step(
+        'answering the invite',
+        pc.createAnswer().then(pc.setLocalDescription),
+      );
       final sdp = await _gatheredSdp(attempt);
       _abortAfter(attempt, lifetime);
       _keepCalling(attempt, offerSdp);
@@ -174,12 +185,36 @@ class ConnectRtcTransport {
     );
   }
 
+  /// WebRTC's native side sometimes never answers. Waiting on it without a
+  /// limit left the screen loading forever, with nothing in the log.
+  static Future<T> _step<T>(String what, Future<T> work) async {
+    final clock = Stopwatch()..start();
+    final result = await work.timeout(
+      const Duration(seconds: 12),
+      onTimeout: () => throw StateError(
+        'Looper got stuck $what. Close Looper on this phone, open it again '
+        'and send a new invite.',
+      ),
+    );
+    LoggerHelper.record(
+      'Connect internet link: $what took ${clock.elapsedMilliseconds} ms',
+    );
+    return result;
+  }
+
+  /// What both phones' networks allow, once each has the other's code.
+  ({ConnectAddresses mine, ConnectAddresses theirs})? routesOf(String sid) =>
+      _attempts[sid]?.routes;
+
   Future<RTCPeerConnection> _newPeerConnection(_RtcAttempt attempt) async {
-    final pc = await createPeerConnection({
-      'iceServers': <Map<String, dynamic>>[],
-      'sdpSemantics': 'unified-plan',
-      'bundlePolicy': 'max-bundle',
-    });
+    final pc = await _step(
+      'starting WebRTC',
+      createPeerConnection({
+        'iceServers': <Map<String, dynamic>>[],
+        'sdpSemantics': 'unified-plan',
+        'bundlePolicy': 'max-bundle',
+      }),
+    );
     attempt.pc = pc;
     pc.onIceGatheringState = (state) {
       if (state == RTCIceGatheringState.RTCIceGatheringStateComplete &&
@@ -206,16 +241,10 @@ class ConnectRtcTransport {
     if (sdp == null || udpHostCandidates(sdp).isEmpty) {
       throw StateError('No network. Turn on mobile data or Wi-Fi.');
     }
-    // UDP only: TCP candidates just make the codes longer.
-    attempt.localSdp = sdp
-        .split('\r\n')
-        .where(
-          (line) =>
-              !line.startsWith('a=candidate:') ||
-              line.toLowerCase().contains(' udp '),
-        )
-        .join('\r\n');
-    return attempt.localSdp;
+    LoggerHelper.record(
+      'Connect internet link: this phone has ${ConnectAddresses.ofSdp(sdp)}',
+    );
+    return attempt.localSdp = slimSdp(sdp);
   }
 
   void _abortAfter(_RtcAttempt attempt, Duration after) {
@@ -239,6 +268,14 @@ class ConnectRtcTransport {
   /// addresses again makes it call again, but only under a new foundation:
   /// WebRTC ignores a candidate it already had.
   void _keepCalling(_RtcAttempt attempt, String remoteSdp) {
+    final routes = attempt.routes = (
+      mine: ConnectAddresses.ofSdp(attempt.localSdp),
+      theirs: ConnectAddresses.ofSdp(remoteSdp),
+    );
+    LoggerHelper.record(
+      'Connect internet link: calling. Here ${routes.mine}; there '
+      '${routes.theirs}; a way through: ${routes.mine.canReach(routes.theirs)}',
+    );
     final candidates = [
       for (final line in remoteSdp.split(RegExp(r'\r?\n')))
         if (line.startsWith('a=candidate:'))
@@ -341,6 +378,7 @@ class _RtcAttempt {
   Future<void> Function()? beforeOpen;
   RTCPeerConnection? pc;
   String localSdp = '';
+  ({ConnectAddresses mine, ConnectAddresses theirs})? routes;
   Timer? deadline;
   Timer? retry;
   RTCDataChannel? _control;
@@ -375,9 +413,8 @@ class _RtcAttempt {
     stopTimers();
     if (!done.isCompleted) done.completeError(StateError(reason));
     if (_adopted) return;
-    try {
-      await pc?.close();
-    } catch (_) {}
+    // Not awaited: a stuck WebRTC doesn't answer this either.
+    unawaited(pc?.close().catchError((Object _) {}));
   }
 }
 
@@ -394,6 +431,11 @@ class ConnectRtcSession implements ConnectSessionChannel {
     control.onMessage = _onControl;
     control.onDataChannelState = (state) {
       if (state == RTCDataChannelState.RTCDataChannelClosed) {
+        if (_open) {
+          LoggerHelper.write(
+            'Connect internet link: closed by the other device',
+          );
+        }
         unawaited(close());
       }
     };

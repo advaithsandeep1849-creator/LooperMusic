@@ -23,6 +23,10 @@ class ConnectDiscoveryService {
 
   static final ConnectDiscoveryService instance = ConnectDiscoveryService._();
   static const serviceType = '_looper-connect._tcp';
+
+  /// How long a screen searches before it stops by itself: scanning keeps
+  /// the Wi-Fi radio awake, and nearby devices answer within seconds.
+  static const screenScanTime = Duration(seconds: 30);
   static const _multicastChannel = MethodChannel(
     'com.looper.music/connect_network',
   );

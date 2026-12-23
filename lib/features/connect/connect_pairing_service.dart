@@ -773,6 +773,12 @@ class ConnectPairingService {
       operation: 'saving a trusted device',
       action: (database) async {
         await database.writeTxn(() async {
+          // Linked again: it keeps its place in the device lists, which are
+          // ordered by when a device was first paired.
+          final known = await database.trustedDevices.where().findAll();
+          for (final old in known) {
+            if (old.deviceId == device.deviceId) device.pairedAt = old.pairedAt;
+          }
           await database.trustedDevices.put(device);
         });
       },

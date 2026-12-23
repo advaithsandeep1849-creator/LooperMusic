@@ -112,6 +112,7 @@ extension _ListenTogether on Playback {
             : 'connect:${track.title}',
       );
       if (generation != _ltGeneration || !_listeningTogether) return;
+      if (_localHold || _ltShouldHold) return;
       await _ltJumpToRemote(audio);
       return;
     }
@@ -120,6 +121,11 @@ extension _ListenTogether on Playback {
       if (player.state.playback.playing) await audio.pause();
       _ltDrift.pause();
       await _ltSetRate(1.0);
+      return;
+    }
+    if (_localHold || _ltShouldHold) {
+      if (player.state.playback.playing) await audio.pause();
+      _ltDrift.pause();
       return;
     }
     if (!player.state.playback.playing) {
@@ -147,15 +153,32 @@ extension _ListenTogether on Playback {
     if (fix.seek) await _ltJumpToRemote(audio);
   }
 
+  /// The other device says "playing" but its sound isn't moving yet.
+  bool get _ltShouldHold =>
+      state.isPlaying &&
+      _ltHost.shouldHold(
+        DateTime.now().millisecondsSinceEpoch,
+        tight: ConnectRuntime.instance.zeroLatencySync,
+      );
+
   Future<void> _ltJumpToRemote(AudioService audio) async {
-    var target = _remotePositionNow();
-    if (state.isPlaying) {
-      target += Duration(milliseconds: _ltDrift.seekLeadMs);
-      if (state.duration > Duration.zero && target > state.duration) {
-        target = state.duration;
+    // mpv refuses to seek until the song is open, a moment after play()
+    // returns. Not open after a second: the next position tick tries again.
+    final key = _ltTrackKey;
+    for (var tries = 0; ; tries++) {
+      try {
+        await audio.seek(_ltTarget());
+        break;
+      } on MpvCommandException {
+        if (tries == 9) return;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (!_listeningTogether ||
+            key != _ltTrackKey ||
+            key != ConnectRuntime.instance.remoteSnapshot?.track?.trackKey) {
+          return;
+        }
       }
     }
-    await audio.seek(target);
     if (state.isPlaying) {
       await audio.resume();
       _ltDrift.onSeek();
@@ -163,6 +186,17 @@ extension _ListenTogether on Playback {
       await audio.pause();
     }
     _ltLastSeek = DateTime.now();
+  }
+
+  Duration _ltTarget() {
+    var target = _remotePositionNow();
+    if (state.isPlaying) {
+      target += Duration(milliseconds: _ltDrift.seekLeadMs);
+      if (state.duration > Duration.zero && target > state.duration) {
+        target = state.duration;
+      }
+    }
+    return target;
   }
 
   Future<void> _ltSetRate(double rate) async {
@@ -231,6 +265,7 @@ extension _ListenTogether on Playback {
           _syncListenTogether();
         } else {
           await _ltStop();
+          ConnectRuntime.instance.pausedHere = false;
         }
       }),
     );
@@ -252,6 +287,29 @@ extension _ListenTogether on Playback {
   /// "Play here": continue another device's queue on this one, from where
   /// it was.
   Future<void> _applyConnectHandoff(Map<String, dynamic> handoff) async {
+    final before = _localStateBeforeTakeover;
+    _localStateBeforeTakeover = null;
+    var started = false;
+    try {
+      await _playConnectHandoff(handoff, onStart: () => started = true);
+    } finally {
+      if (started) {
+        // Kept until now so the cover didn't blink; the song has its own.
+        state = state.copyWith(remoteArtworkBytes: null, remoteTrackKey: null);
+      } else if (before != null) {
+        await _restoreLocalState(before);
+        final song = before.currentSong;
+        if (_engineHeldRemoteTrack && song != null) {
+          await play(song, play: false, initialPosition: before.position);
+        }
+      }
+    }
+  }
+
+  Future<void> _playConnectHandoff(
+    Map<String, dynamic> handoff, {
+    required void Function() onStart,
+  }) async {
     final snapshot = ConnectPlaybackSnapshot.fromJson(handoff);
     final queue = await _resolveConnectQueue(handoff['queueSummary']);
     var index = snapshot.queueIndex;
@@ -279,6 +337,7 @@ extension _ListenTogether on Playback {
     if (snapshot.shuffleEnabled != state.isShuffle) {
       state = state.copyWith(isShuffle: snapshot.shuffleEnabled);
     }
+    onStart();
     _setConnectQueue(queue, index < 0 ? 0 : index);
     await _playConnectQueueIndex(_currentIndex, positionMs: positionMs);
     if (!snapshot.isPlaying) await _pauseFromUser();

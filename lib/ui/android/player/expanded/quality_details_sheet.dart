@@ -11,6 +11,9 @@ import 'package:mpv_audio_kit/mpv_audio_kit.dart' hide SourceResolver;
 import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/features/connect/connect_playback_protocol.dart';
+import 'package:looper_player/features/connect/connect_runtime.dart';
+import 'package:looper_player/features/connect/presentation/connect_ui.dart';
 import 'package:looper_player/features/library/domain/models/models.dart';
 import 'package:looper_player/features/online/data/online_playback.dart';
 import 'package:looper_player/features/sources/data/source_registry.dart';
@@ -340,7 +343,10 @@ class _QualityDetailsSheetState extends ConsumerState<_QualityDetailsSheet> {
     );
 
     final String sourceLabel = song.isRemote
-        ? SourceRegistry.instance
+        ? _connectSourceLabel(
+                SourceResolver.instance.activeConfigIdFor(song.path),
+              ) ??
+              SourceRegistry.instance
                   .configFor(
                     SourceResolver.instance.activeConfigIdFor(song.path) ?? '',
                   )

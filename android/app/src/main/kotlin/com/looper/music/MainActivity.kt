@@ -123,6 +123,24 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Why the previous process ended, for the activity log.
+    private fun lastExit(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val manager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val info = manager.getHistoricalProcessExitReasons(null, 0, 1).firstOrNull() ?: return null
+        val reason = when (info.reason) {
+            android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "closed by the user"
+            android.app.ApplicationExitInfo.REASON_ANR -> "not responding"
+            android.app.ApplicationExitInfo.REASON_CRASH -> "crash"
+            android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"
+            android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+            android.app.ApplicationExitInfo.REASON_SIGNALED -> "killed, signal ${info.status}"
+            android.app.ApplicationExitInfo.REASON_EXIT_SELF -> "exited by itself"
+            else -> "reason ${info.reason}"
+        }
+        return "$reason at ${java.util.Date(info.timestamp)} (${info.description ?: "no details"})"
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         activeEngine = flutterEngine
@@ -194,6 +212,23 @@ class MainActivity : FlutterActivity() {
                     } catch (error: Exception) {
                         result.error("MULTICAST_LOCK_FAILED", error.message, null)
                     }
+                }
+                // The name set in Android settings ("Asha's Pixel"), else the model.
+                "deviceName" -> result.success(
+                    Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+                        ?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: Build.MODEL
+                )
+                "showConnectStatus" -> result.success(
+                    ConnectService.show(
+                        applicationContext,
+                        call.argument<String>("text") ?: "",
+                        call.argument<Boolean>("linked") ?: false
+                    )
+                )
+                "hideConnectStatus" -> {
+                    ConnectService.hide(applicationContext)
+                    result.success(null)
                 }
                 "releaseMulticastLock" -> {
                     try {
@@ -600,6 +635,8 @@ class MainActivity : FlutterActivity() {
             } else if (call.method == "isScreenReaderOn") {
                 val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
                 result.success(accessibility.isTouchExplorationEnabled)
+            } else if (call.method == "lastExit") {
+                result.success(lastExit())
             } else {
                 result.notImplemented()
             }

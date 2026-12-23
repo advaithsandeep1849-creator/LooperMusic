@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/android/player/close_without_song.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/services/orientation_policy.dart';
 import 'package:looper_player/ui/widgets/common/player_scale.dart';
@@ -608,6 +609,9 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
     }
 
     final song = ref.watch(playbackProvider.select((s) => s.currentSong));
+    if (song == null && widget.previewStyle == null) {
+      closePageWithoutSong(context, ref);
+    }
     final isManualScroll = ref.watch(lyricsManualScrollProvider);
     // The re-sync button itself should only appear once the active line has
     // actually scrolled out of view - not on every scroll touch regardless

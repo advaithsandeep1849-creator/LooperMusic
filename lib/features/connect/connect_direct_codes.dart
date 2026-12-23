@@ -5,20 +5,28 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 
 /// Codes two phones exchange in any chat to link over the internet without a
-/// server. Both are plain text (`looper://connect/join?d=...` and
-/// `looper://connect/reply?d=...`) and are found inside a whole pasted
+/// server. Both are plain text (`looper://connect/j?...` and
+/// `looper://connect/r?...`, longer in version 3) and are found inside a whole pasted
 /// message.
 final _codePattern = RegExp(
-  r'looper://connect/(join|reply)\?d=([A-Za-z0-9_-]{16,12000})',
+  r'looper://connect/(?:(join|reply)\?d=|([jr])\?)([A-Za-z0-9_-]{16,12000})',
 );
 
 /// First byte of every code; raise it when the layout below changes.
-const _codeVersion = 3;
+/// Version 3 is still read, and written for paired phones that may run an
+/// older build (a relink, and the reply to a version 3 invite).
+const _codeVersion = 4;
+const _oldCodeVersion = 3;
 
 /// The codes are packed binary, not JSON: a chat message with a 1500-letter
 /// link in it looks broken.
 class _Writer {
-  final BytesBuilder _out = BytesBuilder()..addByte(_codeVersion);
+  _Writer({this.compact = true}) {
+    byte(compact ? _codeVersion : _oldCodeVersion);
+  }
+
+  final bool compact;
+  final BytesBuilder _out = BytesBuilder();
 
   void byte(int value) => _out.addByte(value);
 
@@ -29,6 +37,7 @@ class _Writer {
   /// Length and kind, then the bytes. Base64 and UUID text goes as the bytes
   /// it stands for.
   void text(String value) {
+    if (compact && value == 'android') return byte(_androidText);
     var kind = 0;
     List<int> bytes = utf8.encode(value);
     for (final k in const [1, 2, 3]) {
@@ -60,13 +69,26 @@ class _Writer {
     ..add(value.rawAddress);
 
   String get code => base64Url.encode(_out.toBytes()).replaceAll('=', '');
+
+  String link(String kind) => compact
+      ? 'looper://connect/${kind[0]}?$code'
+      : 'looper://connect/$kind?d=$code';
 }
+
+/// "android" in one byte: base64 text of no length, which nothing else makes.
+const _androidText = 1;
 
 /// Reads what [_Writer] wrote; throws on anything cut short.
 class _Reader {
   _Reader(this._bytes) {
-    if (byte() != _codeVersion) throw const FormatException('Code version');
+    final version = byte();
+    compact = version == _codeVersion;
+    if (!compact && version != _oldCodeVersion) {
+      throw const FormatException('Code version');
+    }
   }
+
+  late final bool compact;
 
   final Uint8List _bytes;
   int _at = 0;
@@ -95,6 +117,7 @@ class _Reader {
 
   String text() {
     final head = _varint();
+    if (compact && head == _androidText) return 'android';
     return _textOf(_take(head >> 2), head & 3);
   }
 
@@ -144,10 +167,10 @@ List<int>? _rawOf(String value, int kind) {
 
 T? _unpack<T>(String text, String kind, T? Function(_Reader reader) read) {
   final match = _codePattern.firstMatch(text);
-  if (match == null || match.group(1) != kind) return null;
+  if (match == null || (match[1] ?? match[2])![0] != kind[0]) return null;
   try {
     final reader = _Reader(
-      base64Url.decode(base64Url.normalize(match.group(2)!)),
+      base64Url.decode(base64Url.normalize(match[3]!)),
     );
     final value = read(reader);
     return reader.isDone ? value : null;
@@ -157,7 +180,8 @@ T? _unpack<T>(String text, String kind, T? Function(_Reader reader) read) {
 }
 
 /// What nearly every SDP contains; both phones know it, so the code only
-/// carries what differs. Changing it needs a new [_codeVersion].
+/// carries what differs. Changing it needs a new [_codeVersion]. This one is
+/// for text as it is; [_packedZlib] is for text without its values.
 final _sdpZlib = ZLibCodec(
   level: 9,
   // Not raw: Dart ignores the dictionary then.
@@ -173,6 +197,137 @@ final _sdpZlib = ZLibCodec(
     'a=mid:0\r\na=sctp-port:5000\r\na=max-message-size:262144\r\n',
   ),
 );
+final _packedZlib = ZLibCodec(
+  level: 9,
+  dictionary: ascii.encode(
+    ' tcp 1518280447 1518214911 \x04 9 typ host tcptype active generation 0 '
+    'network-id 4 network-id 3 network-cost 900 network-cost 50\r\n'
+    'a=candidate:\x02 1 udp 2122063615 \x06 \x01 typ host generation 0 '
+    'network-id 3\r\na=candidate:\x02 1 udp 2122129151 \x04 \x01 typ host '
+    'generation 0 network-id 2 network-cost 10\r\n'
+    'a=candidate:\x02 1 udp 2122194687 \x05 \x01 typ host generation 0 '
+    'network-id 2 network-cost 10\r\n'
+    'v=0\r\no=- \x03 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n'
+    'a=group:BUNDLE 0\r\na=extmap-allow-mixed\r\na=msid-semantic: WMS\r\n'
+    'm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\n'
+    'a=candidate:\x02 1 udp 2122260223 \x04 \x01 typ host generation 0 '
+    'network-id 1 network-cost 10\r\n'
+    'a=ice-ufrag:\x07\r\na=ice-pwd:\x08\r\n'
+    'a=ice-options:trickle renomination\r\n'
+    'a=fingerprint:sha-256 #\r\na=setup:active\r\na=setup:actpass\r\n'
+    'a=mid:0\r\na=sctp-port:5000\r\na=max-message-size:262144\r\n',
+  ),
+);
+
+/// zlib's own first bytes (settings and dictionary id): always the same.
+final _packedHeader = _packedZlib.encode(const []).sublist(0, 6);
+
+/// The values in an SDP that are random, so zlib can't shrink them as text:
+/// ICE name and password, addresses, long numbers.
+final _sdpValue = RegExp(
+  r'(?<=^a=ice-(?:ufrag|pwd):)[A-Za-z0-9+/]+(?=\r?$)'
+  r'|(?<= )[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?= )'
+  r'|(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])'
+  r'|(?<![\d.])[1-9]\d{3,17}(?![\d.])|(?<=^o=- )[1-9]\d{18}(?= )',
+  multiLine: true,
+);
+
+/// Values the dictionary has: shorter left as text.
+final _knownValue = RegExp(
+  r'^(?:127\.0\.0\.1|0\.0\.0\.0|5000|262144|21220[0-9]{5}|2122[12][0-9]{5}'
+  r'|1518[0-9]{6})$',
+);
+
+/// [value] as a marker (control characters never occur in an SDP) and bytes.
+(String, List<int>)? _packValue(String value, List<int>? lastIPv6) {
+  if (_knownValue.hasMatch(value)) return null;
+  final address = InternetAddress.tryParse(value);
+  if (address != null) {
+    final raw = address.rawAddress;
+    if (raw.length == 4) return ('\x04', raw);
+    // Two addresses of one network share their first half.
+    final near =
+        lastIPv6 != null &&
+        [for (var i = 0; i < 8; i++) raw[i] == lastIPv6[i]].every((s) => s);
+    return near ? ('\x06', raw.sublist(8)) : ('\x05', raw);
+  }
+  final number = int.tryParse(value);
+  if (number != null) {
+    final (marker, size) = number < 1 << 16
+        ? ('\x01', 2)
+        : number < 1 << 32
+        ? ('\x02', 4)
+        : ('\x03', 8);
+    return (
+      marker,
+      [for (var i = size - 1; i >= 0; i--) number >> (8 * i) & 0xff],
+    );
+  }
+  return switch (value.length) {
+    4 => ('\x07', base64Decode(value)),
+    24 => ('\x08', base64Decode(value)),
+    _ => null,
+  };
+}
+
+Uint8List _packSdp(String sdp) {
+  final values = BytesBuilder();
+  List<int>? lastIPv6;
+  final text = sdp.replaceAllMapped(_sdpValue, (match) {
+    final packed = _packValue(match[0]!, lastIPv6);
+    if (packed == null) return match[0]!;
+    values.add(packed.$2);
+    if (packed.$1 == '\x05') lastIPv6 = packed.$2;
+    return packed.$1;
+  });
+  final zipped = _packedZlib.encode(utf8.encode(text)).sublist(6);
+  return (BytesBuilder()
+        ..addByte(zipped.length >> 8)
+        ..addByte(zipped.length & 0xff)
+        ..add(zipped)
+        ..add(values.takeBytes()))
+      .takeBytes();
+}
+
+String _unpackSdp(Uint8List packed) {
+  final end = 2 + (packed[0] << 8 | packed[1]);
+  final text = _packedZlib.decode([
+    ..._packedHeader,
+    ...packed.sublist(2, end),
+  ]);
+  if (text.length > 32 * 1024) throw const FormatException('SDP size');
+  var at = end;
+  List<int> take(int n) => packed.sublist(at, at += n);
+  List<int>? lastIPv6;
+  String address(List<int> raw) =>
+      InternetAddress.fromRawAddress(Uint8List.fromList(raw)).address;
+  String number(int n) => '${take(n).fold<int>(0, (v, b) => v << 8 | b)}';
+  final sdp = utf8.decode(text).replaceAllMapped(RegExp('[\x01-\x08]'), (m) {
+    return switch (m[0]!.codeUnitAt(0)) {
+      1 => number(2),
+      2 => number(4),
+      3 => number(8),
+      4 => address(take(4)),
+      5 => address(lastIPv6 = take(16)),
+      6 => address([...lastIPv6!.take(8), ...take(8)]),
+      7 => base64Encode(take(3)),
+      _ => base64Encode(take(18)),
+    };
+  });
+  if (at != packed.length) throw const FormatException('SDP values');
+  return sdp;
+}
+
+/// [_packSdp] if [_unpackSdp] gives exactly the same text back, else null.
+Uint8List? _packedExactly(String sdp) {
+  try {
+    final packed = _packSdp(sdp);
+    return _unpackSdp(packed) == sdp ? packed : null;
+  } catch (_) {
+    return null; // An SDP written in some other way: zlib it as it is.
+  }
+}
+
 final _fingerprint = RegExp(
   r'(?<=^a=fingerprint:sha-256 )(?:[0-9A-F]{2}:){31}[0-9A-F]{2}(?=\r?$)',
   multiLine: true,
@@ -188,18 +343,27 @@ void _writeSdp(_Writer w, String sdp) {
   for (final hex in hash.split(':')) {
     w.byte(int.parse(hex, radix: 16));
   }
-  w.bytes(_sdpZlib.encode(utf8.encode(sdp.replaceFirst(hash, '#'))));
+  final rest = sdp.replaceFirst(hash, '#');
+  final packed = w.compact ? _packedExactly(rest) : null;
+  // No length means: as in version 3.
+  if (w.compact) w.bytes(packed ?? const []);
+  if (packed == null) w.bytes(_sdpZlib.encode(utf8.encode(rest)));
 }
 
 String _readSdp(_Reader r) {
   final hash = [
     for (final b in r._take(32)) b.toRadixString(16).padLeft(2, '0'),
   ].join(':').toUpperCase();
-  final raw = _sdpZlib.decode(r.bytes());
-  if (raw.length > 32 * 1024) throw const FormatException('SDP size');
-  final sdp = utf8
-      .decode(raw)
-      .replaceFirst('a=fingerprint:sha-256 #', 'a=fingerprint:sha-256 $hash');
+  final packed = r.compact ? r.bytes() : Uint8List(0);
+  final String text;
+  if (packed.isNotEmpty) {
+    text = _unpackSdp(packed);
+  } else {
+    final raw = _sdpZlib.decode(r.bytes());
+    if (raw.length > 32 * 1024) throw const FormatException('SDP size');
+    text = utf8.decode(raw);
+  }
+  final sdp = text.replaceFirst('a=fingerprint:sha-256 #', 'a=fingerprint:sha-256 $hash');
   if (!_fingerprint.hasMatch(sdp)) throw const FormatException('SDP');
   return sdp;
 }
@@ -232,7 +396,11 @@ class ConnectDirectInvite {
     required this.exchangeKeyBase64,
     required this.sdp,
     this.endpoints = const [],
+    this.compact = true,
   });
+
+  /// False for a version 3 code, which an older build can read too.
+  final bool compact;
 
   final String sid;
   final String token;
@@ -247,7 +415,7 @@ class ConnectDirectInvite {
   final List<String> endpoints;
 
   String toLink() {
-    final w = _Writer()
+    final w = _Writer(compact: compact)
       ..text(sid)
       ..text(token)
       ..text(deviceId)
@@ -274,7 +442,7 @@ class ConnectDirectInvite {
       }
       w.port(port);
     }
-    return 'looper://connect/join?d=${w.code}';
+    return w.link('join');
   }
 
   /// Endpoint tags: 0 a host name, 4 or 16 an address of that many bytes,
@@ -315,6 +483,7 @@ class ConnectDirectInvite {
           exchangeKeyBase64: exchangeKey,
           sdp: sdp,
           endpoints: endpoints.take(6).toList(),
+          compact: r.compact,
         );
       });
 }
@@ -334,7 +503,11 @@ class ConnectDirectReply {
     required this.sdp,
     required this.signature,
     required this.mac,
+    this.compact = true,
   });
+
+  /// See [ConnectDirectInvite.compact].
+  final bool compact;
 
   final String sid;
   final String deviceId;
@@ -348,7 +521,7 @@ class ConnectDirectReply {
   final String mac;
 
   String toLink() {
-    final w = _Writer()
+    final w = _Writer(compact: compact)
       ..text(sid)
       ..text(deviceId)
       ..text(name)
@@ -359,7 +532,7 @@ class ConnectDirectReply {
       ..text(signature)
       ..text(mac);
     _writeSdp(w, sdp);
-    return 'looper://connect/reply?d=${w.code}';
+    return w.link('reply');
   }
 
   static ConnectDirectReply? tryParse(String text) =>

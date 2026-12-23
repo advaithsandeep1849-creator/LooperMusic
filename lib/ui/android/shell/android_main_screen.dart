@@ -804,6 +804,18 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     // Stable ValueNotifier - watching it never rebuilds this screen.
     final expandProgress = ref.watch(playerExpandProgressProvider);
     final showSupportUsSheet = ref.watch(supportUsSheetVisibleProvider);
+    if (song == null &&
+        settings.enableSlideGesture &&
+        expandProgress.value != 0.0) {
+      // The song was cleared under the open player (by another Connect
+      // device). The music bar below goes away with it, so it can't close
+      // itself: left at 1, this kept the page hidden, a black screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ref.read(playbackProvider).currentSong == null) {
+          expandProgress.value = 0.0;
+        }
+      });
+    }
     // PremiumNavbar's real height, so the mini player's resting offset and
     // the navbar's off-screen slide distance both match it exactly.
     final bool isShortWindow = Responsive.isShort(MediaQuery.sizeOf(context));

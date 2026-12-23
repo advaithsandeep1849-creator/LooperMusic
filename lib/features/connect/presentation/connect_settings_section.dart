@@ -43,6 +43,7 @@ class _ConnectSettingsSectionState
   final ConnectRuntime _runtime = ConnectRuntime.instance;
   final Map<String, ConnectPeer> _nearby = {};
   Timer? _pinTimer;
+  Timer? _scanTimer;
   StreamSubscription<ConnectPeer>? _peerSubscription;
   DeviceIdentity? _identity;
   List<TrustedDevice> _trusted = const [];
@@ -66,6 +67,7 @@ class _ConnectSettingsSectionState
   void dispose() {
     _runtime.removeListener(_onRuntimeChanged);
     _pinTimer?.cancel();
+    _scanTimer?.cancel();
     unawaited(_runtime.direct.dropQrInvite());
     unawaited(_peerSubscription?.cancel());
     if (_scanning) unawaited(_runtime.discovery.stopDiscovery());
@@ -191,6 +193,11 @@ class _ConnectSettingsSectionState
       _scanning = true;
       _error = null;
     });
+    _scanTimer?.cancel();
+    _scanTimer = Timer(
+      ConnectDiscoveryService.screenScanTime,
+      () => unawaited(_stopDiscovery()),
+    );
     try {
       void handlePeer(ConnectPeer peer) {
         if (!mounted ||
@@ -214,6 +221,7 @@ class _ConnectSettingsSectionState
       _peerSubscription = _runtime.discovery.peers.listen(handlePeer);
       await _runtime.discovery.startDiscovery(onPeerFound: handlePeer);
     } catch (error) {
+      _scanTimer?.cancel();
       if (mounted) {
         setState(() {
           _scanning = false;
@@ -224,6 +232,7 @@ class _ConnectSettingsSectionState
   }
 
   Future<void> _stopDiscovery() async {
+    _scanTimer?.cancel();
     final wasScanning = _scanning;
     _scanning = false;
     await _peerSubscription?.cancel();
@@ -277,7 +286,7 @@ class _ConnectSettingsSectionState
       operation: 'loading trusted devices',
       action: (database) => database.trustedDevices.where().findAll(),
     );
-    devices.sort((a, b) => b.lastSeenAt.compareTo(a.lastSeenAt));
+    devices.sort(ConnectRuntime.byPairing);
     final trustedIds = devices.map((d) => d.deviceId).toSet();
     if (mounted) {
       setState(() {
@@ -299,15 +308,7 @@ class _ConnectSettingsSectionState
     try {
       await _runtime.connect(target, direction);
       if (mounted) {
-        final message = switch (direction) {
-          ConnectDirection.toThere =>
-            'Forward: playing on ${target.device.deviceName}.',
-          ConnectDirection.toHere =>
-            'Current: moved playback from ${target.device.deviceName} here.',
-          ConnectDirection.bothWays =>
-            'Both: listening together with ${target.device.deviceName}.',
-        };
-        ConnectPill.show(message);
+        ConnectPill.show(connectModeMessage(direction, target.device));
       }
     } catch (error) {
       if (mounted) {
@@ -329,6 +330,7 @@ class _ConnectSettingsSectionState
         },
       );
       await ConnectProfiles.instance.forget(device.deviceId);
+      await _runtime.room.forget(device.deviceId);
       await _runtime.notifyTrustedDevicesChanged();
       await _reloadTrustedDevices();
     } catch (error) {
@@ -683,18 +685,13 @@ class _ConnectSettingsSectionState
               final active = syncedDir != null;
               final connected = target.isConnected;
               final available = target.isAvailable;
-              final hopSuffix = target.isRelayed
-                  ? ' · via mesh (${target.meshHops} ${target.meshHops == 1 ? 'hop' : 'hops'})'
-                  : target.isInternet
-                  ? ' · over the internet'
-                  : '';
               final status = switch (syncedDir) {
-                ConnectDirection.toThere => 'Forward$hopSuffix',
-                ConnectDirection.toHere => 'Current$hopSuffix',
-                ConnectDirection.bothWays => 'Both · synced$hopSuffix',
+                ConnectDirection.toThere => 'Forward',
+                ConnectDirection.toHere => 'Current',
+                ConnectDirection.bothWays => 'Both · synced',
                 null =>
                   connected
-                      ? 'Connected$hopSuffix'
+                      ? 'Connected'
                       : target.peer != null
                       ? 'Nearby'
                       : 'Last seen ${_formatDate(device.lastSeenAt)}',
@@ -706,16 +703,20 @@ class _ConnectSettingsSectionState
                     onTap: available
                         ? () => showConnectDevicePicker(context)
                         : null,
-                    leading: ConnectPeerAvatar(
-                      deviceId: device.deviceId,
-                      fallbackIcon: connectPlatformIcon(device.platform),
-                      active: active || connected,
+                    leading: ConnectOnlineDot(
+                      online: connected,
+                      child: ConnectPeerAvatar(
+                        deviceId: device.deviceId,
+                        fallbackIcon: connectPlatformIcon(device.platform),
+                        active: active || connected,
+                      ),
                     ),
                     title: Text(
                       connectPeerTitle(device.deviceId, device.deviceName),
                     ),
                     subtitle: Text(
                       [
+                        if (connected) connectLinkType(target),
                         if (connectPeerTitle(
                               device.deviceId,
                               device.deviceName,

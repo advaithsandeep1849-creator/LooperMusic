@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:looper_player/ui/widgets/common/cover_resize_image.dart';
@@ -54,6 +57,9 @@ Future<bool> artAvailable(String path) async =>
 class OptimizedImage extends StatelessWidget {
   final String? imagePath;
   final String? imageUrl;
+
+  /// The picture itself (a cover sent by another device); wins over both.
+  final Uint8List? bytes;
   final double? width;
   final double? height;
   final BorderRadius? borderRadius;
@@ -66,6 +72,7 @@ class OptimizedImage extends StatelessWidget {
     super.key,
     this.imagePath,
     this.imageUrl,
+    this.bytes,
     this.width,
     this.height,
     this.borderRadius,
@@ -77,23 +84,42 @@ class OptimizedImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback =
-        placeholder ??
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.04),
-            borderRadius: borderRadius,
-          ),
-          child: Center(
-            child: Icon(
-              Icons.music_note_rounded,
-              color: Colors.white.withValues(alpha: 0.3),
-              size: (width != null && width!.isFinite)
-                  ? (width! * 0.5).clamp(16, 48)
-                  : 32,
-            ),
-          ),
-        );
+    final url = imageUrl ?? imagePath ?? '';
+    final Widget cover = _CoverSwap(
+      id: bytes != null
+          ? 'bytes:${identityHashCode(bytes)}'
+          : url.startsWith('http')
+          ? artCacheKey(url)
+          : url,
+      builder: _cover,
+    );
+    final sized = SizedBox(width: width, height: height, child: cover);
+    return borderRadius == null
+        ? sized
+        : ClipRRect(borderRadius: borderRadius!, child: sized);
+  }
+
+  /// [replacing]: another cover is still shown underneath, so nothing is
+  /// drawn over it until this one is ready.
+  Widget _cover(BuildContext context, bool replacing) {
+    final fallback = replacing
+        ? const SizedBox.shrink()
+        : placeholder ??
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.04),
+                  borderRadius: borderRadius,
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.music_note_rounded,
+                    color: Colors.white.withValues(alpha: 0.3),
+                    size: (width != null && width!.isFinite)
+                        ? (width! * 0.5).clamp(16, 48)
+                        : 32,
+                  ),
+                ),
+              );
 
     final String? resolvedImageUrl =
         imageUrl ??
@@ -118,7 +144,19 @@ class OptimizedImage extends StatelessWidget {
         cacheHeight ??
         ((height != null && height!.isFinite) ? (height! * dpr).round() : null);
 
-    if (resolvedImagePath != null &&
+    if (bytes != null) {
+      imageWidget = Image.memory(
+        bytes!,
+        width: width,
+        height: height,
+        fit: fit,
+        gaplessPlayback: true,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
+        frameBuilder: _fadeInFrame,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    } else if (resolvedImagePath != null &&
         resolvedImagePath.isNotEmpty &&
         cacheWidth == null &&
         cacheHeight == null) {
@@ -134,6 +172,7 @@ class OptimizedImage extends StatelessWidget {
         height: height,
         fit: fit,
         gaplessPlayback: true,
+        frameBuilder: _fadeInFrame,
         errorBuilder: (context, error, stackTrace) => fallback,
       );
       // Measure only when the size wasn't given (a LayoutBuilder can't
@@ -162,6 +201,7 @@ class OptimizedImage extends StatelessWidget {
         gaplessPlayback: true,
         cacheWidth: computedCacheWidth,
         cacheHeight: computedCacheHeight,
+        frameBuilder: _fadeInFrame,
         errorBuilder: (context, error, stackTrace) => fallback,
       );
     } else if (resolvedImageUrl != null && resolvedImageUrl.isNotEmpty) {
@@ -169,8 +209,10 @@ class OptimizedImage extends StatelessWidget {
         imageUrl: resolvedImageUrl,
         cacheKey: artCacheKey(resolvedImageUrl),
         cacheManager: artCacheManager,
-        // A cached cover shows at once; don't fade it in like a download.
-        fadeInDuration: Duration.zero,
+        // A cover in memory shows at once; one from disk or the network
+        // fades in quickly, or a page of them pops in one by one.
+        fadeInDuration: _coverFade,
+        fadeOutDuration: _coverFade,
         width: width,
         height: height,
         fit: fit,
@@ -186,14 +228,7 @@ class OptimizedImage extends StatelessWidget {
       imageWidget = fallback;
     }
 
-    if (borderRadius != null) {
-      return ClipRRect(
-        borderRadius: borderRadius!,
-        child: SizedBox(width: width, height: height, child: imageWidget),
-      );
-    }
-
-    return SizedBox(width: width, height: height, child: imageWidget);
+    return imageWidget;
   }
 
   static double? _finite(double value) =>
@@ -209,5 +244,95 @@ class OptimizedImage extends StatelessWidget {
       if (pixels <= step) return step;
     }
     return pixels.ceil();
+  }
+}
+
+const _coverFade = AppDurations.short4;
+
+Widget _fadeInFrame(BuildContext _, Widget child, int? frame, bool sync) =>
+    _FrameFade(ready: frame != null, instant: sync, child: child);
+
+/// Fades a cover in when its first frame is decoded. One already in memory
+/// shows at once, and a cover once shown stays: re-decoding it at another
+/// size (hero flights) must not fade it again.
+class _FrameFade extends StatefulWidget {
+  const _FrameFade({
+    required this.ready,
+    required this.instant,
+    required this.child,
+  });
+
+  final bool ready;
+  final bool instant;
+  final Widget child;
+
+  @override
+  State<_FrameFade> createState() => _FrameFadeState();
+}
+
+class _FrameFadeState extends State<_FrameFade> {
+  bool _shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    _shown = _shown || widget.ready;
+    return AnimatedOpacity(
+      opacity: _shown ? 1 : 0,
+      duration: widget.instant ? Duration.zero : _coverFade,
+      curve: AppCurves.easeOut,
+      child: widget.child,
+    );
+  }
+}
+
+/// Keeps the previous cover underneath while the next one loads and fades in,
+/// so changing a cover never shows an empty box.
+class _CoverSwap extends StatefulWidget {
+  const _CoverSwap({required this.id, required this.builder});
+
+  final String id;
+  final Widget Function(BuildContext context, bool replacing) builder;
+
+  @override
+  State<_CoverSwap> createState() => _CoverSwapState();
+}
+
+class _CoverSwapState extends State<_CoverSwap> {
+  Widget? _current;
+  Widget? _previous;
+  Timer? _drop;
+
+  @override
+  void didUpdateWidget(_CoverSwap old) {
+    super.didUpdateWidget(old);
+    if (old.id == widget.id) return;
+    _previous = _current;
+    _drop?.cancel();
+    // Long enough for a decode from disk plus the fade.
+    _drop = Timer(AppDurations.long4, () {
+      if (mounted) setState(() => _previous = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _drop?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _current = KeyedSubtree(
+      key: ValueKey(widget.id),
+      child: widget.builder(context, _previous != null),
+    );
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        // Back to the cover it came from: one copy only.
+        if (_previous != null && _previous!.key != current.key) _previous!,
+        current,
+      ],
+    );
   }
 }

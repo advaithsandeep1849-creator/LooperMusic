@@ -9,6 +9,7 @@ import 'package:looper_player/features/library/domain/models/models.dart';
 import 'connect_direct_codes.dart';
 import 'connect_direct_host.dart';
 import 'connect_pairing_service.dart';
+import 'connect_routes.dart';
 import 'connect_rtc_transport.dart';
 import 'connect_saved_links.dart';
 import 'device_identity_service.dart';
@@ -128,12 +129,13 @@ class ConnectDirectLinks {
     final lifetime = relink == null ? inviteLifetime : _relinkLifetime;
     final identity = await _identity.load();
     await _host.start();
-    final sid = _token(9);
+    final sid = _token(6);
     try {
       final sdp = await rtc.createOffer(sid, lifetime: lifetime);
       final invite = ConnectDirectInvite(
         sid: sid,
-        token: _token(18),
+        // One use, half an hour: 96 bits are plenty, and the link is shorter.
+        token: _token(12),
         deviceId: identity.deviceId,
         name: name,
         platform: identity.platform,
@@ -141,7 +143,11 @@ class ConnectDirectLinks {
         exchangeKeyBase64: identity.exchangePublicKeyBase64,
         sdp: sdp,
         // A relink gets its reply in the same request.
-        endpoints: relink == null ? await endpoints() : const [],
+        endpoints: relink == null
+            ? slimEndpoints(await endpoints(), sdp)
+            : const [],
+        // Never seen by the user, and the other phone may be on an older build.
+        compact: relink == null,
       );
       _pending[sid] = _PendingInvite(
         invite,
@@ -419,11 +425,16 @@ class ConnectDirectLinks {
       sdp: sdp,
       signature: base64Encode(await _identity.sign(transcript)),
       mac: ConnectDirectReply.macFor(invite.token, transcript),
+      compact: invite.compact,
     ).toLink();
     final opened = rtc.opened(invite.sid);
     final delivered = deliverDirectReply(invite.endpoints, replyLink).then((
       route,
     ) {
+      LoggerHelper.record(
+        'Connect internet link: the other phone '
+        '${route == null ? 'cannot be called directly, a reply code is needed' : 'took the reply directly'}',
+      );
       if (route == null) return false;
       unawaited(_tunnelIfNeeded(invite.sid, route, opened));
       return true;

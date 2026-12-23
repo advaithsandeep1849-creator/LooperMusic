@@ -34,19 +34,8 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/sources/data/source_registry.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
-import 'package:looper_player/features/connect/connect_runtime.dart';
 import 'package:looper_player/features/connect/connect_profile.dart';
 import 'package:looper_player/features/connect/connect_link.dart';
-
-final dbInitializerProvider = FutureProvider<void>((ref) async {
-  LoggerHelper.write('dbInitializerProvider: Initializing db and settings...');
-  await DbService.init();
-  await ref.read(settingsProvider.notifier).initialization;
-  await ConnectRuntime.instance.restoreIfEnabled();
-  ConnectLinkHandler.start(rootNavigatorKey);
-  await SourceRegistry.instance.load();
-  LoggerHelper.write('dbInitializerProvider: Initialization finished.');
-});
 
 void main(List<String> args) async {
   // Startup timing: how long each boot stage takes, and the time to the
@@ -212,8 +201,8 @@ void main(List<String> args) async {
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     final firstFrame = startup.elapsedMilliseconds;
     if (bootError == null) {
+      // Looper Connect itself starts once the library is in (HomeScreen).
       ConnectLinkHandler.start(rootNavigatorKey);
-      unawaited(ConnectRuntime.instance.restoreIfEnabled());
     }
     // Wait for the reporter so its own time is in the line too.
     await reporterInit;

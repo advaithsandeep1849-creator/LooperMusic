@@ -93,3 +93,48 @@ class ConnectDriftCorrector {
     return (seek: false, rate: _rate);
   }
 }
+
+/// Whether the other device's sound is really moving. While it loads or
+/// rebuffers it says "playing" but its position stands still; following that
+/// played the first moment of a song, jumped back, and played it again.
+/// Times are epoch ms on this device.
+class ConnectHostProgress {
+  static const _stallMs = 250;
+  int? _position;
+  int _resetAt = 0, _movedAt = 0, _heardAt = 0;
+  bool _moving = false;
+
+  /// Another song, or paused: nothing known about it yet.
+  void reset(int now) {
+    _position = null;
+    _moving = false;
+    _resetAt = now;
+  }
+
+  /// A position tick from the other device.
+  void add(int positionMs, int now) {
+    _heardAt = now;
+    final last = _position;
+    if (last == null) {
+      _position = positionMs;
+      _movedAt = now;
+    } else if ((positionMs - last).abs() >= 40) {
+      _position = positionMs;
+      _movedAt = now;
+      _moving = true;
+    } else if (now - _movedAt >= _stallMs) {
+      _moving = false;
+    }
+  }
+
+  /// This device should stay silent for now. [tight] (ticks every 100 ms)
+  /// waits for the first movement; with a tick a second that would cost a
+  /// second on every song, so there only a seen stall counts.
+  bool shouldHold(int now, {required bool tight}) {
+    if (_moving) return false;
+    if (_position == null) return tight && now - _resetAt < 3000;
+    // No ticks lately: nothing to judge by, so don't stay silent on it.
+    if (now - _heardAt > 2500) return false;
+    return tight || now - _movedAt >= _stallMs;
+  }
+}
