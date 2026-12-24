@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../connect_direct_codes.dart';
+import '../connect_direct_host.dart';
 import '../connect_direct_link.dart';
 import '../connect_discovery_service.dart';
 import '../connect_link.dart';
@@ -41,6 +42,9 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
   String? _error;
   String _peerName = '';
   String? _invite;
+
+  /// The link to send first; null when only [_invite] itself can work.
+  String? _shortInvite;
   ConnectDirectJoin? _join;
 
   /// This phone's addresses, and both phones' once a code was read.
@@ -94,17 +98,19 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
     });
   }
 
-  Future<void> _share(String text) =>
-      SharePlus.instance.share(ShareParams(text: text));
+  Future<void> _share(String Function(String link) text, String link) async =>
+      SharePlus.instance.share(
+        ShareParams(text: text(await shareableLink(link))),
+      );
 
   String _inviteText(String link) =>
-      'Listen together with me on Looper Music. Copy this whole message, then '
-      'in Looper open Settings > Looper Connect > Connect over the internet > '
-      'Paste code.\n\n$link';
+      'Listen together with me on Looper Music. Tap the link, or copy this '
+      'message and tap Paste code in Looper (Settings > Looper Connect > '
+      'Connect over the internet).\n\n$link';
 
   String _replyText(String link) =>
-      'My Looper reply. Copy this whole message and tap Paste code in '
-      'Looper.\n\n$link';
+      'My Looper reply. Tap the link, or copy this message and tap Paste code '
+      'in Looper.\n\n$link';
 
   Future<void> _createInvite() async {
     setState(() {
@@ -114,13 +120,17 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
     });
     try {
       final link = await _runtime.createInternetInvite();
+      final short = ConnectShortInvite.of(
+        ConnectDirectInvite.tryParse(link)!,
+      )?.toLink();
       if (!mounted) return;
       setState(() {
         _invite = link;
+        _shortInvite = short;
         _busy = false;
         _step = _Step.invited;
       });
-      await _share(_inviteText(link));
+      await _share(_inviteText, short ?? link);
     } catch (error) {
       _fail(error);
     }
@@ -134,9 +144,12 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
   Future<void> _useCode(String text) async {
     if (_busy) return;
     final reply = ConnectDirectReply.tryParse(text);
+    final short = ConnectShortInvite.tryParse(text);
     LoggerHelper.record(
       'Connect code read: ${reply != null
           ? 'reply'
+          : short != null
+          ? 'short invite'
           : ConnectDirectInvite.tryParse(text) != null
           ? 'invite'
           : hasDirectCode(text)
@@ -144,6 +157,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
           : 'none'}, ${text.length} letters',
     );
     if (reply != null) return _acceptReply(reply);
+    if (short != null) return _joinShort(short);
     final invite = ConnectDirectInvite.tryParse(text);
     if (invite != null) {
       return _joinInvite(invite, ConnectInvite.localPart(text, invite));
@@ -193,6 +207,37 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
     } catch (error) {
       LoggerHelper.write('Connect QR: not on this Wi-Fi', error);
       return false;
+    }
+  }
+
+  Future<void> _joinShort(ConnectShortInvite short) async {
+    final l10n = context.l10n;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _routes = null;
+      _peerName = '';
+      _step = _Step.joining;
+    });
+    try {
+      if (!_runtime.isEnabled) await _runtime.start();
+      final (:invite, :answered) = await fetchShortInvite(short);
+      LoggerHelper.record(
+        'Connect short invite: ${invite != null
+            ? 'fetched'
+            : answered
+            ? 'used or expired'
+            : 'the other phone cannot be reached'}',
+      );
+      if (!mounted) return;
+      if (invite == null) {
+        throw StateError(
+          answered ? l10n.connectShortUsed : l10n.connectShortUnreachable,
+        );
+      }
+      await _joinInvite(invite, null);
+    } catch (error) {
+      _fail(error);
     }
   }
 
@@ -381,8 +426,19 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
         label: 'Share invite again',
         icon: LucideIcons.send,
         primary: false,
-        onPressed: () => _share(_inviteText(_invite!)),
+        onPressed: () => _share(_inviteText, _shortInvite ?? _invite!),
       ),
+      if (_shortInvite != null) ...[
+        _gap,
+        _card(context.l10n.connectLongLink, context.l10n.connectLongLinkHint),
+        _gap,
+        ConnectButton(
+          label: context.l10n.connectLongLink,
+          icon: LucideIcons.link,
+          primary: false,
+          onPressed: () => _share(_inviteText, _invite!),
+        ),
+      ],
       if (_runtime.availableTargets.any((t) => t.isInternet)) ...[
         _gap,
         ConnectNotice(
@@ -397,7 +453,10 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
       ],
     ],
     _Step.joining => [
-      _card('Contacting $_peerName…', 'Trying to reach that phone directly.'),
+      _card(
+        'Contacting ${_peerName.isEmpty ? 'the other phone' : _peerName}…',
+        'Trying to reach that phone directly.',
+      ),
       _gap,
       const ConnectProgressBar(),
     ],
@@ -412,7 +471,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
       ConnectButton(
         label: 'Send reply',
         icon: LucideIcons.send,
-        onPressed: () => _share(_replyText(_join!.replyLink)),
+        onPressed: () => _share(_replyText, _join!.replyLink),
       ),
       _gap,
       SettingsCardBox(
@@ -425,14 +484,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
               style: kSettingsRowSubtitle,
             ),
             const SizedBox(height: AppSpacing.s16),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.s12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(AppRadius.xxl),
-              ),
-              child: ConnectQr(data: _join!.replyLink),
-            ),
+            ConnectQr(data: _join!.replyLink),
           ],
         ),
       ),

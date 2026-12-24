@@ -63,9 +63,9 @@ abstract final class AppDefaults {
   /// Default bottom navigation bar items order (Android).
   static const List<String> defaultNavTabsOrder = [
     'home',
-    'search',
     'songs',
     'library',
+    'search',
   ];
 
   static const bool swipeToSwitchTabs = false;

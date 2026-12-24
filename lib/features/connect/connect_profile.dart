@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
+import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -84,6 +85,17 @@ class ConnectProfile {
     photoHash: photoHash,
     photoPath: path,
   );
+}
+
+/// "Nilshaa's looper": a device under its owner's Account [name], or under
+/// its own when they set none. Null for an empty [name].
+String? connectLooperName(String? name) {
+  final owner = name?.trim() ?? '';
+  if (owner.isEmpty) return null;
+  // Some people already called their account that.
+  return owner.toLowerCase().contains('looper')
+      ? owner
+      : currentL10n().accountLooperTag(owner);
 }
 
 /// This device's profile and the last profile each paired device sent.

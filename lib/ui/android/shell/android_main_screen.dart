@@ -594,6 +594,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      ref.read(settingsProvider.notifier).reapplyRefreshRate();
       _checkAndroidPermissions();
       ref.read(libraryProvider.notifier).refreshIfStale();
       _maybeShowSupportPrompt();
@@ -681,7 +682,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       } else if (isForward && next.activeItem == NavItem.playlists) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            CategoryDetailWrapper(title: 'Playlists', child: PlaylistView()),
+            CategoryDetailWrapper(title: context.l10n.playlists, child: const PlaylistView()),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.collectionDetail) {
@@ -720,52 +721,52 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       } else if (isForward && next.activeItem == NavItem.favorites) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Favorites',
-              child: FavoritesView(),
+            CategoryDetailWrapper(
+              title: context.l10n.favorites,
+              child: const FavoritesView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.albums) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Albums',
-              child: AlbumsGridView(),
+            CategoryDetailWrapper(
+              title: context.l10n.albums,
+              child: const AlbumsGridView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.artists) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Artists',
-              child: ArtistsGridView(),
+            CategoryDetailWrapper(
+              title: context.l10n.artists,
+              child: const ArtistsGridView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.genres) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Genres',
-              child: GenresGridView(),
+            CategoryDetailWrapper(
+              title: context.l10n.genres,
+              child: const GenresGridView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.folders) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Folders',
-              child: FoldersListView(),
+            CategoryDetailWrapper(
+              title: context.l10n.folders,
+              child: const FoldersListView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.queue) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(title: 'Queue', child: QueueView()),
+            CategoryDetailWrapper(title: context.l10n.queue, child: const QueueView()),
           ),
         );
       } else if (isForward &&
@@ -773,18 +774,18 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
               next.activeItem == NavItem.recentlyPlayed)) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Recently Played',
-              child: RecentlyPlayedView(),
+            CategoryDetailWrapper(
+              title: context.l10n.recentlyPlayed,
+              child: const RecentlyPlayedView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.downloads) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Downloads',
-              child: DownloadsView(),
+            CategoryDetailWrapper(
+              title: context.l10n.downloads,
+              child: const DownloadsView(),
             ),
           ),
         );

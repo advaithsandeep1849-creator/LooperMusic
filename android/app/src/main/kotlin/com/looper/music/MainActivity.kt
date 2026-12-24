@@ -223,9 +223,29 @@ class MainActivity : FlutterActivity() {
                     ConnectService.show(
                         applicationContext,
                         call.argument<String>("text") ?: "",
-                        call.argument<Boolean>("linked") ?: false
+                        call.argument<Boolean>("linked") ?: false,
+                        call.argument<String>("playHere")
                     )
                 )
+                "showChatMessage" -> {
+                    ConnectChatNotification.show(
+                        applicationContext,
+                        call.argument<String>("channel") ?: "Looper Connect",
+                        call.argument<String>("fromId") ?: "",
+                        call.argument<String>("from") ?: "Looper",
+                        call.argument<String>("text") ?: "",
+                        call.argument<String>("photo")
+                    )
+                    result.success(null)
+                }
+                "playChatSound" -> {
+                    ConnectChatNotification.playSound(applicationContext)
+                    result.success(null)
+                }
+                "hideChatMessages" -> {
+                    ConnectChatNotification.hide(applicationContext)
+                    result.success(null)
+                }
                 "hideConnectStatus" -> {
                     ConnectService.hide(applicationContext)
                     result.success(null)
@@ -663,6 +683,13 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) {
                     result.error("AUDIO_INFO_ERROR", e.message, null)
                 }
+            } else if (call.method == "showOutputPicker") {
+                try {
+                    AudioOutputInfo.showPicker(this)
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("AUDIO_INFO_ERROR", e.message, null)
+                }
             } else if (call.method == "isNetworkMetered") {
                 // Online streaming picks quality per network. Without the
                 // permission (Play build) this throws, and Dart reads false.
@@ -997,6 +1024,12 @@ class MainActivity : FlutterActivity() {
     // handled by LooperTaskService.onTaskRemoved, which ends the process.
     override fun shouldDestroyEngineWithHost(): Boolean = false
 
+    // connect_link.dart opens our links; Flutter would also push them as a
+    // named route, which doesn't exist. In code, not as the manifest flag:
+    // started from a launcher icon, Flutter reads the flag of the icon's
+    // activity-alias, which has none, and takes that as "on".
+    override fun shouldHandleDeeplinking(): Boolean = false
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val link = connectLinkFrom(intent) ?: return
@@ -1021,8 +1054,9 @@ class MainActivity : FlutterActivity() {
     private fun connectLinkFrom(intent: Intent?): String? {
         val data = intent?.data ?: return null
         if (intent.action != Intent.ACTION_VIEW) return null
-        if (data.scheme != "looper" || data.host != "connect") return null
-        return data.toString()
+        val ours = (data.scheme == "looper" && data.host == "connect") ||
+            (data.scheme == "https" && data.host == "looper-player.web.app")
+        return if (ours) data.toString() else null
     }
 
     override fun onResume() {

@@ -46,15 +46,7 @@ class SortMenuSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final useBlur = ref.watch(
-      settingsProvider.select((s) => s.sheetShouldBlur),
-    );
-
-    Widget sheet = Container(
-      decoration: BoxDecoration(
-        color: useBlur ? Colors.black.withValues(alpha: 0.6) : AppColors.grey08,
-        borderRadius: AppRadius.sheetTop,
-      ),
+    return SheetSurface(
       child: SafeArea(
         top: false,
         child: Column(
@@ -131,24 +123,6 @@ class SortMenuSheet extends ConsumerWidget {
         ),
       ),
     );
-
-    if (useBlur) {
-      final blurSigma = ref.watch(
-        settingsProvider.select((s) => s.sheetBlurSigma),
-      );
-      sheet = RepaintBoundary(
-        child: ClipRRect(
-          borderRadius: AppRadius.sheetTop,
-          child: SheetBackdropBlur(sigma: blurSigma, child: sheet),
-        ),
-      );
-    } else {
-      final routeAnim = ModalRoute.of(context)?.animation;
-      if (routeAnim != null) {
-        sheet = FrozenByAnimations(animations: [routeAnim], child: sheet);
-      }
-    }
-    return sheet;
   }
 }
 
@@ -172,7 +146,7 @@ class _SortMenuRow extends StatelessWidget {
         curve: AppCurves.inOut,
         height: 56,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: on ? 0.1 : 0.05),
+          color: on ? Colors.white.withValues(alpha: 0.1) : AppColors.sheetCard,
           borderRadius: BorderRadius.circular(AppRadius.ml),
         ),
         child: Row(

@@ -9,6 +9,8 @@ import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/features/connect/connect_runtime.dart';
+import 'package:looper_player/features/connect/presentation/connect_ui.dart';
 import 'package:looper_player/features/library/presentation/widgets/songs/songs_list.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
 import 'package:looper_player/features/online/data/online_downloader.dart';
@@ -50,7 +52,8 @@ class RecentlyPlayedView extends StatelessWidget {
   );
 }
 
-/// Favorites / History: source chips on top (while online music is on),
+/// Favorites / History: source chips on top (while online music is on), in
+/// History also one per device paired with Looper Connect,
 /// one page of songs, and a page switcher at the end of the list.
 class _PagedSongsView extends ConsumerWidget {
   const _PagedSongsView({
@@ -68,7 +71,7 @@ class _PagedSongsView extends ConsumerWidget {
     final provider = pagedSongsProvider(kind);
     final pagedAsync = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
-    final showChips = ref.watch(onlineActiveProvider);
+    final online = ref.watch(onlineActiveProvider);
     final accent = ref.watch(settingsProvider).accent;
 
     final q = CategorySearch.of(context);
@@ -77,60 +80,115 @@ class _PagedSongsView extends ConsumerWidget {
         final list = q.isNotEmpty
             ? _SearchedSongs(query: q, fetch: notifier.fetchAll)
             : paged.items.isEmpty
-            ? _buildEmpty(context, emptyIcon, emptyText)
+            ? _emptyList(context, paged)
             : SongsList(
                 // New page: fresh list scrolled to the top.
-                key: ValueKey('${paged.source}-${paged.page}'),
+                key: ValueKey(
+                  '${paged.deviceId ?? paged.source}-${paged.page}',
+                ),
                 songs: paged.items,
                 totalCount: paged.total,
                 onRefresh: notifier.refresh,
                 resolveQueue: notifier.fetchAll,
-                footer: paged.pageCount > 1
-                    ? _PageBar(
-                        page: paged.page,
-                        pageCount: paged.pageCount,
-                        onPage: notifier.goToPage,
+                footer: paged.pageCount > 1 || paged.unplayable > 0
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (paged.pageCount > 1)
+                            _PageBar(
+                              page: paged.page,
+                              pageCount: paged.pageCount,
+                              onPage: notifier.goToPage,
+                            ),
+                          if (paged.unplayable > 0)
+                            Padding(
+                              padding: const EdgeInsets.all(AppSpacing.s16),
+                              child: Text(
+                                context.l10n.connectHistoryHidden(
+                                  paged.unplayable,
+                                ),
+                                textAlign: TextAlign.center,
+                                style: AppFonts.jostStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                        ],
                       )
                     : null,
               );
-        if (!showChips) return list;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s20,
-                AppSpacing.s12,
-                AppSpacing.s20,
-                AppSpacing.s12,
-              ),
+        final chips = ListenableBuilder(
+          listenable: ConnectRuntime.instance,
+          builder: (context, _) {
+            final devices = kind == PagedQueryKind.history
+                ? ConnectRuntime.instance.availableTargets
+                : const <ConnectDeviceTarget>[];
+            if (!online && devices.isEmpty) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
                 child: Row(
+                  spacing: AppSpacing.s8,
                   children: [
-                    for (final (source, label) in const [
+                    for (final (source, label) in [
                       (SongSource.all, 'All'),
                       (SongSource.onDevice, 'On Device'),
-                      (SongSource.youtube, 'YouTube Music'),
-                    ]) ...[
+                      if (online) (SongSource.youtube, 'YouTube Music'),
+                    ])
                       FilterPill(
                         label: label,
-                        isSelected: paged.source == source,
+                        isSelected:
+                            paged.deviceId == null && paged.source == source,
                         accent: accent,
                         onTap: () => notifier.setSource(source),
                       ),
-                      const SizedBox(width: AppSpacing.s8),
-                    ],
+                    for (final target in devices)
+                      FilterPill(
+                        label: connectPeerTitle(
+                          target.device.deviceId,
+                          target.device.deviceName,
+                        ),
+                        isSelected: paged.deviceId == target.device.deviceId,
+                        accent: accent,
+                        onTap: () => notifier.setDevice(target.device.deviceId),
+                      ),
                   ],
                 ),
               ),
-            ),
+            );
+          },
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            chips,
             Expanded(child: list),
           ],
         );
       },
       loading: () => const AppLoadingIndicator(),
       error: (e, s) => Center(child: Text(context.l10n.errorWithDetails('$e'))),
+    );
+  }
+
+  Widget _emptyList(BuildContext context, PagedSongs paged) {
+    final id = paged.deviceId;
+    if (id == null) return _buildEmpty(context, emptyIcon, emptyText);
+    final name = ConnectRuntime.instance.availableTargets
+        .where((t) => t.device.deviceId == id)
+        .map((t) => t.device.deviceName)
+        .firstOrNull;
+    return EmptyStateCard(
+      icon: emptyIcon,
+      title: emptyText,
+      subtitle: paged.unplayable > 0
+          ? context.l10n.connectHistoryHidden(paged.unplayable)
+          : context.l10n.connectHistoryTogether(
+              connectPeerTitle(id, name ?? ''),
+            ),
     );
   }
 }

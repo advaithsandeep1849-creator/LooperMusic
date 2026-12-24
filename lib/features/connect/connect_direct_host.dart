@@ -13,16 +13,19 @@ import 'connect_media_share.dart';
 ///
 /// It is separate from the Wi-Fi server on purpose: PIN pairing, control
 /// sockets and shared files are never reachable from the internet. It offers
-/// two things only: taking a joining phone's reply, and (for hosts reachable
+/// three things only: handing out an invite to whoever has its short link,
+/// taking a joining phone's reply, and (for hosts reachable
 /// just through one forwarded TCP port) a tunnel for the encrypted WebRTC
 /// packets.
 class ConnectDirectHost {
-  /// Fixed so a router can forward it.
-  static const preferredPort = 47820;
+  static const preferredPort = connectDirectPort;
   static const _maxReply = 16 * 1024;
 
   /// Checks and accepts a reply. Returns the sid to tunnel for, or null.
   Future<String?> Function(String replyLink)? onReply;
+
+  /// The invite a short link stands for ([ConnectShortInvite.seal]), or null.
+  String? Function(String id)? onFetchInvite;
 
   /// Checks a saved phone's request to link again. Returns the reply code and
   /// its sid, or null.
@@ -143,6 +146,15 @@ class ConnectDirectHost {
       _sidByTunnelKey[key] = sid;
       response.headers.contentType = ContentType.json;
       response.write(jsonEncode({'tunnel': key, 'reply': ?relink?.reply}));
+      await response.close();
+      return;
+    }
+    if (request.method == 'GET' && path == '/invite') {
+      if (!_allowReply()) return fail(HttpStatus.tooManyRequests);
+      final body = onFetchInvite?.call(request.uri.queryParameters['id'] ?? '');
+      if (body == null) return fail(HttpStatus.notFound);
+      response.headers.contentType = ContentType.json;
+      response.write(body);
       await response.close();
       return;
     }
@@ -286,6 +298,79 @@ sendRelinkRequest(String endpoint, String body) async {
     final (key, reply) = (json['tunnel'], json['reply']);
     if (key is! String || reply is! String) return null;
     return (host: target.host, port: target.port, tunnelKey: key, reply: reply);
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// [link] as a web link when the page behind it answers, else as it is: with
+/// the site down a tap would only show an error, and the `looper://` form
+/// needs no site. The request says nothing about the invite.
+Future<String> shareableLink(String link, {Uri? page}) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+  try {
+    final request = await client.headUrl(
+      page ?? Uri.https('looper-player.web.app', '/j'),
+    );
+    final response = await request.close().timeout(const Duration(seconds: 3));
+    if (response.statusCode == HttpStatus.ok) return webLink(link);
+    LoggerHelper.record('Connect link page: status ${response.statusCode}');
+  } catch (error) {
+    LoggerHelper.write('Connect link page cannot be reached', error);
+  } finally {
+    client.close(force: true);
+  }
+  return link;
+}
+
+/// Joining side: fetches the invite behind a short link. No invite and
+/// `answered` means the phone was reached, but the invite is used or expired.
+Future<({ConnectDirectInvite? invite, bool answered})> fetchShortInvite(
+  ConnectShortInvite short,
+) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+  final found = Completer<ConnectDirectInvite?>();
+  var answered = false;
+  Future<void> attempt(String endpoint) async {
+    try {
+      final target = parseEndpoint(endpoint)!;
+      final request = await client.getUrl(
+        Uri(
+          scheme: 'http',
+          host: target.host,
+          port: target.port,
+          path: '/invite',
+          queryParameters: {'id': ConnectShortInvite.idOf(short.token)},
+        ),
+      );
+      request.followRedirects = false;
+      final response = await request.close();
+      if (response.statusCode == HttpStatus.notFound) answered = true;
+      if (response.statusCode != HttpStatus.ok) return;
+      final bytes = <int>[];
+      await for (final chunk in response) {
+        bytes.addAll(chunk);
+        if (bytes.length > ConnectDirectHost._maxReply) return;
+      }
+      final invite = short.open(utf8.decode(bytes));
+      if (invite != null && !found.isCompleted) found.complete(invite);
+    } catch (_) {
+      // Not reachable this way.
+    }
+  }
+
+  unawaited(
+    Future.wait([
+      for (final endpoint in short.endpoints)
+        attempt(
+          endpoint,
+        ).timeout(const Duration(seconds: 10), onTimeout: () {}),
+    ]).then((_) {
+      if (!found.isCompleted) found.complete(null);
+    }),
+  );
+  try {
+    return (invite: await found.future, answered: answered);
   } finally {
     client.close(force: true);
   }

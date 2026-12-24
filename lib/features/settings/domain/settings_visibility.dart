@@ -109,6 +109,10 @@ extension SettingsVisibility on AppSettings {
   bool showQualityBadgeStyle([String? style]) =>
       showQualityBadge && !_ps(style).isStudio;
 
+  // The badge can be dragged on Vista and Immersive only.
+  bool showQualityBadgePosition([String? style]) =>
+      showQualityBadge && _ps(style).isVista;
+
   // Studio, Vista and Immersive have no one-line lyric.
   bool showPlayerLyricLine([String? style]) => !_ps(style).isStudio;
 

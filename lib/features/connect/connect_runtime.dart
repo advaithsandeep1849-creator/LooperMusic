@@ -25,6 +25,9 @@ import 'connect_rtc_transport.dart';
 import 'connect_saved_links.dart';
 import 'connect_link.dart';
 import 'connect_sync_math.dart';
+import 'connect_group.dart';
+import 'connect_history.dart';
+import 'connect_requests.dart';
 import 'device_identity_service.dart';
 
 /// Which way music flows on a Connect connection.
@@ -111,6 +114,9 @@ class ConnectPresence {
     return ids;
   }
 
+  /// Linked, or away for too short to call it gone.
+  bool isAround(String id) => _online.contains(id) || _leftAt.containsKey(id);
+
   bool get someoneLeft => _leftAt.keys.any((id) => !_online.contains(id));
 
   void clear() {
@@ -132,7 +138,10 @@ class ConnectRuntime extends ChangeNotifier {
     direct.onChanged = notifyListeners;
     direct.findDevice = _findTrustedDevice;
     direct.localName = _localName;
-    profiles.onLocalChanged = () => unawaited(_broadcastConnectSettings());
+    profiles.onLocalChanged = () {
+      unawaited(_broadcastConnectSettings());
+      group.update();
+    };
   }
 
   static final ConnectRuntime instance = ConnectRuntime._();
@@ -158,6 +167,9 @@ class ConnectRuntime extends ChangeNotifier {
     'profile',
     'internet',
     'room',
+    'invite',
+    'group',
+    'typing',
   ];
 
   final DeviceIdentityService identity = DeviceIdentityService.instance;
@@ -242,6 +254,151 @@ class ConnectRuntime extends ChangeNotifier {
   /// Devices whose build has chat and activity; an older one answers a
   /// message it doesn't know with an error.
   final Set<String> _roomPeers = {};
+  final Set<String> _typingPeers = {};
+
+  /// The songs played together with each paired device.
+  final ConnectHistory history = ConnectHistory();
+
+  /// Everyone in the group, and who is linked to whom.
+  late final ConnectGroup group = ConnectGroup(
+    send: (deviceId, message) => unawaited(
+      _sendToDevice(deviceId, message).catchError(
+        (Object error) =>
+            LoggerHelper.write('Connect group not sent', error),
+      ),
+    ),
+    neighbours: () => [
+      for (final target in _availableTargets)
+        if (target.isConnected && !target.isRelayed)
+          (
+            id: target.device.deviceId,
+            name: target.device.deviceName,
+            platform: target.device.platform,
+            internet: target.isInternet,
+          ),
+    ],
+    describe: () => {
+      'name': identity.identity?.name ?? '',
+      'platform': identity.identity?.platform ?? '',
+      'profile': profiles.local?.toWire(),
+    },
+    onProfile: (deviceId, profile, via) =>
+        unawaited(_keepGroupProfile(deviceId, profile, via)),
+  );
+
+  /// The picture of someone who isn't linked with this device: [via], who
+  /// told us about them, has it or is getting it.
+  Future<void> _keepGroupProfile(
+    String deviceId,
+    Object? profile,
+    String via,
+  ) async {
+    // Linked ones send their own.
+    if (_hasDirectConnection(deviceId)) return;
+    if (!await profiles.ingestPeer(deviceId, profile)) return;
+    if (!_photoRequested.add(deviceId)) return;
+    for (final wait in const [0, 5, 20]) {
+      await Future<void>.delayed(Duration(seconds: wait));
+      final known = profiles.peer(deviceId);
+      if (known == null || !known.hasPhoto || known.photoPath != null) break;
+      await _sendToDevice(via, {'type': 'group_photo_request', 'id': deviceId});
+    }
+    _photoRequested.remove(deviceId);
+  }
+
+  Future<void> _answerGroupPhoto(String toId, Object? wantedId) async {
+    // Only people the other side can see in the group anyway.
+    if (wantedId is! String || group.member(wantedId) == null) return;
+    final profile = profiles.peer(wantedId);
+    final path = profile?.photoPath;
+    if (path == null) return;
+    await _sendToDevice(toId, {
+      'type': 'group_photo',
+      'id': wantedId,
+      'hash': profile!.photoHash,
+      'data': base64Encode(await File(path).readAsBytes()),
+    });
+  }
+
+  /// Devices whose build asks its user when invited; an older one is
+  /// connected right away.
+  final Set<String> _invitePeers = {};
+
+  /// Invites, and coming back to a session after a restart.
+  late final ConnectRequests requests = ConnectRequests(
+    send: _sendToDevice,
+    join: (deviceId) => joinTogether(_reachableTarget(deviceId)),
+    resume: _resumeSession,
+    leave: (deviceId, held) async {
+      _noteDirectionTime(deviceId, held);
+      _blockedControllers.add(deviceId);
+      await _sendSessionDirection(deviceId, null);
+    },
+    onChanged: notifyListeners,
+  );
+
+  ConnectDeviceTarget _reachableTarget(String deviceId) =>
+      _availableTargets
+          .where((t) => t.device.deviceId == deviceId && t.isAvailable)
+          .firstOrNull ??
+      (throw StateError('${_nameOf(deviceId)} is not reachable.'));
+
+  /// So that what is sent next counts as newer than [message], also when the
+  /// other device's clock runs ahead.
+  void _noteDirectionTime(String deviceId, Map<String, dynamic>? message) {
+    final sent = (message?['updatedAtMs'] as num?)?.toInt() ?? 0;
+    final last = _directionUpdatedAtByPeer[deviceId] ?? 0;
+    _directionUpdatedAtByPeer[deviceId] = math.max(sent, last);
+  }
+
+  /// Back into the session [held] describes, in the same mode. The other
+  /// device is told, not asked.
+  Future<void> _resumeSession(
+    String deviceId,
+    Map<String, dynamic> held,
+  ) async {
+    await _applySessionDirection(deviceId, held);
+    final mode = _syncedDirections[deviceId];
+    if (mode == null) throw StateError('Could not join the session again.');
+    await _sendSessionDirection(
+      deviceId,
+      mode,
+      hostDeviceId: _syncedHostByPeer[deviceId],
+    );
+  }
+
+  /// Asks the user of [target] to listen together; it starts once they
+  /// accept (see [ConnectRequests.onAnswer]).
+  Future<void> invite(ConnectDeviceTarget target) async {
+    final id = target.device.deviceId;
+    await _ensurePeerConnection(target);
+    // Just linked: what it can do arrives a moment later.
+    for (
+      var i = 0;
+      i < 20 && !_invitePeers.contains(id) && !_roomPeers.contains(id);
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (_invitePeers.contains(id)) return requests.invite(id);
+    await joinTogether(target);
+    requests.onAnswer?.call(id, ConnectInviteAnswer.accepted);
+  }
+
+  /// [target] and this device play in sync, with any others that already do.
+  Future<void> joinTogether(ConnectDeviceTarget target) {
+    final leader = activeDevice?.deviceId;
+    // Following another device: all join a group led from here.
+    return leader != null && leader != target.device.deviceId
+        ? addToZone(target)
+        : connect(target, ConnectDirection.bothWays);
+  }
+
+  @override
+  void notifyListeners() {
+    requests.remember({..._syncedDirections.keys, ?activeDevice?.deviceId});
+    super.notifyListeners();
+  }
 
   /// Chat, and who paused, skipped, liked... on the connected devices.
   late final ConnectRoom room = ConnectRoom(
@@ -258,6 +415,10 @@ class ConnectRuntime extends ChangeNotifier {
     },
     linked: () => {
       for (final id in _roomPeers)
+        if (_isReachable(id)) id,
+    },
+    typingPeers: () => {
+      for (final id in _typingPeers)
         if (_isReachable(id)) id,
     },
     nameOf: (deviceId, fallback) {
@@ -281,7 +442,11 @@ class ConnectRuntime extends ChangeNotifier {
     Object? features, {
     bool linkedNow = false,
   }) async {
-    if (features is! List || !features.contains('room')) return;
+    if (features is! List) return;
+    if (features.contains('invite')) _invitePeers.add(deviceId);
+    if (features.contains('typing')) _typingPeers.add(deviceId);
+    if (linkedNow && features.contains('group')) group.peerJoined(deviceId);
+    if (!features.contains('room')) return;
     if (_roomPeers.add(deviceId) || linkedNow) await room.resendTo(deviceId);
   }
 
@@ -380,6 +545,18 @@ class ConnectRuntime extends ChangeNotifier {
   bool get hasActiveSession =>
       isControllingRemote || _syncedDirections.isNotEmpty;
 
+  /// The same with a device that is really there. A session is kept while its
+  /// device is offline, so it can link again, but nothing is in use then: the
+  /// buttons must not look active. A short drop doesn't count, or they blink.
+  bool get hasLiveSession => {
+    ..._syncedDirections.keys,
+    ?activeDevice?.deviceId,
+  }.any(
+    (id) =>
+        !requests.isRejoining(id) &&
+        (_isReachable(id) || _presence.isAround(id)),
+  );
+
   /// True when at least one peer is currently listening or controlling us.
   bool get _hasActiveListeners =>
       _syncedDirections.values.any(
@@ -418,6 +595,10 @@ class ConnectRuntime extends ChangeNotifier {
 
   /// Takes over another device's playback (its queue, song and position).
   Future<void> Function(Map<String, dynamic> handoff)? onHandoff;
+
+  /// Ends [pausedHere] and plays along with the others again.
+  Future<void> Function()? onPlayHere;
+  void Function(bool paused)? onPausedHereChanged;
 
   /// Let paired devices stream this device's local files over Wi-Fi.
   bool get shareLocalFiles => ConnectMediaShare.instance.enabled;
@@ -494,8 +675,19 @@ class ConnectRuntime extends ChangeNotifier {
 
   bool get isEnabled => pairing.isRunning;
   bool get isControllingRemote => activeDevice != null;
+
+  /// Commands to the device being followed or controlled can arrive.
+  bool get isActiveReachable =>
+      _targetSocket?.isOpen == true ||
+      (activeDevice != null && _isReachable(activeDevice!.deviceId));
   String? get activeDeviceId => activeDevice?.deviceId;
-  String get activeDeviceName => activeDevice?.deviceName ?? 'This Device';
+  String get activeDeviceName {
+    final device = activeDevice;
+    if (device == null) return 'This Device';
+    return connectLooperName(profiles.peer(device.deviceId)?.name) ??
+        connectLooperName(device.deviceName) ??
+        device.deviceName;
+  }
   List<ConnectDeviceTarget> get availableTargets => _availableTargets;
 
   void attachPlayback({
@@ -545,6 +737,8 @@ class ConnectRuntime extends ChangeNotifier {
     onRemotePositionSync = null;
     localHandoffBuilder = null;
     onHandoff = null;
+    onPlayHere = null;
+    onPausedHereChanged = null;
     localTrackFinder = null;
   }
 
@@ -569,6 +763,13 @@ class ConnectRuntime extends ChangeNotifier {
     );
   }
 
+  /// Looper is on screen again: call saved phones now, not at the next turn.
+  void relinkNow() {
+    if (!isEnabled) return;
+    _relinkWait.clear();
+    unawaited(_relinkSaved());
+  }
+
   Future<void> _relinkSaved() async {
     if (!isEnabled) return;
     try {
@@ -579,6 +780,8 @@ class ConnectRuntime extends ChangeNotifier {
       final endpoints = (await direct.endpoints()).join(' ');
       final moved = endpoints != _sentEndpoints;
       _sentEndpoints = endpoints;
+      // Another network: what failed before may work from here.
+      if (moved) _relinkWait.clear();
       for (final id in ids) {
         if (_hasDirectConnection(id)) {
           _relinkWait.remove(id);
@@ -610,6 +813,77 @@ class ConnectRuntime extends ChangeNotifier {
     } catch (error, stack) {
       LoggerHelper.write('Connect relinking failed', error, stack);
     }
+  }
+
+  final Set<String> _reaching = {};
+  final Set<String> _unreached = {};
+
+  /// The user's "Reconnect" is running for this device.
+  bool isReaching(String deviceId) => _reaching.contains(deviceId);
+
+  /// The last "Reconnect" didn't get through, and nothing has since.
+  bool isUnreached(String deviceId) =>
+      _unreached.contains(deviceId) && !_isReachable(deviceId);
+
+  /// Looks for a paired device now, on this network and over the internet at
+  /// once, without the growing waits between automatic tries. It only links:
+  /// nothing starts to play.
+  Future<bool> reachDevice(TrustedDevice device) async {
+    final id = device.deviceId;
+    if (_isReachable(id)) return true;
+    if (!_reaching.add(id)) return false;
+    _unreached.remove(id);
+    _retryAfter.remove(id);
+    _relinkWait.remove(id);
+    notifyListeners();
+    final reached = Completer<bool>();
+    void done(bool ok) {
+      if (!reached.isCompleted) reached.complete(ok);
+    }
+
+    // The first that gets through is enough.
+    unawaited(
+      Future.wait([
+        for (final way in [_reachNearby(device), direct.relink(device)])
+          way.then((ok) {
+            if (ok) done(true);
+          }),
+      ]).then(
+        (_) => done(_isReachable(id)),
+        onError: (Object error, StackTrace stack) {
+          LoggerHelper.write('Connect: reconnecting failed', error, stack);
+          done(_isReachable(id));
+        },
+      ),
+    );
+    final ok = await reached.future;
+    _reaching.remove(id);
+    if (!ok) _unreached.add(id);
+    LoggerHelper.record('Connect: reconnect ${ok ? 'worked' : 'failed'}');
+    notifyListeners();
+    await refreshAvailableTargets();
+    return ok;
+  }
+
+  Future<bool> _reachNearby(TrustedDevice device) async {
+    final id = device.deviceId;
+    try {
+      final peers = await _scanPeers(
+        const Duration(seconds: 4),
+      ).timeout(const Duration(seconds: 8));
+      await _ensurePeerConnection(
+        ConnectDeviceTarget(
+          device: device,
+          // Not every router passes the search on: also where it was last.
+          peer:
+              peers.where((p) => p.deviceId == id).firstOrNull ??
+              _latestPeers[id],
+        ),
+      ).timeout(const Duration(seconds: 12));
+    } catch (error) {
+      LoggerHelper.record('Connect: not on this network ($error)');
+    }
+    return _isReachable(id);
   }
 
   /// Tells a linked phone where to find this one later.
@@ -677,8 +951,8 @@ class ConnectRuntime extends ChangeNotifier {
 
   Future<String> _localName() async {
     await profiles.load();
-    final name = profiles.local?.name.trim() ?? '';
-    return name.isNotEmpty ? name : (await identity.load()).name;
+    return connectLooperName(profiles.local?.name) ??
+        (await identity.load()).name;
   }
 
   /// Makes a one-time invite for a phone that isn't on this Wi-Fi.
@@ -757,6 +1031,7 @@ class ConnectRuntime extends ChangeNotifier {
     }
     syncPlaybackSettings = await LocalJsonStore.read(_syncPlaybackKey) == true;
     syncLikes = await LocalJsonStore.read(_syncLikesKey) == true;
+    await history.load();
     onPrefsSyncChanged?.call(PrefsSyncOrigin.loaded);
   }
 
@@ -842,7 +1117,9 @@ class ConnectRuntime extends ChangeNotifier {
   Map<String, Object?> _buildConnectSettingsMessage() => {
     'type': 'connect_settings',
     'features': features,
-    if (identity.identity != null) 'deviceName': identity.identity!.name,
+    if (identity.identity != null)
+      'deviceName':
+          connectLooperName(profiles.local?.name) ?? identity.identity!.name,
     if (profiles.local != null) 'profile': profiles.local!.toWire(),
     'listenTogether': listenTogether,
     'shareLocalFiles': ConnectMediaShare.instance.enabled,
@@ -1004,6 +1281,12 @@ class ConnectRuntime extends ChangeNotifier {
       sourceDeviceId: sourceDeviceId,
       localDeviceId: localId,
     )) {
+      // It still thinks we play along: we went on alone while it was away
+      // ([continueHere]), so tell it now.
+      if (message['replay'] == true &&
+          !_syncedDirections.containsKey(sourceDeviceId)) {
+        unawaited(_sendSessionDirection(sourceDeviceId, null));
+      }
       return;
     }
     final nextTs = incomingTs > lastTs ? incomingTs : nextLogicalTimestamp(lastTs);
@@ -1071,7 +1354,9 @@ class ConnectRuntime extends ChangeNotifier {
     _blockedControllers.remove(sourceDeviceId);
     _legacyControllers.remove(sourceDeviceId);
 
-    final peerDevice = await _findTrustedDevice(sourceDeviceId);
+    final peerDevice =
+        _peerSessions[sourceDeviceId]?.device ??
+        await _findTrustedDevice(sourceDeviceId);
     final target = peerDevice == null
         ? null
         : ConnectDeviceTarget(
@@ -1196,8 +1481,11 @@ class ConnectRuntime extends ChangeNotifier {
                 localPlaybackIsPlaying?.call() == true);
         if (weAreHost) {
           await _hostTogether(target);
+          await onPlayHere?.call();
           return;
         }
+        // "Both" includes this phone, also after a pause meant only for it.
+        pausedHere = false;
         _setSessionPlayAlong(true);
         await selectTarget(target, sendDirection: false);
         await _sendSessionDirection(
@@ -1268,6 +1556,9 @@ class ConnectRuntime extends ChangeNotifier {
       if (value == ConnectDirection.bothWays) key,
   };
 
+  /// The [zoneMembers] that are linked right now.
+  Set<String> get liveZone => zoneMembers.where(_isReachable).toSet();
+
   /// At least one device playing in sync with this one is linked right now.
   bool get hasLiveZone => zoneMembers.any(_isReachable);
 
@@ -1277,6 +1568,7 @@ class ConnectRuntime extends ChangeNotifier {
   set pausedHere(bool value) {
     if (_pausedHere == value) return;
     _pausedHere = value;
+    onPausedHereChanged?.call(value);
     notifyListeners();
   }
 
@@ -1506,6 +1798,26 @@ class ConnectRuntime extends ChangeNotifier {
     }
   }
 
+  /// The followed device is unreachable: this one leaves it and goes on with
+  /// [playback] (its last known queue), or with its own song without one.
+  Future<void> continueHere(Map<String, dynamic>? playback) async {
+    final id = activeDevice?.deviceId;
+    if (id == null) return;
+    _syncedDirections.remove(id);
+    _syncedHostByPeer.remove(id);
+    _blockedControllers.add(id);
+    // Newer than what it repeats when it comes back, or it would pull this
+    // device in again.
+    _directionUpdatedAtByPeer[id] = nextLogicalTimestamp(
+      _directionUpdatedAtByPeer[id] ?? 0,
+    );
+    if (playback == null) {
+      await selectLocal(notifyPeers: false);
+    } else {
+      await _takeOver(playback);
+    }
+  }
+
   /// Handoff messages ("Play here" / "Forward"). Returns true when handled.
   Future<bool> _handleHandoffMessage(
     String deviceId,
@@ -1552,6 +1864,8 @@ class ConnectRuntime extends ChangeNotifier {
         }
         return true;
       case 'handoff_push':
+        // Would start playing before the user has said yes.
+        if (requests.isWaiting(deviceId)) return true;
         final localId = (await identity.load()).deviceId;
         _blockedControllers.remove(deviceId);
         // Release any device we were remote-controlling (even a 3rd device C)
@@ -1617,6 +1931,9 @@ class ConnectRuntime extends ChangeNotifier {
     unawaited(ConnectLanCache.instance.init());
     await profiles.load();
     room.localId = deviceIdentity.deviceId;
+    requests.localId = deviceIdentity.deviceId;
+    group.localId = deviceIdentity.deviceId;
+    await requests.load();
     unawaited(room.load());
     final port = await pairing.start();
     try {
@@ -1659,6 +1976,7 @@ class ConnectRuntime extends ChangeNotifier {
     await LocalJsonStore.write(_enabledKey, false);
     _mesh.clear();
     _latestPeers.clear();
+    _unreached.clear();
     _legacyControllers.clear();
     _syncedDirections.clear();
     _syncedHostByPeer.clear();
@@ -1667,6 +1985,10 @@ class ConnectRuntime extends ChangeNotifier {
     _presence.clear();
     _goneTimer?.cancel();
     _roomPeers.clear();
+    _typingPeers.clear();
+    _invitePeers.clear();
+    requests.clear();
+    group.clear();
     room.clearActivity();
     notifyListeners();
   }
@@ -1822,6 +2144,13 @@ class ConnectRuntime extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Adds a paired device that isn't linked.
+  @visibleForTesting
+  void addTargetForTest(ConnectDeviceTarget target) {
+    _availableTargets = [..._availableTargets, target];
+    notifyListeners();
+  }
+
   /// The order of every device list. "Last seen" changes with each link and
   /// made the rows jump while the user was about to tap one.
   static int byPairing(TrustedDevice a, TrustedDevice b) {
@@ -1848,6 +2177,10 @@ class ConnectRuntime extends ChangeNotifier {
       _availableTargets = [
         for (final device in trusted) _targetFor(device, direct),
       ];
+      for (final target in _availableTargets) {
+        if (!target.isConnected) requests.unlinked(target.device.deviceId);
+      }
+      group.update();
       final now = DateTime.now();
       final arrived = _presence.update({
         for (final target in _availableTargets)
@@ -2550,6 +2883,7 @@ class ConnectRuntime extends ChangeNotifier {
         message['features'],
         linkedNow: true,
       );
+      requests.linked(sourceDeviceId);
       // The sender's own profile (not last-write-wins like the settings).
       if (message['profile'] != null) {
         final wantsPhoto = await profiles.ingestPeer(
@@ -2592,7 +2926,27 @@ class ConnectRuntime extends ChangeNotifier {
       }
       return;
     }
+    if (requests.receive(sourceDeviceId, message)) return;
+    if (group.receive(sourceDeviceId, message)) return;
+    if (type == 'group_photo_request') {
+      await _answerGroupPhoto(sourceDeviceId, message['id']);
+      return;
+    }
+    if (type == 'group_photo') {
+      final id = message['id'], hash = message['hash'], data = message['data'];
+      if (id is String &&
+          hash is String &&
+          data is String &&
+          !_hasDirectConnection(id)) {
+        await profiles.ingestPeerPhoto(id, hash, data);
+      }
+      return;
+    }
     if (type == 'session_direction') {
+      final isNew =
+          !_syncedDirections.containsKey(sourceDeviceId) &&
+          (_directionUpdatedAtByPeer[sourceDeviceId] ?? 0) == 0;
+      if (await requests.hold(sourceDeviceId, message, isNew: isNew)) return;
       await _applySessionDirection(sourceDeviceId, message);
       return;
     }
@@ -2633,7 +2987,9 @@ class ConnectRuntime extends ChangeNotifier {
       return;
     }
     if (type == 'claim_control') {
-      await _handleClaimControl(sourceDeviceId);
+      if (!requests.isWaiting(sourceDeviceId)) {
+        await _handleClaimControl(sourceDeviceId);
+      }
       await _sendToDevice(sourceDeviceId, {
         'type': 'command_result',
         'ok': true,
@@ -2666,7 +3022,8 @@ class ConnectRuntime extends ChangeNotifier {
       isRemoteUpdate = true;
       Object? commandError;
       try {
-        if (_blockedControllers.contains(sourceDeviceId)) {
+        if (_blockedControllers.contains(sourceDeviceId) ||
+            requests.isWaiting(sourceDeviceId)) {
           throw StateError(
             'This device switched to local playback and released this controller.',
           );
@@ -2750,6 +3107,9 @@ class ConnectRuntime extends ChangeNotifier {
     ConnectPlaybackSnapshot snapshot, {
     String? sourceDeviceId,
   }) =>
+      // Only with "Play along automatically" on; otherwise it takes an invite.
+      listenTogether &&
+      (sourceDeviceId == null || !requests.isWaiting(sourceDeviceId)) &&
       snapshot.isPlaying &&
       activeDevice == null &&
       !_userSelectedLocal &&

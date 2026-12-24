@@ -242,8 +242,8 @@ class _ArtworkVisualizerState extends ConsumerState<ArtworkVisualizer>
   void _listenPlayback() {
     if (_listeningPlayback) return;
     _listeningPlayback = true;
-    _playing = ref.read(playbackProvider).isPlaying;
-    ref.listenManual(playbackProvider.select((s) => s.isPlaying), (_, playing) {
+    _playing = ref.read(playbackProvider).isPlayingHere;
+    ref.listenManual(playbackProvider.select((s) => s.isPlayingHere), (_, playing) {
       _playing = playing;
       _sync();
     });

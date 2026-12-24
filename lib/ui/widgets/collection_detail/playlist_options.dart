@@ -14,7 +14,6 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
       isScrollControlled: true,
       builder: (context) {
         final l10n = AppLocalizations.of(context)!;
-        final isWide = Responsive.isLandscape(MediaQuery.sizeOf(context));
 
         Widget surface({
           required double height,
@@ -25,7 +24,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
           pressedScale: 0.97,
           onTap: onTap,
           child: Material(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: AppColors.sheetCard,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.ml),
               side: border is Border ? border.top : BorderSide.none,
@@ -100,11 +99,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
           ),
         );
 
-        Widget body = Container(
-          decoration: const BoxDecoration(
-            color: AppColors.grey08,
-            borderRadius: AppRadius.sheetTop,
-          ),
+        return SheetSurface(
           child: SafeArea(
             top: false,
             child: Column(
@@ -304,22 +299,6 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
             ),
           ),
         );
-
-        final routeAnim = ModalRoute.of(context)?.animation;
-        if (routeAnim != null) {
-          body = FrozenByAnimations(animations: [routeAnim], child: body);
-        }
-
-        if (isWide) {
-          body = Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: body,
-            ),
-          );
-        }
-
-        return body;
       },
     );
   }

@@ -26,7 +26,6 @@ class SongDetailsBottomSheet extends StatelessWidget {
     // The shared sheet shell, so it follows Always Blur Sheets.
     return AppBottomSheetContainer(
       padding: const EdgeInsets.all(AppSpacing.s24),
-      showDragHandle: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +57,7 @@ class SongDetailsBottomSheet extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                backgroundColor: AppColors.sheetCard,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.lg),

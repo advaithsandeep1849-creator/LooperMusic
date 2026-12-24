@@ -347,6 +347,13 @@ extension _SettingsSearch on _SettingsViewState {
         category: '${l10n.nowPlaying} · ${l10n.sectionPlayer}',
         widget: const ShowQualityBadgeTile(),
       ),
+      if (settings.showQualityBadgePosition())
+        SettingsSearchItem(
+          title: l10n.resetBadgePosition,
+          subtitle: l10n.resetBadgePositionDesc,
+          category: '${l10n.nowPlaying} · ${l10n.sectionPlayer}',
+          widget: const ResetBadgePositionTile(),
+        ),
       if (settings.showQualityBadgeStyle())
         SettingsSearchItem(
           title: l10n.qualityBadgeStyle,
@@ -523,10 +530,10 @@ extension _SettingsSearch on _SettingsViewState {
         widget: const LanguageTile(),
       ),
       SettingsSearchItem(
-        title: l10n.fluidPlayer,
-        subtitle: l10n.fluidPlayerDesc,
+        title: l10n.jellyPlayer,
+        subtitle: l10n.jellyPlayerDesc,
         category: '${l10n.nowPlaying} · ${l10n.sectionPlayer}',
-        widget: const FluidPlayerTile(),
+        widget: const JellyPlayerTile(),
       ),
       if (!settings.enableDynamicTheming)
         SettingsSearchItem(

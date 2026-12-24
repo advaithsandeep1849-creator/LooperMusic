@@ -896,7 +896,7 @@ class _MultiRowTrackItem extends ConsumerWidget {
         return cur.title == song.title && cur.artist == song.artist;
       }),
     );
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     final accent = ref.watch(settingsProvider.select((s) => s.accent));
 
     final String subtitle = () {

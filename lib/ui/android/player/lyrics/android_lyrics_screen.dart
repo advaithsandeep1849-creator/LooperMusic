@@ -1174,7 +1174,7 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
                                               );
                                               final isPlaying = ref.watch(
                                                 playbackProvider.select(
-                                                  (s) => s.isPlaying,
+                                                  (s) => s.isPlayingHere,
                                                 ),
                                               );
                                               final buffer = ref.watch(
@@ -1254,7 +1254,7 @@ class _AndroidLyricsScreenState extends ConsumerState<AndroidLyricsScreen>
                                             builder: (context, ref, child) {
                                               final isPlaying = ref.watch(
                                                 playbackProvider.select(
-                                                  (s) => s.isPlaying,
+                                                  (s) => s.isPlayingHere,
                                                 ),
                                               );
                                               // Portrait-tuned 80dp buttons, unchanged

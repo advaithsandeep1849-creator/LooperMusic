@@ -7,9 +7,19 @@ import 'package:crypto/crypto.dart' as crypto;
 /// Codes two phones exchange in any chat to link over the internet without a
 /// server. Both are plain text (`looper://connect/j?...` and
 /// `looper://connect/r?...`, longer in version 3) and are found inside a whole pasted
-/// message.
+/// message. Shared in a chat they are web links ([webLink]), which chat apps
+/// make tappable.
 final _codePattern = RegExp(
-  r'looper://connect/(?:(join|reply)\?d=|([jr])\?)([A-Za-z0-9_-]{16,12000})',
+  r'(?:looper://connect/|https://looper-player\.web\.app/)'
+  r'(?:(join|reply)\?d=|([jr])[?#])([A-Za-z0-9_-]{16,12000})',
+);
+
+/// [link] as a web link Android opens in Looper (AndroidManifest.xml, and
+/// assetlinks.json on the site). The code follows a #, so a browser that opens
+/// it instead never sends it to the site.
+String webLink(String link) => link.replaceFirstMapped(
+  RegExp(r'^looper://connect/([jr])\?'),
+  (m) => 'https://looper-player.web.app/${m[1]}#',
 );
 
 /// First byte of every code; raise it when the layout below changes.
@@ -18,11 +28,20 @@ final _codePattern = RegExp(
 const _codeVersion = 4;
 const _oldCodeVersion = 3;
 
+/// A [ConnectShortInvite]: only where to fetch the invite, and its secret.
+const _shortCodeVersion = 5;
+
 /// The codes are packed binary, not JSON: a chat message with a 1500-letter
 /// link in it looks broken.
 class _Writer {
-  _Writer({this.compact = true}) {
-    byte(compact ? _codeVersion : _oldCodeVersion);
+  _Writer({this.compact = true, bool short = false}) {
+    byte(
+      short
+          ? _shortCodeVersion
+          : compact
+          ? _codeVersion
+          : _oldCodeVersion,
+    );
   }
 
   final bool compact;
@@ -80,10 +99,10 @@ const _androidText = 1;
 
 /// Reads what [_Writer] wrote; throws on anything cut short.
 class _Reader {
-  _Reader(this._bytes) {
+  _Reader(this._bytes, {bool short = false}) {
     final version = byte();
-    compact = version == _codeVersion;
-    if (!compact && version != _oldCodeVersion) {
+    compact = short || version == _codeVersion;
+    if (short ? version != _shortCodeVersion : !compact && version != _oldCodeVersion) {
       throw const FormatException('Code version');
     }
   }
@@ -165,12 +184,18 @@ List<int>? _rawOf(String value, int kind) {
   }
 }
 
-T? _unpack<T>(String text, String kind, T? Function(_Reader reader) read) {
+T? _unpack<T>(
+  String text,
+  String kind,
+  T? Function(_Reader reader) read, {
+  bool short = false,
+}) {
   final match = _codePattern.firstMatch(text);
   if (match == null || (match[1] ?? match[2])![0] != kind[0]) return null;
   try {
     final reader = _Reader(
       base64Url.decode(base64Url.normalize(match[3]!)),
+      short: short,
     );
     final value = read(reader);
     return reader.isDone ? value : null;
@@ -414,6 +439,19 @@ class ConnectDirectInvite {
   /// `host:port` / `[ipv6]:port` addresses of the inviting phone's listener.
   final List<String> endpoints;
 
+  ConnectDirectInvite withToken(String token) => ConnectDirectInvite(
+    sid: sid,
+    token: token,
+    deviceId: deviceId,
+    name: name,
+    platform: platform,
+    publicKeyBase64: publicKeyBase64,
+    exchangeKeyBase64: exchangeKeyBase64,
+    sdp: sdp,
+    endpoints: endpoints,
+    compact: compact,
+  );
+
   String toLink() {
     final w = _Writer(compact: compact)
       ..text(sid)
@@ -485,6 +523,105 @@ class ConnectDirectInvite {
           endpoints: endpoints.take(6).toList(),
           compact: r.compact,
         );
+      });
+}
+/// An invite in about 80 letters: the inviting phone's addresses and the
+/// one-time secret. The joining phone fetches the rest from that phone, so it
+/// only works when that phone can be reached; otherwise the whole
+/// [ConnectDirectInvite] has to be sent.
+class ConnectShortInvite {
+  const ConnectShortInvite({required this.token, required this.endpoints});
+
+  final String token;
+  final List<String> endpoints;
+
+  /// The short form of [invite], or null when none of its addresses can be
+  /// reached from outside its own network.
+  static ConnectShortInvite? of(ConnectDirectInvite invite) {
+    bool isPublic(String endpoint) {
+      final host = parseEndpoint(endpoint)!.host;
+      final address = InternetAddress.tryParse(host);
+      return address == null || isGlobalIPv6(address) || isPublicIPv4(address);
+    }
+
+    final public = invite.endpoints.where(isPublic).take(2).toList();
+    if (public.isEmpty) return null;
+    return ConnectShortInvite(
+      token: invite.token,
+      endpoints: [
+        ...public,
+        ...invite.endpoints.where((e) => !isPublic(e)).take(1),
+      ],
+    );
+  }
+
+  static String _hmac(String token, String use, String text) => base64Encode(
+    crypto.Hmac(
+      crypto.sha256,
+      utf8.encode('looper-invite-$use-v1|$token'),
+    ).convert(utf8.encode(text)).bytes,
+  );
+
+  /// Names the invite without giving its secret away: the request for it
+  /// isn't encrypted.
+  static String idOf(String token) =>
+      base64Url.encode(base64Decode(_hmac(token, 'id', '')).sublist(0, 9));
+
+  /// What the inviting phone hands out for [invite]: all but the secret, and
+  /// proof that it comes from the phone that made the link.
+  static String seal(ConnectDirectInvite invite) {
+    final link = invite.withToken('-').toLink();
+    return jsonEncode({
+      'invite': link,
+      'mac': _hmac(invite.token, 'body', link),
+    });
+  }
+
+  /// The invite in a [seal]ed answer, or null when anyone changed it.
+  ConnectDirectInvite? open(String sealed) {
+    try {
+      final json = jsonDecode(sealed) as Map;
+      final link = json['invite'] as String;
+      if (json['mac'] != _hmac(token, 'body', link)) return null;
+      return ConnectDirectInvite.tryParse(link)?.withToken(token);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static const _otherPort = 0x80;
+
+  String toLink() {
+    final w = _Writer(short: true)
+      ..text(token)
+      ..byte(endpoints.length);
+    for (final (:host, :port) in endpoints.map((e) => parseEndpoint(e)!)) {
+      final raw = InternetAddress.tryParse(host)?.rawAddress;
+      final usual = port == connectDirectPort;
+      w.byte((raw?.length ?? 0) | (usual ? 0 : _otherPort));
+      raw == null ? w.text(host) : raw.forEach(w.byte);
+      if (!usual) w.port(port);
+    }
+    return w.link('join');
+  }
+
+  static ConnectShortInvite? tryParse(String text) =>
+      _unpack(text, 'join', short: true, (r) {
+        final token = _text(r.text(), 64);
+        final endpoints = <String>[];
+        for (var left = r.byte(); left > 0; left--) {
+          final tag = r.byte();
+          final size = tag & ~_otherPort;
+          final host = size == 0 ? r.text() : r.address(size).address;
+          final port = tag & _otherPort == 0 ? connectDirectPort : r.port();
+          final endpoint = formatEndpoint(host, port);
+          if (parseEndpoint(endpoint) == null) return null;
+          endpoints.add(endpoint);
+        }
+        if (token == null || endpoints.isEmpty || endpoints.length > 6) {
+          return null;
+        }
+        return ConnectShortInvite(token: token, endpoints: endpoints);
       });
 }
 
@@ -658,6 +795,24 @@ List<({InternetAddress address, int port})> udpHostCandidates(String sdp) {
     }
   }
   return out;
+}
+
+/// The port a phone listens on for internet links, unless it is taken.
+/// Fixed so a router can forward it, and so short codes can leave it out.
+const connectDirectPort = 47820;
+
+bool isPublicIPv4(InternetAddress address) {
+  if (address.type != InternetAddressType.IPv4) return false;
+  final [a, b, c, _] = address.rawAddress;
+  return !(a == 0 ||
+      a == 10 ||
+      a == 127 ||
+      a >= 224 ||
+      (a == 100 && b >= 64 && b < 128) || // carrier-shared
+      (a == 169 && b == 254) ||
+      (a == 172 && b >= 16 && b < 32) ||
+      (a == 192 && b == 168) ||
+      (a == 192 && b == 0 && c == 0));
 }
 
 /// Globally routable IPv6 (2000::/3).

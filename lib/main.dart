@@ -8,6 +8,7 @@ import 'package:looper_player/core/motion/looper_scroll_physics.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:looper_player/ui/widgets/common/notice_messenger.dart';
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -293,7 +294,6 @@ class MyApp extends ConsumerWidget {
           ActivityNavObserver('root'),
           SheetBackdrop.observer,
         ],
-        scaffoldMessengerKey: scaffoldMessengerKey,
         navigatorKey: rootNavigatorKey,
         debugShowCheckedModeBanner: false,
         title: 'Looper Music',
@@ -342,9 +342,13 @@ class MyApp extends ConsumerWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => DesktopUiScale(
-          scale: settings?.desktopUiScale ?? 1.0,
-          child: child!,
+        // Shows every snackbar of the app as a small sheet.
+        builder: (context, child) => NoticeMessenger(
+          key: scaffoldMessengerKey,
+          child: DesktopUiScale(
+            scale: settings?.desktopUiScale ?? 1.0,
+            child: child!,
+          ),
         ),
         home: SheetBackdrop(child: buildHome()),
       );

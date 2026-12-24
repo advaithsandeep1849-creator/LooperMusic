@@ -255,7 +255,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     final song = ref.watch(playbackProvider.select((s) => s.currentSong));
     final l10n = AppLocalizations.of(context)!;
 
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     final isExpandedOpen =
         widget.previewStyle == null && TickerMode.valuesOf(context).enabled;
     ScreenAwake.set(this, isExpandedOpen && isPlaying && song != null);
@@ -808,7 +808,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                 playbackProvider.select((s) => s.duration),
               );
               final isPlaying = ref.watch(
-                playbackProvider.select((s) => s.isPlaying),
+                playbackProvider.select((s) => s.isPlayingHere),
               );
               final buffer = ref.watch(
                 playbackProvider.select((s) => s.buffer),
@@ -890,7 +890,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
             Consumer(
               builder: (context, ref, child) {
                 final isPlaying = ref.watch(
-                  playbackProvider.select((s) => s.isPlaying),
+                  playbackProvider.select((s) => s.isPlayingHere),
                 );
                 final isBuffering = ref.watch(
                   playbackProvider.select((s) => s.isBuffering),

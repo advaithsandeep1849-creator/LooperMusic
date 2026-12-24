@@ -9,6 +9,7 @@ import 'package:looper_player/core/utils/song_metadata.dart';
 import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
+import 'package:looper_player/core/motion/tab_jelly.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -74,6 +75,9 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
 
   late AnimationController _dragController;
   late final ValueNotifier<double> _expandProgress;
+  // Jelly Player: the tab switch's wobble, played once per open or close on
+  // top of the panel's own travel. Rests at 1.
+  late final AnimationController _jellyController;
   // Animates restingBottom changes (navbar shown/hidden) - same 300ms
   // easeInOut as the navbar's own slide in android_main_screen.dart.
   late final AnimationController _restController;
@@ -137,6 +141,11 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
         });
     _barX = AnimationController.unbounded(vsync: this);
     _barY = AnimationController.unbounded(vsync: this);
+    _jellyController = AnimationController(
+      vsync: this,
+      duration: kTabJellyDuration,
+      value: 1.0,
+    );
     _restFrom = _restTo = widget.restingBottom;
     _dismissController = AnimationController(
       vsync: this,
@@ -186,6 +195,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     final double v = velocity.clamp(-8.0, 8.0).toDouble();
     final bool bounce =
         allowBounce && r >= 0.0 && r <= 1.0 && r != target && !Motion.reduced;
+    if (bounce && jellyPlayer.value) _jellyController.forward(from: 0.0);
     _dragController
         .animateWith(
           SpringSimulation(
@@ -357,6 +367,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
     _miniHorizontalController.dispose();
     _restController.dispose();
     _dismissController.dispose();
+    _jellyController.dispose();
     _barX.dispose();
     _barY.dispose();
     super.dispose();
@@ -452,7 +463,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
   @override
   Widget build(BuildContext context) {
     final song = ref.watch(playbackProvider.select((s) => s.currentSong));
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     final remoteArtworkBytes = ref.watch(
       playbackProvider.select((s) => s.remoteArtworkBytes),
     );
@@ -1209,6 +1220,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
               _restController,
               _dismissController,
               _miniHorizontalController,
+              _jellyController,
             ]),
             builder: (context, _) {
               final double r = _dragController.value;
@@ -1241,8 +1253,18 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                 Radius.circular(cornerRadius),
               );
               final double shadowAlpha = 0.3 * (1.0 - p * 5.0).clamp(0.0, 1.0);
+              final jelly = playerJellyScale(
+                tabJelly(_jellyController.value).stretch,
+                p,
+              );
 
-              return Stack(
+              // Stretches up from the panel's bottom edge, where the bar sits.
+              return Transform.scale(
+                scaleX: jelly.x,
+                scaleY: jelly.y,
+                alignment: Alignment.topLeft,
+                origin: panel.bottomCenter,
+                child: Stack(
                 fit: StackFit.expand,
                 children: [
                   // Shadow + hairline border of the panel. Only the pill style
@@ -1560,6 +1582,7 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                         ),
                   ),
                 ],
+                ),
               );
             },
           ),

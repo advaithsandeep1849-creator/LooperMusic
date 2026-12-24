@@ -124,8 +124,34 @@ extension _LocalHold on Playback {
     }
   }
 
+  /// Hear it on this phone again: "Play here" on the Connect notification
+  /// (Android can remove the media one while paused), or "Both" in the app.
+  Future<void> _playHereAgain() async {
+    final deviceGone =
+        state.isRemoteControl && !ConnectRuntime.instance.isActiveReachable;
+    if (!_localHold && !deviceGone) return;
+    // A blocked play would pause the others too: stay as it is.
+    if (ref.read(settingsProvider).audioFocus &&
+        await ref.read(audioServiceProvider).isOnCall()) {
+      return;
+    }
+    if (deviceGone) return _continueHere(play: true);
+    if (state.isRemoteControl) return _osPlayWhileRemote();
+    await _endLeaderHold(playing: true);
+    await _resumeFromUser();
+  }
+
+  void _onPausedHereChanged(bool paused) {
+    if (_playbackDisposed) return;
+    state = state.copyWith(pausedHere: paused);
+    _updateWidgetState();
+  }
+
   /// Play or pause from the notification while another device is controlled.
   Future<void> _osPlayWhileRemote() async {
+    if (_listeningTogether && !ConnectRuntime.instance.isActiveReachable) {
+      return _continueHere(play: true);
+    }
     final audio = ref.read(audioServiceProvider);
     if (!_listeningTogether || _ltTrackKey == null) {
       // The system already started this phone's own old song. Sound belongs

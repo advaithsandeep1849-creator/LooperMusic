@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:looper_player/core/providers/providers.dart';
@@ -9,13 +10,18 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'connect_chat_notification.dart';
 import 'connect_direct_codes.dart';
 import 'connect_lan_cache.dart';
 import 'connect_peer.dart';
+import 'connect_requests.dart';
+import 'presentation/connect_chat_sheet.dart';
 import 'presentation/connect_direct_screen.dart';
 import 'presentation/connect_pair_screen.dart';
 import 'connect_runtime.dart';
 import 'presentation/connect_pill.dart';
+import 'presentation/connect_play_here.dart';
+import 'presentation/connect_request_sheet.dart';
 import 'presentation/connect_ui.dart';
 
 /// What a pairing QR carries: enough to reach the device and prove it is the
@@ -177,54 +183,94 @@ class ConnectLinkHandler with WidgetsBindingObserver {
 
   static void start(GlobalKey<NavigatorState> navigator) {
     _navigator = navigator;
-    ConnectLanCache.instance.onSaved = (name) => ConnectPill.show(
-      'Received “$name”',
-      icon: Icons.download_done_rounded,
-    );
+    ConnectPlayHere.start();
+    ConnectLanCache.instance.onSaved = (name) =>
+        ConnectPill.show('Received “$name”', icon: Icons.download_done_rounded);
     // Nobody is looking: don't leave a stale message for later.
     bool visible() {
       final lifecycle = WidgetsBinding.instance.lifecycleState;
       return lifecycle == null || lifecycle == AppLifecycleState.resumed;
     }
 
+    ConnectRequestPrompt.start(navigator);
     ConnectRuntime.instance
+      ..requests.onError = ((error) {
+        if (visible()) _showNotice('$error');
+      })
+      ..requests.onAnswer = ((deviceId, answer) {
+        if (!visible()) return;
+        final runtime = ConnectRuntime.instance;
+        final device = runtime.availableTargets
+            .where((t) => t.device.deviceId == deviceId)
+            .firstOrNull
+            ?.device;
+        if (device == null) return;
+        final name = connectUserName(deviceId, device.deviceName);
+        switch (answer) {
+          case ConnectInviteAnswer.accepted:
+            final mode = runtime.directionFor(deviceId);
+            if (mode != null) ConnectPill.showMode(mode, device);
+          case ConnectInviteAnswer.declined:
+            ConnectPill.show(
+              currentL10n().connectInviteDeclined,
+              title: name,
+              icon: LucideIcons.x,
+              deviceId: deviceId,
+            );
+          case ConnectInviteAnswer.noAnswer:
+            ConnectPill.show(
+              currentL10n().connectNoAnswer(name),
+              icon: LucideIcons.x,
+              deviceId: deviceId,
+            );
+        }
+      })
       ..onDeviceOnline = (target) {
         if (!visible()) return;
         final device = target.device;
-        final online = currentL10n().connectDeviceOnline(
-          connectPeerTitle(device.deviceId, device.deviceName),
-        );
+        final link = connectLinkType(target);
         ConnectPill.show(
-          '$online · ${connectLinkType(target)}',
-          icon: LucideIcons.radio,
+          [currentL10n().connectOnline, if (link.isNotEmpty) link].join(' · '),
+          title: connectUserName(device.deviceId, device.deviceName),
+          icon: target.isInternet ? LucideIcons.globe : LucideIcons.wifi,
           deviceId: device.deviceId,
         );
       }
       ..onModeChangedByPeer = (device, direction) {
         if (!visible()) return;
-        ConnectPill.show(
-          connectModeMessage(direction, device),
-          icon: LucideIcons.radio,
-          deviceId: device.deviceId,
-        );
+        ConnectPill.showMode(direction, device);
       }
       ..room.onActivity = (activity) {
         if (activity.isMine || !activity.kind.inPlayer || !visible()) return;
+        // Already in the list the user is looking at.
+        if (ConnectRuntime.instance.room.isOnScreen) return;
         ConnectPill.show(
-          connectActivityText(activity),
+          connectActivityAction(activity),
+          title: switch (activity.byId) {
+            final id? => connectUserName(id, activity.byName),
+            null => null,
+          },
           icon: connectActivityIcon(activity.kind),
           deviceId: activity.byId,
+          // Both pictures while listening together, as when "Both" is picked.
+          withFace: ConnectRuntime.instance.zoneMembers.contains(activity.byId),
           isMinor: true,
         );
       }
       ..room.onMessage = (message) {
-        if (!visible()) return;
+        if (!visible()) {
+          unawaited(ConnectChatNotification.show(message));
+          return;
+        }
+        if (ConnectRuntime.instance.room.isOnScreen) return;
+        unawaited(ConnectChatNotification.playSound());
         ConnectPill.show(
           message.text,
           title: message.fromName,
           icon: LucideIcons.messageCircle,
           deviceId: message.fromId,
           isPrivate: true,
+          onTap: _openChat,
         );
       };
     if (!Platform.isAndroid) return;
@@ -259,6 +305,7 @@ class ConnectLinkHandler with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(checkPendingLink());
+      ConnectRuntime.instance.relinkNow();
     }
   }
 
@@ -266,8 +313,22 @@ class ConnectLinkHandler with WidgetsBindingObserver {
     ConnectPill.show(message, isError: true);
   }
 
+  static void _openChat() => WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      final context = _navigator?.currentContext;
+      if (context == null || ConnectRuntime.instance.room.isOnScreen) return;
+      unawaited(showConnectChatSheet(context));
+    })
+    ..ensureVisualUpdate();
+
   static void open(String link) {
-    if (ConnectDirectInvite.tryParse(link) != null ||
+    // A tap on a chat notification.
+    if (Uri.tryParse(link)?.path == '/chat' && link.startsWith('looper:')) {
+      _openChat();
+      return;
+    }
+    if (ConnectShortInvite.tryParse(link) != null ||
+        ConnectDirectInvite.tryParse(link) != null ||
         ConnectDirectReply.tryParse(link) != null) {
       if (_lastHandledKey == link &&
           _lastHandledAt != null &&
@@ -320,7 +381,9 @@ class ConnectLinkHandler with WidgetsBindingObserver {
         return;
       }
       unawaited(
-        navigator.push(MaterialPageRoute<void>(builder: (_) => screen)),
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => SheetBackdrop(child: screen)),
+        ),
       );
     }
 

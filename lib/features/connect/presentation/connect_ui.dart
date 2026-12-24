@@ -1,12 +1,19 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:looper_player/core/motion/pause_when_offscreen.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
+import 'package:looper_player/core/theme/app_icons.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/core/utils/l10n.dart';
+import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -22,6 +29,88 @@ import '../connect_runtime.dart';
 
 /// Shared pieces of the Looper Connect screens, in the settings design:
 /// neutral white-on-grey cards, DM Sans, Lucide icons.
+
+/// Colors of the Connect sheets and pill (Figma "Frame 68022" and "68066").
+abstract final class ConnectColors {
+  static const handle = Color(0xCCFFFFFF);
+  static const sheet = Color(0xFF0F0F0F);
+  static const card = Color(0xFF1B1B1C);
+  static const quiet = Color(0xFF1A1A1A);
+  static const track = Color(0xFF262626);
+  static const outline = Color(0xFF363636);
+  static const ring = Color(0xFF464646);
+  static const secondary = Color(0xFF808080);
+  static const divider = Color(0x0DFFFFFF);
+  static const online = Color(0xFF00BD39);
+}
+
+/// The design's text: Stack Sans Headline, [tracking] in percent of the size.
+TextStyle connectText({
+  double size = 14,
+  int weight = 400,
+  double tracking = 0,
+  Color color = Colors.white,
+  double? height,
+}) => TextStyle(
+  fontFamily: AppFonts.stackSansHeadline,
+  fontFamilyFallback: AppFonts.scriptFallbackFor(AppFonts.stackSansHeadline),
+  fontSize: size,
+  fontWeight: FontWeight.values[weight ~/ 100 - 1],
+  // One variable font file: the weight is an axis.
+  fontVariations: [FontVariation('wght', weight.toDouble())],
+  letterSpacing: size * tracking / 100,
+  height: height,
+  color: color,
+);
+
+final connectTitleStyle = connectText(size: 16, weight: 500, tracking: -3);
+final connectSubtitleStyle = connectText(
+  tracking: -1,
+  color: ConnectColors.secondary,
+);
+
+/// What a mode's arrow looks like; drawn as text, as in the design.
+String connectModeArrow(ConnectDirection mode) => switch (mode) {
+  ConnectDirection.toThere => '→',
+  ConnectDirection.toHere => '←',
+  ConnectDirection.bothWays => '← →',
+};
+
+String connectModeLabel(ConnectDirection mode) => switch (mode) {
+  ConnectDirection.toThere => currentL10n().connectForward,
+  ConnectDirection.toHere => currentL10n().connectCurrent,
+  ConnectDirection.bothWays => currentL10n().connectBoth,
+};
+
+/// A person's picture with the design's thin ring; this phone's own when
+/// [deviceId] is null.
+class ConnectFace extends StatelessWidget {
+  const ConnectFace({super.key, this.deviceId, required this.fallbackIcon});
+
+  static const size = 35.0;
+  final String? deviceId;
+  final IconData fallbackIcon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    clipBehavior: Clip.antiAlias,
+    decoration: const BoxDecoration(
+      color: ConnectColors.track,
+      shape: BoxShape.circle,
+    ),
+    foregroundDecoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: ConnectColors.ring),
+    ),
+    child: ConnectPeerAvatar(
+      deviceId: deviceId,
+      fallbackIcon: fallbackIcon,
+      size: size,
+    ),
+  );
+}
 
 IconData connectPlatformIcon(String platform) {
   final p = platform.toLowerCase();
@@ -76,7 +165,8 @@ class ConnectPeerAvatar extends StatelessWidget {
     this.size = 40,
   });
 
-  final String deviceId;
+  /// Null for this device's own profile.
+  final String? deviceId;
   final IconData fallbackIcon;
   final bool active;
   final double size;
@@ -85,10 +175,19 @@ class ConnectPeerAvatar extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: ConnectProfiles.instance,
     builder: (context, _) {
-      final profile = ConnectProfiles.instance.peer(deviceId);
-      final photo = profile?.photoPath;
+      final profiles = ConnectProfiles.instance;
+      final id = deviceId;
+      final profile = id == null ? profiles.local : profiles.peer(id);
+      final path = profile?.photoPath;
+      final own = id == null ? profiles.localPhoto : null;
+      final ImageProvider? photo = own != null
+          ? MemoryImage(own)
+          : path != null
+          ? FileImage(File(path))
+          : null;
       final avatar = profile?.avatar;
-      if (profile == null || (photo == null && avatar == null)) {
+      if (profile == null ||
+          (photo == null && (avatar == null || avatar.isEmpty))) {
         return ConnectDeviceBadge(
           icon: fallbackIcon,
           active: active,
@@ -99,12 +198,11 @@ class ConnectPeerAvatar extends StatelessWidget {
           ? Color(profile.accentArgb!)
           : null;
       final Widget inner = photo != null
-          ? Image.file(
-              File(photo),
+          ? Image(
+              image: ResizeImage(photo, width: (size * 3).round()),
               width: size,
               height: size,
               fit: BoxFit.cover,
-              cacheWidth: (size * 3).round(),
               errorBuilder: (_, _, _) =>
                   Icon(fallbackIcon, size: size * 0.48, color: Colors.white),
             )
@@ -132,11 +230,23 @@ class ConnectPeerAvatar extends StatelessWidget {
   );
 }
 
-/// The name to show for a paired device: its owner's Account name when
-/// they shared one, else the device name.
-String connectPeerTitle(String deviceId, String deviceName) {
+/// The name to show for a paired device: "Nilshaa's looper" when its owner
+/// set an Account name, else "Pixel 9's looper".
+String connectPeerTitle(String deviceId, String deviceName) =>
+    connectLooperName(ConnectProfiles.instance.peer(deviceId)?.name) ??
+    connectLooperName(deviceName) ??
+    deviceName;
+
+/// The name of this device, the way the others see it.
+String connectLocalTitle(String? deviceName) =>
+    connectLooperName(ConnectProfiles.instance.local?.name) ??
+    connectLooperName(deviceName) ??
+    '';
+
+/// The person behind a paired device: their Account name, else the device's.
+String connectUserName(String deviceId, String fallback) {
   final name = ConnectProfiles.instance.peer(deviceId)?.name.trim() ?? '';
-  return name.isEmpty ? deviceName : name;
+  return name.isEmpty ? fallback : name;
 }
 
 /// How [target] is linked right now; empty when it isn't.
@@ -148,8 +258,7 @@ String connectLinkType(ConnectDeviceTarget target) => !target.isConnected
     ? currentL10n().connectViaInternet
     : currentL10n().connectViaLocal;
 
-/// "Asha paused", in the app's language. Used by the pill; an activity list
-/// can use it too.
+/// "Asha paused", in the app's language, for an activity list.
 String connectActivityText(ConnectActivity activity) {
   final l10n = currentL10n();
   final name = activity.byName;
@@ -184,6 +293,31 @@ String connectActivityText(ConnectActivity activity) {
     ConnectActivityKind.disconnected => l10n.connectEventDisconnected(name),
     ConnectActivityKind.songChanged => l10n.connectEventNowPlaying(song ?? ''),
     ConnectActivityKind.modeChanged => l10n.connectEventMode(name),
+  };
+}
+
+/// "Paused", for the pill's line under the name. The kinds the pill never
+/// shows fall back to the whole sentence.
+String connectActivityAction(ConnectActivity activity) {
+  final l10n = currentL10n();
+  final song = activity.title;
+  return switch (activity.kind) {
+    ConnectActivityKind.played => l10n.connectDidPlayed,
+    ConnectActivityKind.paused => l10n.connectDidPaused,
+    ConnectActivityKind.seeked => l10n.connectDidSeeked(
+      UiUtils.formatPlaybackDuration(activity.position ?? Duration.zero),
+    ),
+    ConnectActivityKind.next ||
+    ConnectActivityKind.previous ||
+    ConnectActivityKind.picked =>
+      song == null ? l10n.connectDidSkipped : l10n.connectDidSkippedTo(song),
+    ConnectActivityKind.restarted => l10n.connectDidRestarted,
+    ConnectActivityKind.liked => l10n.connectDidLiked(song ?? ''),
+    ConnectActivityKind.queued =>
+      song == null ? l10n.connectDidQueueChanged : l10n.connectDidQueued(song),
+    ConnectActivityKind.cleared => l10n.connectDidCleared,
+    ConnectActivityKind.disconnected => l10n.connectDidDisconnected,
+    _ => connectActivityText(activity),
   };
 }
 
@@ -336,6 +470,143 @@ class ConnectButton extends StatelessWidget {
   }
 }
 
+/// The tall round buttons along the bottom of the Connect sheets.
+class ConnectFooterButton extends StatelessWidget {
+  const ConnectFooterButton({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.color = ConnectColors.card,
+  });
+
+  final VoidCallback? onTap;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color,
+    borderRadius: BorderRadius.circular(32.5),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap == null
+          ? null
+          : () {
+              AppHaptics.light();
+              onTap!();
+            },
+      child: SizedBox(height: 65, child: child),
+    ),
+  );
+}
+
+/// Title over a grey line, as in every row of the Connect sheets.
+class ConnectRowText extends StatelessWidget {
+  const ConnectRowText({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.online = false,
+    this.subtitleLines = 1,
+  });
+
+  final String title;
+  final String subtitle;
+  final int subtitleLines;
+
+  /// Linked right now, not merely seen nearby: a green dot after the text.
+  final bool online;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: connectTitleStyle.copyWith(height: 18 / 16),
+      ),
+      if (subtitle.isNotEmpty)
+        Text.rich(
+          TextSpan(
+            text: subtitle,
+            children: [
+              if (online)
+                const TextSpan(
+                  text: ' •',
+                  style: TextStyle(color: ConnectColors.online),
+                ),
+            ],
+          ),
+          maxLines: subtitleLines,
+          overflow: TextOverflow.ellipsis,
+          style: connectSubtitleStyle.copyWith(height: 20 / 14),
+        ),
+    ],
+  );
+}
+
+/// The dark pill buttons: "Connect" with its waves, and "Not now".
+class ConnectPillButton extends StatelessWidget {
+  const ConnectPillButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.color = ConnectColors.track,
+    this.textColor = Colors.white,
+    this.height = 52,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final String? icon;
+  final Color color;
+  final Color textColor;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color,
+    borderRadius: BorderRadius.circular(height / 2),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap == null
+          ? null
+          : () {
+              AppHaptics.light();
+              onTap!();
+            },
+      child: SizedBox(
+        height: height,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 19, end: 17.5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: connectText(color: textColor),
+                ),
+              ),
+              if (icon != null) ...[
+                const SizedBox(width: AppSpacing.s6),
+                SvgPicture.asset(icon!, width: 24, height: 24),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Small round icon button in the card's look.
 class ConnectIconButton extends StatelessWidget {
   const ConnectIconButton({
@@ -466,14 +737,31 @@ class ConnectProgressBar extends StatelessWidget {
   );
 }
 
-/// A pairing QR code, drawn once into an image. The internet part makes the
-/// code thousands of squares, and painting each of them again on every
-/// scrolled frame made the Connect screen stutter.
+/// A pairing QR code on its white card. It is kept as an image of one pixel
+/// per square and enlarged by a whole number of screen pixels: otherwise some
+/// squares come out wider than others and the white ones shrink, which cameras
+/// can't read. The internet part makes it thousands of squares, so painting
+/// each on every scrolled frame would also make the screen stutter.
+///
+/// Until there is a code, a dim made-up one holds its place: an empty white
+/// card lit up the dark screen each time it opened.
 class ConnectQr extends StatefulWidget {
-  const ConnectQr({super.key, required this.data, this.size = 260});
+  const ConnectQr({super.key, required this.data, this.maxSize = 360});
 
-  final String data;
-  final double size;
+  /// Null while the link is still being made.
+  final String? data;
+
+  /// As large as there is room for, up to this.
+  final double maxSize;
+
+  /// White squares around the code; the QR standard asks for four.
+  static const _margin = 4;
+
+  /// The side for [modules] squares in [room]: whole screen pixels for each.
+  static double sideFor(int modules, double room, double pixelRatio) =>
+      math.max(1, (room * pixelRatio / modules + 1e-6).floor()) *
+      modules /
+      pixelRatio;
 
   @override
   State<ConnectQr> createState() => _ConnectQrState();
@@ -481,19 +769,18 @@ class ConnectQr extends StatefulWidget {
 
 class _ConnectQrState extends State<ConnectQr> {
   ui.Image? _image;
-  String? _imageData;
-  double _imagePixels = 0;
+  bool _tooLong = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _render();
+  void initState() {
+    super.initState();
+    unawaited(_render());
   }
 
   @override
   void didUpdateWidget(ConnectQr oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _render();
+    if (oldWidget.data != widget.data) unawaited(_render());
   }
 
   @override
@@ -502,54 +789,194 @@ class _ConnectQrState extends State<ConnectQr> {
     super.dispose();
   }
 
+  /// One pixel per square, the white margin included; null when [data] is too
+  /// long for a QR code.
+  static (Uint8List, int)? _draw(String data) {
+    final code = QrValidator.validate(
+      data: data,
+      version: QrVersions.auto,
+      errorCorrectionLevel: QrErrorCorrectLevel.L,
+    ).qrCode;
+    if (code == null) return null;
+    final squares = QrImage(code);
+    final count = code.moduleCount;
+    final side = count + 2 * ConnectQr._margin;
+    final pixels = Uint32List(side * side)..fillRange(0, side * side, 0xFFFFFFFF);
+    for (var y = 0; y < count; y++) {
+      for (var x = 0; x < count; x++) {
+        if (!squares.isDark(y, x)) continue;
+        pixels[(y + ConnectQr._margin) * side + x + ConnectQr._margin] =
+            Endian.host == Endian.little ? 0xFF000000 : 0x000000FF;
+      }
+    }
+    return (pixels.buffer.asUint8List(), side);
+  }
+
+  /// Not on the UI thread: this runs while the screen slides in. By itself, as
+  /// a closure in [_render] would take the whole State along, which can't go.
+  static Future<(Uint8List, int)?> _drawAside(String data) =>
+      Isolate.run(() => _draw(data));
+
   Future<void> _render() async {
     final data = widget.data;
-    final pixels = (widget.size * MediaQuery.devicePixelRatioOf(context))
-        .roundToDouble();
-    if (data == _imageData && pixels == _imagePixels) return;
-    _imageData = data;
-    _imagePixels = pixels;
     ui.Image? image;
-    try {
-      image = await QrPainter(
-        data: data,
-        version: QrVersions.auto,
-        gapless: true,
-      ).toImage(pixels);
-    } catch (_) {
-      // QrImageView below shows what is wrong with the data.
+    if (data != null) {
+      final drawn = await _drawAside(data);
+      if (!mounted || data != widget.data) return;
+      if (drawn != null) {
+        final done = Completer<ui.Image>();
+        ui.decodeImageFromPixels(
+          drawn.$1,
+          drawn.$2,
+          drawn.$2,
+          ui.PixelFormat.rgba8888,
+          done.complete,
+        );
+        image = await done.future;
+      }
     }
-    if (!mounted || data != _imageData || pixels != _imagePixels) {
-      image?.dispose();
-      return;
-    }
-    setState(() {
+    if (!mounted || data != widget.data) return image?.dispose();
+    void show() {
       _image?.dispose();
       _image = image;
-    });
+      _tooLong = data != null && image == null;
+    }
+
+    // Without a link this runs inside initState or didUpdateWidget.
+    data == null ? show() : setState(show);
   }
 
   @override
   Widget build(BuildContext context) {
-    final image = _image;
-    if (image == null) {
-      return QrImageView(
-        data: widget.data,
-        size: widget.size,
-        padding: EdgeInsets.zero,
+    if (_tooLong) {
+      return ColoredBox(
+        color: Colors.white,
+        child: QrImageView(data: widget.data ?? '', size: 260),
       );
     }
-    return Semantics(
-      image: true,
-      label: 'QR code',
-      child: RawImage(
-        image: image,
-        width: widget.size,
-        height: widget.size,
-        fit: BoxFit.fill,
-      ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Also all of it on screen at once when the phone is on its side.
+        final room = [
+          box.maxWidth,
+          widget.maxSize,
+          MediaQuery.sizeOf(context).height * 0.75,
+        ].reduce(math.min);
+        final ratio = MediaQuery.devicePixelRatioOf(context);
+        final image = _image;
+        final modules = image?.width ?? _DemoQrPainter.modules;
+        final side = image == null
+            ? room
+            : ConnectQr.sideFor(modules, room, ratio);
+        // On whole screen pixels, or its squares blur.
+        final inset = ((room - side) / 2 * ratio).floor() / ratio;
+        final corner = BorderRadius.circular(
+          math.min(AppRadius.xxl, 4 * side / modules),
+        );
+        final fade = Motion.reducedOf(context)
+            ? Duration.zero
+            : AppDurations.medium4;
+        return Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          // The same size with and without a code, so nothing below it jumps.
+          child: SizedBox.square(
+            dimension: room,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: image == null ? 1 : 0,
+                    duration: fade,
+                    child: const RepaintBoundary(
+                      child: CustomPaint(painter: _DemoQrPainter()),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: inset,
+                  top: inset,
+                  width: side,
+                  height: side,
+                  child: AnimatedOpacity(
+                    opacity: image == null ? 0 : 1,
+                    duration: fade,
+                    curve: AppCurves.standard,
+                    child: Semantics(
+                      image: true,
+                      label: 'QR code',
+                      child: ClipRRect(
+                        // Only rounds the margin, never the code.
+                        borderRadius: corner,
+                        child: RawImage(
+                          image: image,
+                          width: side,
+                          height: side,
+                          fit: BoxFit.fill,
+                          filterQuality: FilterQuality.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
+}
+
+/// Looks like a QR code and says nothing: three eyes and scattered squares.
+class _DemoQrPainter extends CustomPainter {
+  const _DemoQrPainter();
+
+  static const _count = 33;
+  static const modules = _count + 2 * ConnectQr._margin;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final each = size.width / modules;
+    final ink = Paint()..color = ConnectColors.outline;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        Radius.circular(math.min(AppRadius.xxl, 4 * each)),
+      ),
+      Paint()..color = ConnectColors.track,
+    );
+    Rect at(num x, num y, num side) => Rect.fromLTWH(
+      (x + ConnectQr._margin) * each,
+      (y + ConnectQr._margin) * each,
+      side * each,
+      side * each,
+    );
+    const far = _count - 7;
+    for (final (x, y) in [(0, 0), (far, 0), (0, far)]) {
+      canvas
+        ..drawRect(
+          at(x + 0.5, y + 0.5, 6),
+          Paint()
+            ..color = ink.color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = each,
+        )
+        ..drawRect(at(x + 2, y + 2, 3), ink);
+    }
+    final random = math.Random(7); // The same every time.
+    final dots = Path();
+    for (var y = 0; y < _count; y++) {
+      for (var x = 0; x < _count; x++) {
+        final eye = (x < 8 && (y < 8 || y > far - 2)) || (x > far - 2 && y < 8);
+        if (random.nextBool() && !eye) dots.addRect(at(x, y, 1));
+      }
+    }
+    canvas.drawPath(dots, ink);
+  }
+
+  @override
+  bool shouldRepaint(_DemoQrPainter old) => false;
 }
 
 /// Small caps heading above a card.
@@ -623,7 +1050,7 @@ List<ConnectDirectionOption> connectDirectionOptions(String deviceName) => [
   ),
 ];
 
-/// Always-visible 3-mode sync direction selector: Forward, Current, Both.
+/// The 3-mode sync selector: Forward, Both, Current.
 class ConnectDirectionButtons extends StatelessWidget {
   const ConnectDirectionButtons({
     super.key,
@@ -636,93 +1063,78 @@ class ConnectDirectionButtons extends StatelessWidget {
   final ValueChanged<ConnectDirection> onChoose;
   final bool enabled;
 
-  static const _modes = [
-    (
-      direction: ConnectDirection.toThere,
-      icon: LucideIcons.arrowRight,
-      label: 'Forward',
-      tooltip: 'Play on the other device (this is the remote)',
-    ),
-    (
-      direction: ConnectDirection.toHere,
-      icon: LucideIcons.arrowLeft,
-      label: 'Current',
-      tooltip: 'Bring playback to this device',
-    ),
-    (
-      direction: ConnectDirection.bothWays,
-      icon: LucideIcons.arrowLeftRight,
-      label: 'Both',
-      tooltip: 'Listen together in sync on both devices',
-    ),
-  ];
+  static String _tooltip(ConnectDirection mode) => switch (mode) {
+    ConnectDirection.toThere => 'Play on the other device (this is the remote)',
+    ConnectDirection.toHere => 'Bring playback to this device',
+    ConnectDirection.bothWays => 'Listen together in sync on both devices',
+  };
 
-  @override
-  Widget build(BuildContext context) => Opacity(
-    opacity: enabled ? 1 : 0.38,
-    child: Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Row(
-        children: [
-          for (final mode in _modes)
-            Expanded(
-              child: Tooltip(
-                message: enabled ? mode.tooltip : 'Not on this Wi-Fi',
-                child: Material(
-                  color: current == mode.direction
-                      ? Colors.white
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: enabled
-                        ? () {
-                            AppHaptics.selection();
-                            onChoose(mode.direction);
-                          }
-                        : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 6,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            mode.icon,
-                            size: 15,
-                            color: current == mode.direction
-                                ? Colors.black
-                                : Colors.white70,
-                          ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              mode.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppFonts.settingsStyle(
-                                color: current == mode.direction
-                                    ? Colors.black
-                                    : Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+  Widget _segment(ConnectDirection mode) {
+    final selected = current == mode;
+    return Tooltip(
+      message: _tooltip(mode),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          onTap: enabled
+              ? () {
+                  AppHaptics.selection();
+                  onChoose(mode);
+                }
+              : null,
+          child: SizedBox(
+            height: 38,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9.5),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  connectModeLabel(mode),
+                  maxLines: 1,
+                  style: connectText(
+                    color: selected ? Colors.white : ConnectColors.secondary,
                   ),
                 ),
               ),
             ),
-        ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// As wide as its labels; smaller when a language needs more than there is.
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: enabled ? 1 : 0.38,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Material(
+        color: ConnectColors.track,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.s12,
+            end: AppSpacing.s6,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset(AppIcons.connectPeople, width: 24, height: 24),
+              const SizedBox(width: 1),
+              for (final mode in const [
+                ConnectDirection.toThere,
+                ConnectDirection.bothWays,
+                ConnectDirection.toHere,
+              ])
+                _segment(mode),
+            ],
+          ),
+        ),
       ),
     ),
   );

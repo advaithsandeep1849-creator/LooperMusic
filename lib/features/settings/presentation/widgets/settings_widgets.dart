@@ -656,7 +656,7 @@ const kSettingsCard = AppColors.grey10;
 const kSettingsDivider = AppColors.white6;
 
 /// Sub-screen cards and their hairlines (Figma 673 / Now Playing setting).
-const kSettingsSubCard = AppColors.grey18;
+const kSettingsSubCard = AppColors.sheetCard;
 const kSettingsSubDivider = Color(0x05FFFFFF);
 
 /// Card fill lifted off `#11110E` when Pure Black is off, keeping the same

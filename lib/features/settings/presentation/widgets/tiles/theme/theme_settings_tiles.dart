@@ -36,6 +36,7 @@ import 'package:looper_player/ui/android/player/expanded/styled_player_layout.da
     show ArtBlurStyle;
 import 'package:looper_player/ui/android/player/lyrics/lyrics_screen_style.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_style_picker.dart';
+import 'package:looper_player/ui/android/player/expanded/quality_badge_spot.dart';
 import 'package:looper_player/ui/android/shell/bar_styles.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 export 'blur_intensity_sliders.dart';

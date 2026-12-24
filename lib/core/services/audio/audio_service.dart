@@ -624,7 +624,9 @@ class AudioService {
     List<double>? equalizerGains,
     bool? equalizerEnabled,
     String? customFilter,
-    InterruptionPolicy interruptionPolicy = InterruptionPolicy.pauseAndResume,
+    // No default: listen together once left it out, which switched "Manage
+    // Audio Focus" back on, and Android paused every play during a call.
+    required InterruptionPolicy interruptionPolicy,
     String? userAgent,
     Map<String, String> headers = const {},
     double? onlineLoudnessGain,

@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -239,21 +240,11 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
         : realShape != null
         ? l10n.progressNoteParts(realShape.cuts.length + 1)
         : l10n.progressNoteAnalysing;
-    final bool useBlur = ref.watch(
-      settingsProvider.select((s) => s.sheetShouldBlur),
-    );
-    final Color sheetColor = useBlur
-        ? Colors.black.withValues(alpha: 0.64)
-        : AppColors.grey08;
-    final double blurSigma = useBlur
-        ? ref.watch(settingsProvider.select((s) => s.sheetBlurSigma))
-        : 0;
-    final bool isWide = Responsive.isLandscape(MediaQuery.sizeOf(context));
     final bool hasRealSong = ref.watch(
       playbackProvider.select((p) => p.currentSong != null),
     );
     final bool realPlaying = ref.watch(
-      playbackProvider.select((p) => p.isPlaying),
+      playbackProvider.select((p) => p.isPlayingHere),
     );
     final bool playing = hasRealSong ? realPlaying : _demoPlaying;
     final Duration activeDuration = hasRealSong
@@ -289,12 +280,7 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
       onChangeEnd: (v) => _save(apply(v)),
     );
 
-    Widget body = Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: sheetColor,
-        borderRadius: AppRadius.sheetTop,
-      ),
+    return SheetSurface(
       child: SafeArea(
         top: false,
         child: ConstrainedBox(
@@ -305,7 +291,7 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: AppSpacing.s12),
+              const SizedBox(height: AppSpacing.s15),
               const SheetDragHandle(),
               // Header
               Padding(
@@ -412,7 +398,9 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
                     ),
                     const SizedBox(width: AppSpacing.s8),
                     _QuickPill(
-                      label: _tuneOpen ? l10n.progressStyles : l10n.progressTune,
+                      label: _tuneOpen
+                          ? l10n.progressStyles
+                          : l10n.progressTune,
                       icon: _tuneOpen
                           ? LucideIcons.listMusic
                           : LucideIcons.slidersHorizontal,
@@ -538,7 +526,10 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _SectionTag(l10n.progressWave, accent: accent),
+                                  _SectionTag(
+                                    l10n.progressWave,
+                                    accent: accent,
+                                  ),
                                   if (isWaveBar)
                                     StyleSwitchRow(
                                       title: l10n.progressWaveStyle,
@@ -737,7 +728,9 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
                 ),
                 decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.06),
+                    ),
                   ),
                 ),
                 child: Column(
@@ -752,7 +745,8 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
                             leftActive: _previewWhite,
                             accent: themeAccent,
                             onLeft: () => setState(() => _previewWhite = true),
-                            onRight: () => setState(() => _previewWhite = false),
+                            onRight: () =>
+                                setState(() => _previewWhite = false),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.s8),
@@ -801,27 +795,6 @@ class _ProgressBarStyleSheetState extends ConsumerState<_ProgressBarStyleSheet>
         ),
       ),
     );
-
-    if (useBlur) {
-      body = ClipRRect(
-        borderRadius: AppRadius.sheetTop,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: body,
-        ),
-      );
-    }
-
-    if (isWide) {
-      body = Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
-          child: body,
-        ),
-      );
-    }
-
-    return body;
   }
 }
 
@@ -872,9 +845,7 @@ class _QuickPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color fg = active ? accent : Colors.white54;
     return Material(
-      color: active
-          ? accent.withValues(alpha: 0.14)
-          : Colors.white.withValues(alpha: 0.05),
+      color: active ? accent.withValues(alpha: 0.14) : AppColors.sheetCard,
       shape: StadiumBorder(
         side: BorderSide(
           color: active
@@ -1018,9 +989,7 @@ class _LivingBarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected
-          ? accent.withValues(alpha: 0.09)
-          : Colors.white.withValues(alpha: 0.04),
+      color: selected ? accent.withValues(alpha: 0.09) : AppColors.sheetCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.xl),
         side: BorderSide(
@@ -1178,7 +1147,7 @@ class _LivePreviewCard extends StatelessWidget {
         AppSpacing.s10,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.045),
+        color: AppColors.sheetCard,
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: accent.withValues(alpha: 0.28)),
       ),
@@ -1267,7 +1236,7 @@ class _MenuGroupCard extends StatelessWidget {
         vertical: AppSpacing.s10,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: AppColors.sheetCard,
         borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       child: child,

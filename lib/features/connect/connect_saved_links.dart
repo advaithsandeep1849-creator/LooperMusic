@@ -17,10 +17,11 @@ class ConnectSavedLink {
 class ConnectSavedLinks {
   static const _key = 'connect_saved_links_v1';
   static const _daysKey = 'connect_remember_days_v1';
-  static const dayChoices = [1, 7, 28];
+  /// 0 is always: until the device is unpaired.
+  static const dayChoices = [1, 7, 28, 0];
 
   final Map<String, ConnectSavedLink> _links = {};
-  int days = 7;
+  int days = 0;
   bool _loaded = false;
 
   Future<void> load() async {
@@ -57,8 +58,9 @@ class ConnectSavedLinks {
   DateTime? expiryOf(String deviceId) =>
       _links[deviceId]?.linkedAt.add(Duration(days: days));
 
-  bool isActive(String deviceId) =>
-      expiryOf(deviceId)?.isAfter(DateTime.now()) ?? false;
+  bool isActive(String deviceId) => days == 0
+      ? _links.containsKey(deviceId)
+      : expiryOf(deviceId)?.isAfter(DateTime.now()) ?? false;
 
   /// Linked by the user a moment ago, so the other phone should save it too.
   bool isFresh(String deviceId) {

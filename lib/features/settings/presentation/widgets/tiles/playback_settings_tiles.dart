@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
+import 'package:looper_player/core/motion/tab_jelly.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
@@ -149,24 +151,24 @@ class LanguageTile extends ConsumerWidget {
   }
 }
 
-class FluidPlayerTile extends ConsumerWidget {
-  const FluidPlayerTile({super.key});
+class JellyPlayerTile extends StatelessWidget {
+  const JellyPlayerTile({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SettingsSwitchTile(
-      secondary: const Icon(LucideIcons.move),
-      title: Text(l10n.fluidPlayer, style: _tileTitleStyle()),
-      subtitle: settingsDesc(
-        context,
-        Text(l10n.fluidPlayerDesc, style: _tileSubtitleStyle()),
+    return ValueListenableBuilder<bool>(
+      valueListenable: jellyPlayer,
+      builder: (context, on, _) => SettingsSwitchTile(
+        secondary: const Icon(LucideIcons.move),
+        title: Text(l10n.jellyPlayer, style: _tileTitleStyle()),
+        subtitle: settingsDesc(
+          context,
+          Text(l10n.jellyPlayerDesc, style: _tileSubtitleStyle()),
+        ),
+        value: on,
+        onChanged: setJellyPlayer,
       ),
-      value: settings.enableSlideGesture,
-      onChanged: (value) {
-        ref.read(settingsProvider.notifier).updateEnableSlideGesture(value);
-      },
     );
   }
 }
@@ -486,13 +488,11 @@ class EqualizerTile extends ConsumerWidget {
         ],
       ),
       onTap: () {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          backgroundColor: Colors.transparent,
-          builder: (context) => const AndroidEqualizerScreen(),
-        );
+        // The same full page the song menu opens, over the navbar.
+        Navigator.of(
+          context,
+          rootNavigator: true,
+        ).push(riseRoute(const AndroidEqualizerScreen()));
       },
     );
   }

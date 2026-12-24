@@ -163,17 +163,26 @@ class Settings extends _$Settings {
 
   static Future<void> _applyHardwareAndFont(AppSettings s) async {
     ScreenAwake.setEnabled(s.keepScreenAwake ?? true);
-    if (Platform.isAndroid) {
-      try {
-        if (s.forceHighRefreshRate ?? true) {
-          await FlutterDisplayMode.setHighRefreshRate();
-        } else {
-          await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
-        }
-      } catch (_) {}
-    }
+    await _applyRefreshRate(s.forceHighRefreshRate ?? true);
     _applyActiveFont(s);
   }
+
+  static Future<void> _applyRefreshRate(bool high) async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (high) {
+        await FlutterDisplayMode.setHighRefreshRate();
+      } else {
+        await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
+      }
+    } catch (_) {}
+  }
+
+  /// The refresh rate belongs to the Android window. The engine outlives it
+  /// (playback goes on), so a reopened app has a new window that was never
+  /// asked for 120 Hz: ask again on every return.
+  Future<void> reapplyRefreshRate() =>
+      _applyRefreshRate(state.forceHighRefreshRate ?? true);
 
   static Future<AppSettings> _loadAndMigrateSettings() async {
     final settings = await DbService.isar.appSettings.get(0);
@@ -205,6 +214,12 @@ class Settings extends _$Settings {
         }
         settings.keepBackgroundGradient = AppDefaults.keepBackgroundGradient;
         settings.homeRedesignV1 = true;
+        needsSave = true;
+      }
+      // The Fluid Player switch is gone: it's always on, also for whoever had
+      // turned it off.
+      if (!settings.enableSlideGesture) {
+        settings.enableSlideGesture = true;
         needsSave = true;
       }
       // Only run legacy defaults migration ONCE if settingsV3 is not yet set
@@ -836,9 +851,6 @@ class Settings extends _$Settings {
       ..dynamicAccentColor = value || s.dynamicAccentColor,
   );
 
-  Future<void> updateEnableSlideGesture(bool value) =>
-      _update((s) => s..enableSlideGesture = value);
-
   Future<void> updateStopOnTaskRemoved(bool value) =>
       _update((s) => s..stopOnTaskRemoved = value);
 
@@ -1365,15 +1377,7 @@ class Settings extends _$Settings {
   }
 
   Future<void> updateForceHighRefreshRate(bool value) async {
-    if (Platform.isAndroid) {
-      try {
-        if (value) {
-          await FlutterDisplayMode.setHighRefreshRate();
-        } else {
-          await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
-        }
-      } catch (_) {}
-    }
+    await _applyRefreshRate(value);
     await _update((s) => s..forceHighRefreshRate = value);
   }
 

@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -70,7 +71,6 @@ Future<void> showNowPlayingSongSheet({
       void close() => Navigator.pop(sheetContext);
       return NowPlayingSongSheet(
         song: song,
-        pureBlack: ref.read(settingsProvider).darkTheme,
         artists: artists,
         onViewArtist: (name) async {
           close();
@@ -128,12 +128,10 @@ class NowPlayingSongSheet extends StatelessWidget {
     required this.onViewAlbum,
     required this.onAbout,
     required this.onStreamInfo,
-    this.pureBlack = true,
     @visibleForTesting this.artworkBuilder,
   });
 
   /// Pure Black on: a black sheet; off: the app's usual dark sheet.
-  final bool pureBlack;
 
   final Song song;
 
@@ -148,7 +146,7 @@ class NowPlayingSongSheet extends StatelessWidget {
   final Widget Function(double size, BorderRadius radius)? artworkBuilder;
 
   // Translucent so the cards read on both sheet colors.
-  static const Color _card = AppColors.white10;
+  static const Color _card = AppColors.sheetCard;
   static const BorderRadius _cardRadius = BorderRadius.all(
     Radius.circular(AppRadius.ml),
   );
@@ -182,10 +180,7 @@ class NowPlayingSongSheet extends StatelessWidget {
       onTap();
     },
     child: Container(
-      decoration: const BoxDecoration(
-        color: _card,
-        borderRadius: _cardRadius,
-      ),
+      decoration: const BoxDecoration(color: _card, borderRadius: _cardRadius),
       padding: padding,
       child: child,
     ),
@@ -295,113 +290,97 @@ class NowPlayingSongSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final String album = song.album?.trim() ?? '';
-    final sheet = Align(
-      alignment: Alignment.bottomCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: pureBlack ? Colors.black : AppColors.grey1E,
-            borderRadius: AppRadius.sheetTop,
+    return SheetSurface(
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s23,
+            AppSpacing.s15,
+            AppSpacing.s23,
+            AppSpacing.s20,
           ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s23,
-                AppSpacing.s15,
-                AppSpacing.s23,
-                AppSpacing.s20,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SheetDragHandle(),
-                  const SizedBox(height: AppSpacing.s18),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s6,
-                    ),
-                    child: Row(
-                      children: [
-                        _art(46, BorderRadius.circular(AppRadius.md)),
-                        const SizedBox(width: AppSpacing.s13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                song.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: _text(17),
-                              ),
-                              Text(
-                                artistAlbumLabel(song, l10n, showAlbum: false),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: _text(14, alpha: 0.5),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s17),
-                  const Divider(height: 1, thickness: 1.5, color: _card),
-                  if (artists.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.s20),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetDragHandle(),
+              const SizedBox(height: AppSpacing.s18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+                child: Row(
+                  children: [
+                    _art(46, BorderRadius.circular(AppRadius.md)),
+                    const SizedBox(width: AppSpacing.s13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (int i = 0; i < artists.length; i++) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.s13),
-                            _artistChip(artists[i]),
-                          ],
+                          Text(
+                            song.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _text(17),
+                          ),
+                          Text(
+                            artistAlbumLabel(song, l10n, showAlbum: false),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _text(14, alpha: 0.5),
+                          ),
                         ],
                       ),
                     ),
-                  ] else
-                    const SizedBox(height: AppSpacing.s7),
-                  if (onViewAlbum != null && album.isNotEmpty)
-                    _row(
-                      leading: _art(46, BorderRadius.circular(AppRadius.sm)),
-                      overline: l10n.album,
-                      label: album,
-                      onTap: onViewAlbum!,
-                    ),
-                  _row(
-                    leading: _svgTile('info'),
-                    label: l10n.aboutSong,
-                    onTap: onAbout,
-                  ),
-                  _row(
-                    leading: _svgTile('stream'),
-                    label: l10n.streamInfo,
-                    onTap: onStreamInfo,
-                  ),
-                  _row(
-                    leading: _iconTile(LucideIcons.hand),
-                    label: l10n.gestureTips,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      showNowPlayingGesturesTutorial(context);
-                    },
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: AppSpacing.s17),
+              const Divider(height: 1, thickness: 1.5, color: _card),
+              if (artists.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.s20),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    children: [
+                      for (int i = 0; i < artists.length; i++) ...[
+                        if (i > 0) const SizedBox(width: AppSpacing.s13),
+                        _artistChip(artists[i]),
+                      ],
+                    ],
+                  ),
+                ),
+              ] else
+                const SizedBox(height: AppSpacing.s7),
+              if (onViewAlbum != null && album.isNotEmpty)
+                _row(
+                  leading: _art(46, BorderRadius.circular(AppRadius.sm)),
+                  overline: l10n.album,
+                  label: album,
+                  onTap: onViewAlbum!,
+                ),
+              _row(
+                leading: _svgTile('info'),
+                label: l10n.aboutSong,
+                onTap: onAbout,
+              ),
+              _row(
+                leading: _svgTile('stream'),
+                label: l10n.streamInfo,
+                onTap: onStreamInfo,
+              ),
+              _row(
+                leading: _iconTile(LucideIcons.hand),
+                label: l10n.gestureTips,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  showNowPlayingGesturesTutorial(context);
+                },
+              ),
+            ],
           ),
         ),
       ),
     );
-    final routeAnim = ModalRoute.of(context)?.animation;
-    return routeAnim != null
-        ? FrozenByAnimations(animations: [routeAnim], child: sheet)
-        : sheet;
   }
 }

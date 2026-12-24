@@ -199,7 +199,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
       _navHidden = hideNav;
       SystemNavigationBar.setHidden(hideNav);
     }
-    final paused = !ref.watch(playbackProvider.select((p) => p.isPlaying));
+    final paused = !ref.watch(playbackProvider.select((p) => p.isPlayingHere));
     final isFav = ref.watch(
       playbackProvider.select((p) => p.currentSong?.isFavorite ?? false),
     );
@@ -208,6 +208,9 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
     final immersive = widget.vista
         ? widget.immersiveStyle
         : motion.immersiveBackground;
+    final showBadge = ref.watch(
+      settingsProvider.select((s) => s.showQualityBadge),
+    );
     // Small header over queue and lyrics, immersive or not.
     final header = sub;
 
@@ -1034,26 +1037,6 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
                 ),
               ),
             ),
-            // Vista immersive: the quality badge over the art, top left.
-            if (v && immersive)
-              Positioned(
-                left: x(29),
-                top: yt(63),
-                child: controls(
-                  shown(
-                    !sub,
-                    fade(
-                      _StyledQualityBadge(
-                        song: song,
-                        scale: s,
-                        solid: true,
-                        solidText: tones?.$1,
-                      ),
-                      FluidSectionMotion.topBar,
-                    ),
-                  ),
-                ),
-              ),
             Positioned(
               left: x(v ? 28 : 27),
               right: x(v ? 27 : 28),
@@ -1101,6 +1084,32 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
               height: 41 * s,
               child: controls(fade(bottomRow, FluidSectionMotion.utilityRow)),
             ),
+            // Vista / Immersive: the quality badge, top left until dragged. Last
+            // of the controls, so it stays above them while it moves.
+            if (v && showBadge)
+              Positioned.fill(
+                child: _DraggableBadge(
+                  home: Offset(x(29), yt(63)),
+                  minTop: pad.top + 4,
+                  maxBottom: h - pad.bottom - 4,
+                  blocked: [
+                    (rowTop, rowTop + rowH),
+                    (yb(seekY), yb(seekY) + 50 * s),
+                    (yb(transportY), yb(transportY) + 60 * s),
+                    (yb(736), yb(736) + 30 * s),
+                    (yb(bottomY), yb(bottomY) + 41 * s),
+                  ],
+                  wrap: (badge) => controls(
+                    shown(!sub, fade(badge, FluidSectionMotion.topBar)),
+                  ),
+                  child: _StyledQualityBadge(
+                    song: song,
+                    scale: s,
+                    solid: true,
+                    solidText: tones?.$1,
+                  ),
+                ),
+              ),
             // Pull handle while the controls are hidden.
             Positioned(
               left: 0,
@@ -1144,6 +1153,219 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
       },
     );
   }
+}
+
+/// The quality badge on Vista / Immersive: hold it, then drag it anywhere. On
+/// release it slides to the nearest spot that covers no control, and stays.
+class _DraggableBadge extends StatefulWidget {
+  const _DraggableBadge({
+    required this.home,
+    required this.minTop,
+    required this.maxBottom,
+    required this.blocked,
+    required this.wrap,
+    required this.child,
+  });
+
+  /// Top left of the badge until the user moves it.
+  final Offset home;
+  final double minTop;
+  final double maxBottom;
+
+  /// Rows of controls (top, bottom) the badge may not rest on.
+  final List<(double, double)> blocked;
+
+  /// Hides and fades the badge with the rest of the controls.
+  final Widget Function(Widget badge) wrap;
+  final Widget child;
+
+  @override
+  State<_DraggableBadge> createState() => _DraggableBadgeState();
+}
+
+class _DraggableBadgeState extends State<_DraggableBadge>
+    with SingleTickerProviderStateMixin {
+  // The badge is tiny: this much more around it takes the hold too.
+  static const double _reach = 12;
+  static const double _edge = 8;
+  static const double _snapWithin = 8;
+
+  final _box = GlobalKey();
+  // Badge top left while held or sliding to rest; null = at its saved spot.
+  final _moving = ValueNotifier<Offset?>(null);
+  late final AnimationController _settle = AnimationController(
+    vsync: this,
+    duration: AppDurations.medium1,
+  )..addListener(_onSettle);
+  Offset _from = Offset.zero;
+  Offset _to = Offset.zero;
+  Offset _grabbedAt = Offset.zero;
+  bool _held = false;
+  bool _snapped = false;
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    _moving.dispose();
+    super.dispose();
+  }
+
+  void _onSettle() => _moving.value = Offset.lerp(
+    _from,
+    _to,
+    AppCurves.standard.transform(_settle.value),
+  );
+
+  Size get _area => context.size!;
+  Size get _badge {
+    final size = _box.currentContext!.size!;
+    return Size(size.width - 2 * _reach, size.height - 2 * _reach);
+  }
+
+  /// Room for the badge's top left corner.
+  Rect _room(Size area, Size badge) => Rect.fromLTRB(
+    _edge,
+    widget.minTop,
+    math.max(_edge, area.width - badge.width - _edge),
+    math.max(widget.minTop, widget.maxBottom - badge.height),
+  );
+
+  Offset _inside(Offset p, Rect room) => Offset(
+    p.dx.clamp(room.left, room.right),
+    p.dy.clamp(room.top, room.bottom),
+  );
+
+  Offset _free(Offset p, Rect room, Size badge) => Offset(
+    p.dx,
+    freeBadgeTop(p.dy, badge.height, room.top, room.bottom, widget.blocked),
+  );
+
+  Offset _rest(Size area, Size badge) {
+    final room = _room(area, badge);
+    final spot = qualityBadgeSpot.value;
+    return _free(
+      spot == null
+          ? _inside(widget.home, room)
+          : Offset(
+              room.left + spot.dx * room.width,
+              room.top + spot.dy * room.height,
+            ),
+      room,
+      badge,
+    );
+  }
+
+  void _start(LongPressStartDetails _) {
+    _settle.stop();
+    AppHaptics.medium();
+    _grabbedAt = _moving.value ?? _rest(_area, _badge);
+    _moving.value = _grabbedAt;
+    _snapped = false;
+    setState(() => _held = true);
+  }
+
+  void _move(LongPressMoveUpdateDetails d) {
+    final badge = _badge;
+    final room = _room(_area, badge);
+    var p = _inside(_grabbedAt + d.localOffsetFromOrigin, room);
+    // Lines up with the side margins and the middle.
+    var snapped = false;
+    for (final line in [
+      widget.home.dx,
+      room.center.dx,
+      _area.width - widget.home.dx - badge.width,
+    ]) {
+      if ((p.dx - line).abs() > _snapWithin) continue;
+      p = Offset(line, p.dy);
+      snapped = true;
+      break;
+    }
+    if (snapped && !_snapped) AppHaptics.snap();
+    _snapped = snapped;
+    _moving.value = p;
+  }
+
+  void _end() {
+    if (!_held) return;
+    setState(() => _held = false);
+    final badge = _badge;
+    final room = _room(_area, badge);
+    _from = _moving.value ?? _rest(_area, badge);
+    _to = _free(_from, room, badge);
+    double share(double v, double start, double size) =>
+        size <= 0 ? 0 : ((v - start) / size).clamp(0.0, 1.0);
+    // Held without dragging: still the design's spot (or the saved one).
+    if (_from != _grabbedAt) {
+      setQualityBadgeSpot(
+        Offset(
+          share(_to.dx, room.left, room.width),
+          share(_to.dy, room.top, room.height),
+        ),
+      );
+    }
+    if (_from == _to || Motion.reduced) {
+      _moving.value = null;
+      return;
+    }
+    _settle.forward(from: 0).then((_) {
+      if (mounted) _moving.value = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomSingleChildLayout(
+    delegate: _BadgeLayout(this),
+    child: KeyedSubtree(
+      key: _box,
+      child: widget.wrap(
+        // Translucent: a tap in the extra reach still gets to the buttons.
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onLongPressStart: _start,
+          onLongPressMoveUpdate: _move,
+          onLongPressEnd: (_) => _end(),
+          onLongPressCancel: _end,
+          child: Padding(
+            padding: const EdgeInsets.all(_reach),
+            child: AnimatedScale(
+              scale: _held ? 1.2 : 1,
+              duration: AppDurations.short4,
+              curve: AppCurves.standard,
+              child: widget.child,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Moves the badge without rebuilding it.
+class _BadgeLayout extends SingleChildLayoutDelegate {
+  _BadgeLayout(this.state)
+    : super(relayout: Listenable.merge([state._moving, qualityBadgeSpot]));
+
+  final _DraggableBadgeState state;
+
+  // Unbounded: the badge would fill any width it is offered.
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      const BoxConstraints();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    const reach = _DraggableBadgeState._reach;
+    final badge = Size(
+      childSize.width - 2 * reach,
+      childSize.height - 2 * reach,
+    );
+    return (state._moving.value ?? state._rest(size, badge)) -
+        const Offset(reach, reach);
+  }
+
+  // A rebuild can bring new rows or margins.
+  @override
+  bool shouldRelayout(_BadgeLayout oldDelegate) => true;
 }
 
 /// Icon heights (design units) of the studio_* assets, 1 unit padding each.
@@ -1348,7 +1570,7 @@ class _StudioPlayPause extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlayingHere));
     final isBuffering = ref.watch(
       playbackProvider.select((p) => p.isBuffering),
     );
@@ -1458,7 +1680,7 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
     final pbStyle = ref.watch(
       settingsProvider.select(ProgressBarStyle.fromSettings),
     );
-    final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlayingHere));
     final fillColor = ref.watch(_fullAccentColorProvider);
 
     return Column(
@@ -2036,11 +2258,6 @@ class _StudioMenu extends ConsumerWidget {
                 close: false,
               ),
               item(Icons.format_quote_rounded, l10n.lyrics, onLyrics),
-              item(
-                Icons.chat_bubble_outline_rounded,
-                'Lyrics Sheet',
-                () => showM3CloverLyricsPopupSheet(context),
-              ),
               Container(
                 height: 1,
                 margin: EdgeInsets.symmetric(
@@ -2048,21 +2265,6 @@ class _StudioMenu extends ConsumerWidget {
                   vertical: AppSpacing.s4 * s,
                 ),
                 color: AppColors.white7,
-              ),
-              item(
-                Icons.contrast_rounded,
-                l10n.playerStyle,
-                () => openPlayerStylePicker(context),
-              ),
-              item(
-                Icons.tune_rounded,
-                '${l10n.nowPlaying} ${l10n.settings}',
-                () => showSettingsCategorySheet(
-                  context,
-                  categoryId: 'now_playing',
-                  title: l10n.nowPlaying,
-                  playerStyleOverride: ref.read(settingsProvider).playerStyle,
-                ),
               ),
               item(
                 Icons.bedtime_outlined,

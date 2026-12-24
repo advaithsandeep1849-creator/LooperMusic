@@ -28,14 +28,22 @@ class ConnectService : Service() {
         private const val ACTION_HIDE = "com.looper.music.action.HIDE_CONNECT"
         private const val EXTRA_TEXT = "text"
         private const val EXTRA_LINKED = "linked"
+        private const val ACTION_PLAY_HERE = "com.looper.music.ACTION_PLAY_HERE"
+        private const val EXTRA_PLAY_HERE = "playHere"
 
         /** False when Android refuses a start from the background. */
-        fun show(context: Context, text: String, linked: Boolean): Boolean = try {
+        fun show(
+            context: Context,
+            text: String,
+            linked: Boolean,
+            playHere: String?
+        ): Boolean = try {
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, ConnectService::class.java)
                     .putExtra(EXTRA_TEXT, text)
                     .putExtra(EXTRA_LINKED, linked)
+                    .putExtra(EXTRA_PLAY_HERE, playHere)
             )
             true
         } catch (e: Exception) {
@@ -66,11 +74,15 @@ class ConnectService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent.action == ACTION_PLAY_HERE) {
+            MainActivity.sendWidgetAction(this, ACTION_PLAY_HERE)
+            return START_NOT_STICKY
+        }
         val text = intent.getStringExtra(EXTRA_TEXT) ?: ""
         try {
             startForeground(
                 NOTIFICATION_ID,
-                notification(text),
+                notification(text, intent.getStringExtra(EXTRA_PLAY_HERE)),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             )
         } catch (e: Exception) {
@@ -83,7 +95,7 @@ class ConnectService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun notification(text: String) =
+    private fun notification(text: String, playHere: String?) =
         NotificationCompat.Builder(this, CHANNEL_ID).also {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(
@@ -96,6 +108,21 @@ class ConnectService : Service() {
             .setSmallIcon(R.drawable.ic_notification_session)
             .setContentTitle("Looper Connect")
             .setContentText(text)
+            .apply {
+                // The way back in after a pause: Android may have removed the
+                // media notification by then, this one stays.
+                if (playHere != null) addAction(
+                    R.drawable.ic_play,
+                    playHere,
+                    PendingIntent.getService(
+                        this@ConnectService,
+                        1,
+                        Intent(this@ConnectService, ConnectService::class.java)
+                            .setAction(ACTION_PLAY_HERE),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
             .setContentIntent(
                 PendingIntent.getActivity(
                     this,

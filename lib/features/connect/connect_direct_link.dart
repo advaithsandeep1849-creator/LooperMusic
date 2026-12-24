@@ -56,6 +56,15 @@ class _PendingInvite {
 class ConnectDirectLinks {
   ConnectDirectLinks({required this.rtc}) {
     _host.onRelink = _acceptRelink;
+    _host.onFetchInvite = (id) {
+      for (final pending in _pending.values) {
+        if (pending.relink != null) continue;
+        if (ConnectShortInvite.idOf(pending.invite.token) == id) {
+          return ConnectShortInvite.seal(pending.invite);
+        }
+      }
+      return null;
+    };
     _host.onReply = (text) async {
       final reply = ConnectDirectReply.tryParse(text);
       if (reply == null) return null;
@@ -87,6 +96,23 @@ class ConnectDirectLinks {
   bool get hasPendingInvite =>
       _pending.values.any((p) => p.relink == null && !p.isQr);
 
+  /// Links the user is making right now, while they may be in their chat app.
+  final Set<String> _userLinking = {};
+
+  /// Looper must stay awake: an invite is out, or a link is being made.
+  bool get isWaiting => hasPendingInvite || _userLinking.isNotEmpty;
+
+  void _waitFor(String sid, Future<void> opened) {
+    _userLinking.add(sid);
+    onChanged?.call();
+    unawaited(
+      opened.then((_) {}, onError: (Object _) {}).whenComplete(() {
+        _userLinking.remove(sid);
+        onChanged?.call();
+      }),
+    );
+  }
+
   bool isPending(String sid) => _pending.containsKey(sid);
 
   /// Phones to link again after a restart.
@@ -97,7 +123,7 @@ class ConnectDirectLinks {
   Future<String> Function()? localName;
 
   /// Saved phones being called right now.
-  final Set<String> _relinking = {};
+  final Map<String, Future<bool>> _relinking = {};
   final Set<String> _seenRelinks = {};
 
   /// Called when invites come or go.
@@ -187,7 +213,15 @@ class ConnectDirectLinks {
   /// when it can't be reached or refuses, which is normal on mobile data.
   Future<bool> relink(TrustedDevice device) async {
     final id = device.deviceId;
-    if (!saved.isActive(id) || !_relinking.add(id)) return false;
+    if (!saved.isActive(id)) return false;
+    // Already calling: a tap on "Reconnect" waits for that call.
+    return _relinking[id] ??= _relink(device).whenComplete(() {
+      _relinking.remove(id);
+    });
+  }
+
+  Future<bool> _relink(TrustedDevice device) async {
+    final id = device.deviceId;
     String? sid;
     try {
       final endpoint = await firstReachableEndpoint(saved.endpointsOf(id));
@@ -224,7 +258,6 @@ class ConnectDirectLinks {
       LoggerHelper.write('Connect relink to ${device.deviceName}', error);
       return false;
     } finally {
-      _relinking.remove(id);
       if (sid != null) await _expire(sid); // Does nothing once it's open.
     }
   }
@@ -356,6 +389,7 @@ class ConnectDirectLinks {
         ConnectRtcPeer(deviceId: reply.deviceId, name: reply.name),
         reply.sdp,
       );
+      if (known == null) _waitFor(reply.sid, opened);
       unawaited(
         opened.then((_) {}, onError: (Object _) {}).whenComplete(() async {
           _opening.remove(reply.sid);
@@ -428,6 +462,7 @@ class ConnectDirectLinks {
       compact: invite.compact,
     ).toLink();
     final opened = rtc.opened(invite.sid);
+    if (!relink) _waitFor(invite.sid, opened);
     final delivered = deliverDirectReply(invite.endpoints, replyLink).then((
       route,
     ) {

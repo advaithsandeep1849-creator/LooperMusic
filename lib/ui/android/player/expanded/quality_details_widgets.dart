@@ -1,7 +1,7 @@
 part of 'quality_details_sheet.dart';
 
 // Stream Info sheet pieces, measured off Figma "iPhone 17 - 668".
-const Color _cardColor = AppColors.white10; // #1A1A1A over the black sheet
+const Color _cardColor = AppColors.sheetCard;
 const BorderRadius _cardRadius = BorderRadius.all(
   Radius.circular(AppRadius.md),
 );
@@ -435,104 +435,105 @@ class _PlayFromSheetState extends ConsumerState<_PlayFromSheet> {
             maxHeight: MediaQuery.sizeOf(context).height * 0.7,
           ),
           child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s16,
-                  AppSpacing.s16,
-                  AppSpacing.s16,
-                  AppSpacing.s8,
-                ),
-                child: Text(
-                  l10n.playFrom,
-                  style: AppFonts.jostStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
+            padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s8,
+                  ),
+                  child: Text(
+                    l10n.playFrom,
+                    style: AppFonts.jostStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              option(
-                l10n.playFromAuto,
-                null,
-                forced == null,
-                () => _pick(null),
-              ),
-              if (widget.song.isOnline)
                 option(
-                  'YouTube Music',
+                  l10n.playFromAuto,
                   null,
-                  forced == SourceConfig.youtubeId,
-                  () => _pick(SourceConfig.youtubeId),
+                  forced == null,
+                  () => _pick(null),
                 ),
-              FutureBuilder<List<AlternativeSourceHit>>(
-                future: _onDevices,
-                builder: (context, snap) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final h in snap.data ?? const <AlternativeSourceHit>[])
-                      option(
-                        h.label,
-                        _format(h.stream.format),
-                        forced == h.configId,
-                        () => _pick(h.configId, hit: h.stream),
-                      ),
-                  ],
-                ),
-              ),
-              FutureBuilder<List<AlternativeSourceHit>>(
-                future: _hits,
-                builder: (context, snap) {
-                  if (snap.connectionState != ConnectionState.done) {
-                    return ListTile(
-                      leading: const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white54,
-                        ),
-                      ),
-                      title: Text(l10n.playFromSearching, style: _muted(14)),
-                    );
-                  }
-                  final hits = snap.data ?? const <AlternativeSourceHit>[];
-                  if (hits.isEmpty) {
-                    // A device listed above has it.
-                    return FutureBuilder<List<AlternativeSourceHit>>(
-                      future: _onDevices,
-                      builder: (context, devices) =>
-                          devices.data?.isNotEmpty == true
-                          ? const SizedBox.shrink()
-                          : ListTile(
-                              title: Text(
-                                l10n.playFromNone,
-                                style: _muted(14),
-                              ),
-                            ),
-                    );
-                  }
-                  return Column(
+                if (widget.song.isOnline)
+                  option(
+                    'YouTube Music',
+                    null,
+                    forced == SourceConfig.youtubeId,
+                    () => _pick(SourceConfig.youtubeId),
+                  ),
+                FutureBuilder<List<AlternativeSourceHit>>(
+                  future: _onDevices,
+                  builder: (context, snap) => Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final h in hits)
+                      for (final h
+                          in snap.data ?? const <AlternativeSourceHit>[])
                         option(
                           h.label,
                           _format(h.stream.format),
-                          forced == h.configId ||
-                              (forced == null && playing == h.configId),
+                          forced == h.configId,
                           () => _pick(h.configId, hit: h.stream),
                         ),
                     ],
-                  );
-                },
-              ),
-            ],
+                  ),
+                ),
+                FutureBuilder<List<AlternativeSourceHit>>(
+                  future: _hits,
+                  builder: (context, snap) {
+                    if (snap.connectionState != ConnectionState.done) {
+                      return ListTile(
+                        leading: const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white54,
+                          ),
+                        ),
+                        title: Text(l10n.playFromSearching, style: _muted(14)),
+                      );
+                    }
+                    final hits = snap.data ?? const <AlternativeSourceHit>[];
+                    if (hits.isEmpty) {
+                      // A device listed above has it.
+                      return FutureBuilder<List<AlternativeSourceHit>>(
+                        future: _onDevices,
+                        builder: (context, devices) =>
+                            devices.data?.isNotEmpty == true
+                            ? const SizedBox.shrink()
+                            : ListTile(
+                                title: Text(
+                                  l10n.playFromNone,
+                                  style: _muted(14),
+                                ),
+                              ),
+                      );
+                    }
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final h in hits)
+                          option(
+                            h.label,
+                            _format(h.stream.format),
+                            forced == h.configId ||
+                                (forced == null && playing == h.configId),
+                            () => _pick(h.configId, hit: h.stream),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );

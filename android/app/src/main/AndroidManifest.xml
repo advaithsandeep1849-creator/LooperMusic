@@ -212,6 +212,17 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="looper" android:host="connect" />
             </intent-filter>
+            <!-- The same codes as web links, tappable in chat apps. Verified by
+                 /.well-known/assetlinks.json on the site (looper_web). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="looper-player.web.app" />
+                <data android:path="/j" />
+                <data android:path="/r" />
+            </intent-filter>
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
@@ -369,6 +380,54 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_red_play"
+            android:label="Looper Music"
+            android:targetActivity="com.looper.music.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.looper.music.LauncherClassicNote"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_classic_note"
+            android:label="Looper Music"
+            android:targetActivity="com.looper.music.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.looper.music.LauncherClassicVinyl"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_classic_vinyl"
+            android:label="Looper Music"
+            android:targetActivity="com.looper.music.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.looper.music.LauncherClassicDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_classic_dark"
+            android:label="Looper Music"
+            android:targetActivity="com.looper.music.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.looper.music.LauncherClassicWhite"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_classic_white"
             android:label="Looper Music"
             android:targetActivity="com.looper.music.MainActivity">
             <intent-filter>

@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -216,84 +217,75 @@ class _EnabledTile extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
+      backgroundColor: Colors.transparent,
       builder: (ctx) {
-        final routeAnim = ModalRoute.of(ctx)?.animation;
-        final sheet = Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.s24,
-          AppSpacing.s24,
-          AppSpacing.s24,
-          AppSpacing.s32,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(LucideIcons.cloud, color: Colors.white, size: 24),
-                const SizedBox(width: AppSpacing.s12),
-                Text(
-                  l10n.onlineDisclaimerTitle,
-                  style: AppFonts.settingsStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+        return AppBottomSheetContainer(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(LucideIcons.cloud, color: Colors.white, size: 24),
+                  const SizedBox(width: AppSpacing.s12),
+                  Text(
+                    l10n.onlineDisclaimerTitle,
+                    style: AppFonts.settingsStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            Text(
-              l10n.onlineDisclaimerBody,
-              style: AppFonts.settingsStyle(
-                color: Colors.white70,
-                fontSize: 14,
-                height: 1.4,
+                ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.s24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: Text(
-                    l10n.onlineNotNow,
-                    style: AppFonts.settingsStyle(color: Colors.white60),
-                  ),
+              const SizedBox(height: AppSpacing.s16),
+              Text(
+                l10n.onlineDisclaimerBody,
+                style: AppFonts.settingsStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                  height: 1.4,
                 ),
-                const SizedBox(width: AppSpacing.s8),
-                FilledButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    ref
-                        .read(onlineSettingsProvider.notifier)
-                        .update(
-                          (s) => s.copyWith(
-                            enabled: true,
-                            disclaimerAccepted: true,
-                          ),
-                        );
-                    openTasteSetup(context);
-                  },
-                  child: Text(
-                    l10n.onlineTurnOn,
-                    style: AppFonts.settingsStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: AppSpacing.s24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: Text(
+                      l10n.onlineNotNow,
+                      style: AppFonts.settingsStyle(color: Colors.white60),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      return routeAnim != null
-          ? FrozenByAnimations(animations: [routeAnim], child: sheet)
-          : sheet;
-    },
-  );
+                  const SizedBox(width: AppSpacing.s8),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      ref
+                          .read(onlineSettingsProvider.notifier)
+                          .update(
+                            (s) => s.copyWith(
+                              enabled: true,
+                              disclaimerAccepted: true,
+                            ),
+                          );
+                      openTasteSetup(context);
+                    },
+                    child: Text(
+                      l10n.onlineTurnOn,
+                      style: AppFonts.settingsStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -352,11 +344,9 @@ class ContentRegionTile extends ConsumerWidget {
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
+      backgroundColor: Colors.transparent,
       builder: (ctx) {
-        final routeAnim = ModalRoute.of(ctx)?.animation;
-        final sheet = _RegionPickerSheet(
+        return _RegionPickerSheet(
           autoCountry: autoCountry,
           selectedRegion: currentRegion,
           onSelected: (code) async {
@@ -367,9 +357,6 @@ class ContentRegionTile extends ConsumerWidget {
             ref.read(onlineHomeProvider.notifier).refresh();
           },
         );
-        return routeAnim != null
-            ? FrozenByAnimations(animations: [routeAnim], child: sheet)
-            : sheet;
       },
     );
   }
@@ -410,131 +397,131 @@ class _RegionPickerSheetState extends State<_RegionPickerSheet> {
           r.code.toLowerCase().contains(q);
     }).toList();
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.9,
-      expand: false,
-      builder: (context, scrollController) => Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s20,
-              AppSpacing.s15,
-              AppSpacing.s20,
-              AppSpacing.s12,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SheetDragHandle(),
-                const SizedBox(height: AppSpacing.s16),
-                Text(
-                  l10n.onlineContentRegion,
-                  style: AppFonts.settingsStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+    return SnapSheet(
+      size: 0.7,
+      expandedSize: 0.9,
+      builder: (scrollController, _) => SheetSurface(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s15,
+                AppSpacing.s20,
+                AppSpacing.s12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SheetDragHandle(),
+                  const SizedBox(height: AppSpacing.s16),
+                  Text(
+                    l10n.onlineContentRegion,
+                    style: AppFonts.settingsStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                Text(
-                  l10n.onlineContentRegionDesc,
-                  style: AppFonts.settingsStyle(
-                    color: Colors.white54,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s12),
-                TextField(
-                  controller: _searchController,
-                  onChanged: (v) => setState(() => _filter = v.trim()),
-                  style: AppFonts.settingsStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(
-                      LucideIcons.search,
-                      size: 18,
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    l10n.onlineContentRegionDesc,
+                    style: AppFonts.settingsStyle(
                       color: Colors.white54,
-                    ),
-                    hintText: l10n.onlineContentRegionSearch,
-                    hintStyle: AppFonts.settingsStyle(color: Colors.white38),
-                    filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s16,
-                      vertical: AppSpacing.s10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      borderSide: BorderSide.none,
+                      fontSize: 12,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.s12),
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (v) => setState(() => _filter = v.trim()),
+                    style: AppFonts.settingsStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(
+                        LucideIcons.search,
+                        size: 18,
+                        color: Colors.white54,
+                      ),
+                      hintText: l10n.onlineContentRegionSearch,
+                      hintStyle: AppFonts.settingsStyle(color: Colors.white38),
+                      filled: true,
+                      fillColor: AppColors.sheetCard,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s16,
+                        vertical: AppSpacing.s10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1, color: Colors.white12),
-          Expanded(
-            child: ListView(
-              controller: scrollController,
-              children: [
-                if (_filter.isEmpty)
-                  ListTile(
-                    title: Text(
-                      l10n.onlineContentRegionAuto(
-                        ContentRegions.nameFor(widget.autoCountry),
+            const Divider(height: 1, color: Colors.white12),
+            Expanded(
+              child: ListView(
+                controller: scrollController,
+                children: [
+                  if (_filter.isEmpty)
+                    ListTile(
+                      title: Text(
+                        l10n.onlineContentRegionAuto(
+                          ContentRegions.nameFor(widget.autoCountry),
+                        ),
+                        style: AppFonts.settingsStyle(
+                          color: widget.selectedRegion == null
+                              ? Colors.blueAccent
+                              : Colors.white,
+                          fontWeight: widget.selectedRegion == null
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
                       ),
-                      style: AppFonts.settingsStyle(
-                        color: widget.selectedRegion == null
-                            ? Colors.blueAccent
-                            : Colors.white,
-                        fontWeight: widget.selectedRegion == null
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
+                      trailing: widget.selectedRegion == null
+                          ? const Icon(
+                              LucideIcons.check,
+                              color: Colors.blueAccent,
+                              size: 20,
+                            )
+                          : null,
+                      onTap: () => widget.onSelected(null),
                     ),
-                    trailing: widget.selectedRegion == null
-                        ? const Icon(
-                            LucideIcons.check,
-                            color: Colors.blueAccent,
-                            size: 20,
-                          )
-                        : null,
-                    onTap: () => widget.onSelected(null),
-                  ),
-                for (final r in filtered)
-                  ListTile(
-                    title: Text(
-                      r.name,
-                      style: AppFonts.settingsStyle(
-                        color: widget.selectedRegion == r.code
-                            ? Colors.blueAccent
-                            : Colors.white,
-                        fontWeight: widget.selectedRegion == r.code
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                  for (final r in filtered)
+                    ListTile(
+                      title: Text(
+                        r.name,
+                        style: AppFonts.settingsStyle(
+                          color: widget.selectedRegion == r.code
+                              ? Colors.blueAccent
+                              : Colors.white,
+                          fontWeight: widget.selectedRegion == r.code
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
                       ),
-                    ),
-                    subtitle: Text(
-                      r.code,
-                      style: AppFonts.settingsStyle(
-                        color: Colors.white38,
-                        fontSize: 11,
+                      subtitle: Text(
+                        r.code,
+                        style: AppFonts.settingsStyle(
+                          color: Colors.white38,
+                          fontSize: 11,
+                        ),
                       ),
+                      trailing: widget.selectedRegion == r.code
+                          ? const Icon(
+                              LucideIcons.check,
+                              color: Colors.blueAccent,
+                              size: 20,
+                            )
+                          : null,
+                      onTap: () => widget.onSelected(r.code),
                     ),
-                    trailing: widget.selectedRegion == r.code
-                        ? const Icon(
-                            LucideIcons.check,
-                            color: Colors.blueAccent,
-                            size: 20,
-                          )
-                        : null,
-                    onTap: () => widget.onSelected(r.code),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

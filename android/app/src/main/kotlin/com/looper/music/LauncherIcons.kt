@@ -28,6 +28,10 @@ class LauncherIcons(private val context: Context) {
             "dark_play" to "com.looper.music.LauncherDarkPlay",
             "lime_play" to "com.looper.music.LauncherLimePlay",
             "red_play" to "com.looper.music.LauncherRedPlay",
+            "classic_note" to "com.looper.music.LauncherClassicNote",
+            "classic_vinyl" to "com.looper.music.LauncherClassicVinyl",
+            "classic_dark" to "com.looper.music.LauncherClassicDark",
+            "classic_white" to "com.looper.music.LauncherClassicWhite",
         )
     }
 

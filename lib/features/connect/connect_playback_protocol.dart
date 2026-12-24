@@ -201,6 +201,30 @@ class ConnectTrackDescriptor {
     );
   }
 
+  /// Whether [song] is this track. Tags can differ across libraries, so
+  /// filename+duration and then normalized metadata+duration also count.
+  bool matches(Song song) {
+    if (ConnectTrackDescriptor.fromSong(song).trackKey == trackKey) return true;
+    final sameLength =
+        durationMs != null &&
+        song.duration != null &&
+        (song.duration! - durationMs!).abs() <= 2000;
+    if (!sameLength) return false;
+    if (filename != null && filename!.toLowerCase() == _fileNameOf(song)) {
+      return true;
+    }
+    bool same(String? wanted, String? has) =>
+        wanted == null ||
+        wanted.trim().isEmpty ||
+        (has != null && _normalize(has) == _normalize(wanted));
+    return _normalize(song.title) == _normalize(title) &&
+        same(artist, song.artist) &&
+        same(album, song.album);
+  }
+
+  static String _fileNameOf(Song song) =>
+      p.basename(song.path.replaceAll(r'\', '/')).toLowerCase();
+
   Map<String, Object?> toJson() => {
     'trackKey': trackKey,
     'title': title,
@@ -333,6 +357,53 @@ class ConnectTrackDescriptor {
     return uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         uri.host.isNotEmpty;
+  }
+}
+
+/// The library, ready to look up tracks of another device. Comparing every
+/// queued track with every song here froze the app for 7.7 s on "Play here",
+/// long enough for Android to offer to close it (log of 2026-12-24).
+class ConnectLibraryIndex {
+  ConnectLibraryIndex._(this._songs);
+
+  final List<Song> _songs;
+  final Map<String, Song> _byKey = {};
+  final Map<String, List<int>> _byFileName = {};
+  final Map<String, List<int>> _byTitle = {};
+
+  int get length => _songs.length;
+
+  static Future<ConnectLibraryIndex> of(List<Song> songs) async {
+    final index = ConnectLibraryIndex._(songs);
+    for (final (i, song) in songs.indexed) {
+      // Lets frames and touches through in a large library.
+      if (i % 200 == 199) await Future<void>.delayed(Duration.zero);
+      index._byKey.putIfAbsent(
+        ConnectTrackDescriptor.fromSong(song).trackKey,
+        () => song,
+      );
+      (index._byFileName[ConnectTrackDescriptor._fileNameOf(song)] ??= []).add(
+        i,
+      );
+      (index._byTitle[ConnectTrackDescriptor._normalize(song.title)] ??= [])
+          .add(i);
+    }
+    return index;
+  }
+
+  /// The same song here, else the first in the library that
+  /// [ConnectTrackDescriptor.matches].
+  Song? find(ConnectTrackDescriptor track) {
+    final exact = _byKey[track.trackKey];
+    if (exact != null) return exact;
+    final near = [
+      ...?_byFileName[track.filename?.toLowerCase()],
+      ...?_byTitle[ConnectTrackDescriptor._normalize(track.title)],
+    ]..sort();
+    for (final i in near) {
+      if (track.matches(_songs[i])) return _songs[i];
+    }
+    return null;
   }
 }
 

@@ -213,6 +213,9 @@ class ConnectRtcTransport {
         'iceServers': <Map<String, dynamic>>[],
         'sdpSemantics': 'unified-plan',
         'bundlePolicy': 'max-bundle',
+        // Keeps a link alive from Wi-Fi to mobile data and back: WebRTC then
+        // calls the other phone from the new network by itself.
+        'continualGatheringPolicy': 'gather_continually',
       }),
     );
     attempt.pc = pc;
@@ -221,6 +224,14 @@ class ConnectRtcTransport {
           !attempt.gathered.isCompleted) {
         attempt.gathered.complete();
       }
+    };
+    // Gathering continually never reports "complete". Without STUN every
+    // address is known at once, so a second of silence means that was all.
+    pc.onIceCandidate = (_) {
+      attempt.quiet?.cancel();
+      attempt.quiet = Timer(const Duration(seconds: 1), () {
+        if (!attempt.gathered.isCompleted) attempt.gathered.complete();
+      });
     };
     pc.onIceConnectionState = (state) =>
         LoggerHelper.write('Connect internet link: ${state.name}');
@@ -381,6 +392,7 @@ class _RtcAttempt {
   ({ConnectAddresses mine, ConnectAddresses theirs})? routes;
   Timer? deadline;
   Timer? retry;
+  Timer? quiet;
   RTCDataChannel? _control;
   RTCDataChannel? _media;
   bool _adopted = false;
@@ -407,6 +419,7 @@ class _RtcAttempt {
   void stopTimers() {
     deadline?.cancel();
     retry?.cancel();
+    quiet?.cancel();
   }
 
   Future<void> abort(String reason) async {
@@ -445,10 +458,11 @@ class ConnectRtcSession implements ConnectSessionChannel {
             RTCPeerConnectionState.RTCPeerConnectionStateClosed:
           unawaited(close());
         case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
-          // Often recovers (network switch); give it a moment.
+          // Often recovers (network switch): Android needs some seconds to
+          // bring up mobile data after Wi-Fi is gone.
           _disconnectTimer?.cancel();
           _disconnectTimer = Timer(
-            const Duration(seconds: 10),
+            const Duration(seconds: 20),
             () => unawaited(close()),
           );
         case RTCPeerConnectionState.RTCPeerConnectionStateConnected:

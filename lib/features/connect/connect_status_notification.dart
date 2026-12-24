@@ -18,15 +18,16 @@ class ConnectStatusNotification {
   static const _channel = MethodChannel('com.looper.music/connect_network');
 
   /// After a lost link the service stays this long: once stopped, Android
-  /// doesn't let it start again until the app is opened.
-  static const waitTime = Duration(minutes: 10);
+  /// doesn't let it start again until the app is opened. No locks are held
+  /// meanwhile, so it costs little battery.
+  static const waitTime = Duration(hours: 2);
 
   final ConnectRuntime _runtime = ConnectRuntime.instance;
   AppLifecycleListener? _lifecycle;
   Timer? _waitTimer;
   String _lastNames = '';
   bool _waitedOut = false;
-  ({String text, bool linked})? _shown;
+  ({String text, bool linked, bool playHere})? _shown;
   Future<void> _tail = Future<void>.value();
 
   void start() {
@@ -50,7 +51,7 @@ class ConnectStatusNotification {
     _tail = _tail.then((_) => _send(wanted));
   }
 
-  ({String text, bool linked})? _wanted() {
+  ({String text, bool linked, bool playHere})? _wanted() {
     final l10n = currentL10n();
     final linked = [
       for (final target in _runtime.availableTargets)
@@ -74,10 +75,17 @@ class ConnectStatusNotification {
             ? l10n.connectStatusPausedHere(playing.join(', '))
             : l10n.connectStatusLinked(_lastNames),
         linked: true,
+        playHere: _runtime.pausedHere,
       );
     }
+    // Android would freeze Looper while the user is in their chat app sending
+    // the invite, and the other phone could no longer reach it. "linked" also
+    // keeps the phone awake; an invite lasts half an hour at most.
+    if (_runtime.direct.isWaiting) {
+      return (text: l10n.connectStatusInvite, linked: true, playHere: false);
+    }
     // Nothing was linked, Connect is off, or the last device was unpaired.
-    if (_shown == null || _waitedOut || _runtime.availableTargets.isEmpty) {
+    if (_shown == null || _lastNames.isEmpty || _waitedOut || _runtime.availableTargets.isEmpty) {
       _waitTimer?.cancel();
       _waitTimer = null;
       return null;
@@ -86,10 +94,15 @@ class ConnectStatusNotification {
       _waitedOut = true;
       _update();
     });
-    return (text: l10n.connectStatusWaiting(_lastNames), linked: false);
+    // A dropped link gets time to come back, and so does the button.
+    return (
+      text: l10n.connectStatusWaiting(_lastNames),
+      linked: false,
+      playHere: _runtime.pausedHere,
+    );
   }
 
-  Future<void> _send(({String text, bool linked})? status) async {
+  Future<void> _send(({String text, bool linked, bool playHere})? status) async {
     try {
       if (status == null) {
         await _channel.invokeMethod<void>('hideConnectStatus');
@@ -98,6 +111,7 @@ class ConnectStatusNotification {
       final shown = await _channel.invokeMethod<bool>('showConnectStatus', {
         'text': status.text,
         'linked': status.linked,
+        if (status.playHere) 'playHere': currentL10n().connectPlayHere,
       });
       // Not shown: forget it, so the next change or app start tries again.
       if (shown != true && _shown == status) _shown = null;

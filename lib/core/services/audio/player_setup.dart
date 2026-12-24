@@ -24,7 +24,8 @@ extension _AudioServiceSetup on AudioService {
               lastPlayAt = now;
             }
             LoggerHelper.write(
-              'AudioService: MediaSession command received: $cmd',
+              'AudioService: MediaSession command received: $cmd '
+              '(${_interruptionPolicy.name})',
             );
             if (cmd is MediaSessionCommandPlay) {
               onPlay?.call();

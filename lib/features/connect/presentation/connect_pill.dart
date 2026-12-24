@@ -3,39 +3,49 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/providers/providers.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
+import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/utils/motion.dart';
-import 'package:looper_player/ui/android/player/expanded/expressive_player_widgets.dart'
-    show Cookie12Clipper;
+import 'package:looper_player/features/library/domain/models/models.dart'
+    show TrustedDevice;
 
-import '../connect_profile.dart';
+import '../connect_playback_protocol.dart';
+import '../connect_runtime.dart';
 import 'connect_ui.dart';
 
-/// Looper Connect's messages: a small pill at the top of the screen with a
-/// Material 3 cookie badge, instead of a snackbar over the player bar.
+/// Looper Connect's messages: a small pill at the top of the screen with
+/// the pictures of the people it is about (Figma "iPhone 17 - 688"), instead
+/// of a snackbar over the player bar.
 ///
 /// One at a time: a new message changes the pill on screen in place, so a run
 /// of them (pause, seek, next) is one calm pill, not several flying in.
-/// Touches pass through it.
+/// Touches pass through it, unless a tap on it opens something.
 abstract final class ConnectPill {
   static OverlayEntry? _entry;
   static ValueNotifier<ConnectPillContent>? _content;
   static DateTime _shownAt = DateTime(0);
 
-  /// [title] is a first line in bold, [deviceId] the paired device it is
+  /// [title] is a first line above the message: whoever did it, with what they
+  /// did under it. [detail] is a grey second line under a message without one,
+  /// [withFace] puts this phone's picture behind the other one, and [deviceId] the paired device it is
   /// about (shown with its owner's photo). A [isMinor] message doesn't push
   /// away an error or a chat message still being read, and a [isPrivate] one
   /// is not written into the log.
   static void show(
     String message, {
     String? title,
+    String? detail,
     IconData icon = Icons.check_rounded,
     bool isError = false,
     String? deviceId,
     bool isMinor = false,
     bool isPrivate = false,
+    bool withFace = false,
+    VoidCallback? onTap,
   }) {
     // An overlay can't be changed while a frame is being built.
     if (SchedulerBinding.instance.schedulerPhase ==
@@ -44,11 +54,14 @@ abstract final class ConnectPill {
         (_) => show(
           message,
           title: title,
+          detail: detail,
           icon: icon,
           isError: isError,
           deviceId: deviceId,
           isMinor: isMinor,
           isPrivate: isPrivate,
+          withFace: withFace,
+          onTap: onTap,
         ),
       );
       return;
@@ -64,17 +77,61 @@ abstract final class ConnectPill {
     }
     ActivityLog.log(
       '[pill] ${isError ? 'error: ' : ''}'
-      '${isPrivate ? 'a chat message' : message}',
+      '${isPrivate ? 'a chat message' : [?title, message].join(': ')}',
     );
     _shownAt = DateTime.now();
     final content = ConnectPillContent(
       message: message,
       title: title,
+      detail: detail,
       icon: isError ? Icons.priority_high_rounded : icon,
       isError: isError,
       deviceId: deviceId,
       isMinor: isMinor,
+      withFace: withFace,
+      onTap: onTap,
     );
+    _present(content);
+  }
+
+  /// A sync mode was picked, here or on the other device: "Listening
+  /// together", the mode under it, and who is in it.
+  static void showMode(ConnectDirection? mode, TrustedDevice device) {
+    if (mode == null) {
+      return show(
+        currentL10n().connectDidModeEnded,
+        title: connectUserName(device.deviceId, device.deviceName),
+        icon: LucideIcons.unplug,
+        deviceId: device.deviceId,
+      );
+    }
+    final together = mode == ConnectDirection.bothWays;
+    final message = together
+        ? currentL10n().connectTogether
+        : connectModeMessage(mode, device);
+    if (rootNavigatorKey.currentState?.overlay == null) return;
+    ActivityLog.log('[pill] ${connectModeMessage(mode, device)}');
+    _shownAt = DateTime.now();
+    final others = ConnectRuntime.instance.zoneMembers.difference({
+      device.deviceId,
+    });
+    _present(
+      ConnectPillContent(
+        message: message,
+        detail: connectModeLabel(mode),
+        mode: mode,
+        icon: connectPlatformIcon(device.platform),
+        deviceId: device.deviceId,
+        withFace: together,
+        secondId: others.firstOrNull,
+      ),
+    );
+  }
+
+  static void _present(ConnectPillContent content) {
+    final overlay = rootNavigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+    final current = _content;
     if (current != null && _entry?.mounted == true) {
       current.value = content;
       return;
@@ -105,17 +162,31 @@ class ConnectPillContent {
     required this.message,
     required this.icon,
     this.title,
+    this.detail,
+    this.mode,
+    this.withFace = false,
+    this.secondId,
     this.isError = false,
     this.deviceId,
     this.isMinor = false,
+    this.onTap,
   });
 
   final String message;
   final String? title;
+  final String? detail;
+
+  /// Its arrows stand before [detail] instead of [icon].
+  final ConnectDirection? mode;
+
+  /// A second picture behind the first: [secondId]'s, or this phone's own.
+  final bool withFace;
+  final String? secondId;
   final IconData icon;
   final bool isError;
   final String? deviceId;
   final bool isMinor;
+  final VoidCallback? onTap;
 
   /// Longer texts stay longer: 2.6 s at first, up to 6 s.
   Duration get hold => Duration(
@@ -171,10 +242,21 @@ class _ConnectPillViewState extends State<ConnectPillView>
     _controller.forward();
     _hold?.cancel();
     _hold = Timer(widget.content.value.hold, () {
-      _controller.reverse().whenComplete(() {
-        if (mounted) widget.onDone();
-      });
+      _leave();
     });
+  }
+
+  void _leave() {
+    _hold?.cancel();
+    _controller.reverse().whenComplete(() {
+      if (mounted) widget.onDone();
+    });
+  }
+
+  void _tap(VoidCallback onTap) {
+    AppHaptics.light();
+    _leave();
+    onTap();
   }
 
   @override
@@ -186,45 +268,96 @@ class _ConnectPillViewState extends State<ConnectPillView>
     super.dispose();
   }
 
-  /// The cookie with the icon; for a person with a photo, the photo with a
-  /// small cookie on its corner.
-  Widget _badge(ConnectPillContent content, Color color, Color onColor) {
-    Widget cookie(double size, double iconSize) => ClipPath(
-      clipper: const Cookie12Clipper(),
-      child: Container(
-        width: size,
-        height: size,
-        color: color,
-        child: Icon(content.icon, size: iconSize, color: onColor),
-      ),
-    );
+  /// The people it is about, overlapping; the plain icon when it is about
+  /// nobody in particular.
+  Widget _badge(ConnectPillContent content) {
     final id = content.deviceId;
-    final profile = id == null ? null : ConnectProfiles.instance.peer(id);
-    if (id == null || profile?.photoPath == null && profile?.avatar == null) {
-      return cookie(36, 18);
+    if (id == null || content.isError) {
+      return Container(
+        width: ConnectFace.size,
+        height: ConnectFace.size,
+        decoration: BoxDecoration(
+          color: ConnectColors.track,
+          shape: BoxShape.circle,
+          border: Border.all(color: ConnectColors.ring),
+        ),
+        child: Icon(
+          content.icon,
+          size: 17,
+          color: content.isError ? const Color(0xFFFF8A8A) : Colors.white,
+        ),
+      );
     }
-    return SizedBox.square(
-      dimension: 36,
+    final face = ConnectFace(
+      deviceId: id,
+      fallbackIcon: LucideIcons.smartphone,
+    );
+    if (!content.withFace) return face;
+    return SizedBox(
+      width: ConnectFace.size + 20,
+      height: ConnectFace.size,
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          ConnectPeerAvatar(
-            deviceId: id,
-            fallbackIcon: content.icon,
-            size: 36,
+          PositionedDirectional(
+            start: 20,
+            child: ConnectFace(
+              deviceId: content.secondId,
+              fallbackIcon: LucideIcons.smartphone,
+            ),
           ),
-          Positioned(right: -4, bottom: -4, child: cookie(19, 10)),
+          PositionedDirectional(start: 0, child: face),
         ],
       ),
+    );
+  }
+
+  Widget _text(ConnectPillContent content) {
+    final second = content.title == null ? content.detail : content.message;
+    final grey = connectText(
+      size: 12,
+      color: ConnectColors.secondary,
+      height: 1.25,
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          content.title ?? content.message,
+          maxLines: second != null ? 1 : (content.isError ? 3 : 2),
+          overflow: TextOverflow.ellipsis,
+          style: connectText(height: 1.25),
+        ),
+        if (second != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (content.mode case final mode?)
+                Text(
+                  connectModeArrow(mode).replaceAll(' ', ''),
+                  textDirection: TextDirection.ltr,
+                  style: grey,
+                )
+              else
+                Icon(content.icon, size: 12, color: ConnectColors.secondary),
+              const SizedBox(width: AppSpacing.s2),
+              Flexible(
+                child: Text(
+                  second,
+                  maxLines: content.title == null ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: grey,
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final content = widget.content.value;
-    final scheme = Theme.of(context).colorScheme;
-    final badge = content.isError ? scheme.error : scheme.primary;
-    final onBadge = content.isError ? scheme.onError : scheme.onPrimary;
     final reduced = Motion.reducedOf(context);
     final isDesktop =
         Platform.isLinux || Platform.isWindows || Platform.isMacOS;
@@ -233,63 +366,31 @@ class _ConnectPillViewState extends State<ConnectPillView>
       key: ObjectKey(content),
       mainAxisSize: MainAxisSize.min,
       children: [
-        _badge(content, badge, onBadge),
-        const SizedBox(width: AppSpacing.s10),
-        Flexible(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (content.title case final title?)
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              Text(
-                content.message,
-                maxLines: content.isError ? 3 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withValues(
-                    alpha: content.title == null ? 1 : 0.8,
-                  ),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
+        _badge(content),
+        const SizedBox(width: AppSpacing.s7),
+        Flexible(child: _text(content)),
       ],
     );
 
-    final pill = Material(
+    final box = Material(
       type: MaterialType.transparency,
       child: AnimatedContainer(
         duration: AppDurations.medium2,
-        constraints: const BoxConstraints(maxWidth: 420),
-        padding: const EdgeInsets.fromLTRB(
+        constraints: const BoxConstraints(maxWidth: 420, minHeight: 47),
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.s10,
           AppSpacing.s6,
-          AppSpacing.s6,
-          AppSpacing.s18,
+          AppSpacing.s32,
           AppSpacing.s6,
         ),
         decoration: BoxDecoration(
-          color: const Color(0xFF0E0E10).withValues(alpha: 0.95),
-          borderRadius: BorderRadius.circular(AppRadius.xxxl),
-          border: Border.all(color: badge.withValues(alpha: 0.28)),
-          // Lifts it off a dark cover, where the pill used to disappear.
+          color: ConnectColors.card,
+          borderRadius: BorderRadius.circular(23.5),
           boxShadow: const [
             BoxShadow(
-              color: Colors.black38,
-              blurRadius: 18,
-              offset: Offset(0, 6),
+              color: Color(0x40000000),
+              blurRadius: 15,
+              offset: Offset(0, 10),
             ),
           ],
         ),
@@ -322,7 +423,15 @@ class _ConnectPillViewState extends State<ConnectPillView>
       ),
     );
 
+    final onTap = content.onTap;
+    final pill = onTap == null
+        ? box
+        : Semantics(
+            button: true,
+            child: GestureDetector(onTap: () => _tap(onTap), child: box),
+          );
     return IgnorePointer(
+      ignoring: onTap == null,
       child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,

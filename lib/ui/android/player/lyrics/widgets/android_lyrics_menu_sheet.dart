@@ -41,7 +41,7 @@ void showLyricsMenuBottomSheet(BuildContext context, WidgetRef ref, Song song) {
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: Colors.black12,
+    backgroundColor: Colors.transparent,
     builder: (context) {
       return _LyricsMenuSheetContent(song: song);
     },
@@ -631,7 +631,9 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                             fadeRoute<void>(
                               const LyricsStylePickerScreen(),
                               duration: const Duration(milliseconds: 320),
-                              reverseDuration: const Duration(milliseconds: 240),
+                              reverseDuration: const Duration(
+                                milliseconds: 240,
+                              ),
                               wrapInSheetBackdrop: false,
                             ),
                           );
@@ -827,7 +829,9 @@ class _LyricsMenuSheetContent extends ConsumerWidget {
                       onTap: () async {
                         AppHaptics.medium();
                         final messenger = ScaffoldMessenger.of(context);
-                        final lyricsNotifier = ref.read(lyricsProvider.notifier);
+                        final lyricsNotifier = ref.read(
+                          lyricsProvider.notifier,
+                        );
                         Navigator.pop(context);
 
                         final result = await FilePicker.pickFile(

@@ -124,7 +124,7 @@ class _LyricsServicesSheet extends ConsumerWidget {
                     key: ValueKey(id),
                     margin: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
+                      color: AppColors.sheetCard,
                       borderRadius: BorderRadius.circular(AppRadius.xl),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.06),
@@ -157,9 +157,7 @@ class _LyricsServicesSheet extends ConsumerWidget {
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
-                        child: Text(
-                          LyricsProviderInfo.of(id)?.label ?? id,
-                        ),
+                        child: Text(LyricsProviderInfo.of(id)?.label ?? id),
                       ),
                       subtitle: LyricsFetcher.isCoolingDown(id)
                           ? Text(

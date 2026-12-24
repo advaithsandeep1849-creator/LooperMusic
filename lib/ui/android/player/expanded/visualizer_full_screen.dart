@@ -34,7 +34,7 @@ class VisualizerFullScreenNotifier extends Notifier<VisualizerFullScreen> {
   VisualizerFullScreen build() {
     ref.onDispose(() => _timer?.cancel());
     // Paused, the controls come back and stay.
-    ref.listen(playbackProvider.select((s) => s.isPlaying), (_, _) => wake());
+    ref.listen(playbackProvider.select((s) => s.isPlayingHere), (_, _) => wake());
     ref.listen(playbackProvider.select((s) => s.currentSong == null), (_, gone) {
       if (gone) exit();
     });
@@ -65,7 +65,7 @@ class VisualizerFullScreenNotifier extends Notifier<VisualizerFullScreen> {
       final bool needsControls = await SystemNavigationBar.isScreenReaderOn();
       // A touch during the question starts a new wait.
       if (!ref.mounted || _timer != waited) return;
-      if (needsControls || !ref.read(playbackProvider).isPlaying) return;
+      if (needsControls || !ref.read(playbackProvider).isPlayingHere) return;
       hide();
     });
   }

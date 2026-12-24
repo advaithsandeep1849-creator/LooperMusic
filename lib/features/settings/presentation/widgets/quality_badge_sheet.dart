@@ -264,7 +264,7 @@ class _IconOption extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? accent.withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.04),
+              : AppColors.sheetCard,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(
             color: selected ? accent : Colors.white10,

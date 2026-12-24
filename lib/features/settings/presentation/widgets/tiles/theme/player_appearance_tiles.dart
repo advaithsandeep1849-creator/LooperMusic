@@ -355,6 +355,32 @@ class ShowAlbumInQuickPicksTile extends ConsumerWidget {
   }
 }
 
+/// Puts the dragged quality badge (Vista, Immersive) back in its corner.
+class ResetBadgePositionTile extends StatelessWidget {
+  const ResetBadgePositionTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListTile(
+      title: Text(l10n.resetBadgePosition, style: _tileTitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.resetBadgePositionDesc, style: _tileSubtitleStyle()),
+      ),
+      trailing: const Icon(
+        LucideIcons.rotateCcw,
+        color: Colors.white,
+        size: 20,
+      ),
+      onTap: () {
+        AppHaptics.medium();
+        setQualityBadgeSpot(null);
+      },
+    );
+  }
+}
+
 /// Opens the quality badge style sheet (look, icon, colors, details).
 class QualityBadgeStyleTile extends ConsumerWidget {
   const QualityBadgeStyleTile({super.key});

@@ -203,7 +203,7 @@ class _BeatBuilderState extends ConsumerState<BeatBuilder>
         on &&
         (widget.demo
             ? widget.demoPlaying
-            : ref.watch(playbackProvider.select((p) => p.isPlaying)));
+            : ref.watch(playbackProvider.select((p) => p.isPlayingHere)));
     if (!widget.demo) {
       // Crossfades swap players and track switches need a clean reset.
       final String? songId = ref.watch(

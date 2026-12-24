@@ -37,6 +37,8 @@ class LocalJsonStore {
       'online_home_feed_v1',
       'online_artists_for_you_v1',
       'online_taste',
+      'jelly_player',
+      'quality_badge_spot',
     ],
   ]) async {
     try {

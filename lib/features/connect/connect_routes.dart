@@ -7,10 +7,10 @@ import 'connect_direct_codes.dart';
 class ConnectAddresses {
   ConnectAddresses(Iterable<InternetAddress> all)
     : ipv6 = all.where(isGlobalIPv6).toList(),
-      publicIPv4 = all.where(_isPublicIPv4).toList(),
+      publicIPv4 = all.where(isPublicIPv4).toList(),
       sharedIPv4 = all
           .where(
-            (a) => a.type == InternetAddressType.IPv4 && !_isPublicIPv4(a),
+            (a) => a.type == InternetAddressType.IPv4 && !isPublicIPv4(a),
           )
           .toList();
 
@@ -57,20 +57,6 @@ class ConnectAddresses {
     // phone has the same one.
     if (x[0] == 192 && x[1] == 0) return false;
     return x[0] == y[0] && x[1] == y[1] && x[2] == y[2];
-  }
-
-  static bool _isPublicIPv4(InternetAddress address) {
-    if (address.type != InternetAddressType.IPv4) return false;
-    final [a, b, c, _] = address.rawAddress;
-    return !(a == 0 ||
-        a == 10 ||
-        a == 127 ||
-        a >= 224 ||
-        (a == 100 && b >= 64 && b < 128) || // carrier-shared
-        (a == 169 && b == 254) ||
-        (a == 172 && b >= 16 && b < 32) ||
-        (a == 192 && b == 168) ||
-        (a == 192 && b == 0 && c == 0));
   }
 }
 
