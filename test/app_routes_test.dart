@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
@@ -117,5 +118,57 @@ void main() {
         ),
       ),
     );
+  });
+
+  testWidgets('a page follows the back gesture; cancel keeps it, letting go '
+      'closes it', (tester) async {
+    Future<void> back(String method, [double? progress]) =>
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'flutter/backgesture',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(
+              method,
+              progress == null
+                  ? null
+                  : {
+                      'touchOffset': [5.0, 300.0],
+                      'progress': progress,
+                      'swipeEdge': 0,
+                    },
+            ),
+          ),
+          (_) {},
+        );
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: nav, home: const Text('Home')),
+    );
+    nav.currentState!.push(drillRoute<void>(const Text('Page')));
+    await tester.pumpAndSettle();
+    double shift() => tester
+        .widgetList<SlideTransition>(
+          find.ancestor(
+            of: find.text('Page'),
+            matching: find.byType(SlideTransition),
+          ),
+        )
+        .last
+        .position
+        .value
+        .dx;
+
+    await back('startBackGesture', 0);
+    await back('updateBackGestureProgress', 0.5);
+    await tester.pump();
+    expect(shift(), closeTo(0.06 * 0.2, 0.0005));
+    await back('cancelBackGesture');
+    await tester.pumpAndSettle();
+    expect(shift(), 0);
+
+    await back('startBackGesture', 0);
+    await back('updateBackGestureProgress', 1);
+    await back('commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(find.text('Page'), findsNothing);
   });
 }

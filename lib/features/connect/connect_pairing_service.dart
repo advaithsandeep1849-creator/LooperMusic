@@ -172,6 +172,9 @@ class ConnectPairingService {
   onAuthenticatedMessage;
   Future<void> Function(String deviceId)? onAuthenticatedSession;
   void Function(String deviceId)? onAuthenticatedSessionClosed;
+
+  /// Anything arrived from a device linked to this one's server.
+  void Function(String deviceId)? onHeard;
   void Function()? onTrustedDevicesChanged;
 
   HttpServer? _server;
@@ -394,6 +397,20 @@ class ConnectPairingService {
     } catch (_) {
       await pump.close();
       rethrow;
+    }
+  }
+
+  /// Closes the links of a device that went silent. They count as gone at
+  /// once: closing a dead socket takes seconds.
+  void dropDevice(String deviceId) {
+    for (final socket in _authenticatedSockets.keys.toList()) {
+      if (_authenticatedSockets[socket] != deviceId) continue;
+      _authenticatedSockets.remove(socket);
+      unawaited(
+        socket
+            .close(WebSocketStatus.goingAway, 'No sign of life')
+            .catchError((Object _) {}),
+      );
     }
   }
 
@@ -672,6 +689,7 @@ class ConnectPairingService {
       authenticated = true;
       pump.startForwarding().listen(
         (message) {
+          onHeard?.call(deviceId);
           final data = _decodeMessage(message);
           if (data == null) {
             unawaited(

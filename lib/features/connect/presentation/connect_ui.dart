@@ -614,11 +614,15 @@ class ConnectIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.busy = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+
+  /// Shows a spinner in place of the icon.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -639,7 +643,17 @@ class ConnectIconButton extends StatelessWidget {
           child: SizedBox(
             width: 38,
             height: 38,
-            child: Icon(icon, size: 18, color: Colors.white),
+            child: busy
+                ? const Center(
+                    child: SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                : Icon(icon, size: 18, color: Colors.white),
           ),
         ),
       ),

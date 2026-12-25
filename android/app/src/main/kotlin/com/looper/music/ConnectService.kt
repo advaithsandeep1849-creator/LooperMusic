@@ -90,7 +90,8 @@ class ConnectService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        // Only while a device is really linked: waiting must not drain the battery.
+        // Only while a device is linked or was a moment ago: waiting for one
+        // can take days and must not drain the battery.
         if (intent.getBooleanExtra(EXTRA_LINKED, false)) holdLocks() else releaseLocks()
         return START_NOT_STICKY
     }

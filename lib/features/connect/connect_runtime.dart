@@ -26,6 +26,7 @@ import 'connect_saved_links.dart';
 import 'connect_link.dart';
 import 'connect_sync_math.dart';
 import 'connect_group.dart';
+import 'connect_heartbeat.dart';
 import 'connect_history.dart';
 import 'connect_requests.dart';
 import 'device_identity_service.dart';
@@ -129,8 +130,12 @@ class ConnectPresence {
 class ConnectRuntime extends ChangeNotifier {
   ConnectRuntime._() {
     pairing.onAuthenticatedMessage = _handleAuthenticatedMessage;
-    pairing.onAuthenticatedSession = _sendInitialAuthenticatedState;
+    pairing.onAuthenticatedSession = (deviceId) {
+      _heartbeat.heard(deviceId);
+      return _sendInitialAuthenticatedState(deviceId);
+    };
     pairing.onAuthenticatedSessionClosed = _handleAuthenticatedSessionClosed;
+    pairing.onHeard = _heardFrom;
     pairing.onTrustedDevicesChanged = () =>
         unawaited(notifyTrustedDevicesChanged());
     rtc.onSession = (peer, session) =>
@@ -170,6 +175,7 @@ class ConnectRuntime extends ChangeNotifier {
     'invite',
     'group',
     'typing',
+    'alive',
   ];
 
   final DeviceIdentityService identity = DeviceIdentityService.instance;
@@ -249,6 +255,14 @@ class ConnectRuntime extends ChangeNotifier {
   void Function(TrustedDevice device, ConnectDirection? direction)?
   onModeChangedByPeer;
   final ConnectPresence _presence = ConnectPresence();
+
+  final ConnectHeartbeat _heartbeat = ConnectHeartbeat();
+  Timer? _aliveTimer;
+  int _aliveTurn = 0;
+
+  /// Devices whose build says "I'm online" by itself. An older one may be
+  /// quiet for minutes, so its silence means nothing.
+  final Set<String> _alivePeers = {};
   Timer? _goneTimer;
 
   /// Devices whose build has chat and activity; an older one answers a
@@ -445,6 +459,7 @@ class ConnectRuntime extends ChangeNotifier {
     if (features is! List) return;
     if (features.contains('invite')) _invitePeers.add(deviceId);
     if (features.contains('typing')) _typingPeers.add(deviceId);
+    if (features.contains('alive')) _alivePeers.add(deviceId);
     if (linkedNow && features.contains('group')) group.peerJoined(deviceId);
     if (!features.contains('room')) return;
     if (_roomPeers.add(deviceId) || linkedNow) await room.resendTo(deviceId);
@@ -507,8 +522,12 @@ class ConnectRuntime extends ChangeNotifier {
     return _mesh.hopsFor(deviceId, directPeerIds: direct);
   }
 
+  /// Direct peers that are really there: linked, and not gone silent.
+  Set<String> _directPeerIds() =>
+      _openPeerIds()..removeWhere(_heartbeat.isSilent);
+
   /// Direct peer IDs with an open authenticated socket (deduplicated).
-  Set<String> _directPeerIds() {
+  Set<String> _openPeerIds() {
     final ids = <String>{...pairing.authenticatedDeviceIds};
     for (final entry in _peerSessions.entries) {
       if (entry.value.socket.isOpen) ids.add(entry.key);
@@ -517,8 +536,9 @@ class ConnectRuntime extends ChangeNotifier {
   }
 
   bool _hasDirectConnection(String deviceId) =>
-      _peerSessions[deviceId]?.socket.isOpen == true ||
-      pairing.hasAuthenticatedDevice(deviceId);
+      !_heartbeat.isSilent(deviceId) &&
+      (_peerSessions[deviceId]?.socket.isOpen == true ||
+          pairing.hasAuthenticatedDevice(deviceId));
 
   bool _isReachable(String deviceId) =>
       _hasDirectConnection(deviceId) ||
@@ -611,8 +631,7 @@ class ConnectRuntime extends ChangeNotifier {
 
   /// Whether at least one peer is reachable (direct socket or mesh route).
   bool get hasConnectedPeers =>
-      pairing.hasAuthenticatedPeers ||
-      _peerSessions.values.any((session) => session.socket.isOpen) ||
+      _directPeerIds().isNotEmpty ||
       (meshEnabled &&
           _mesh.activeRoutes(directPeerIds: _directPeerIds()).isNotEmpty);
 
@@ -678,7 +697,6 @@ class ConnectRuntime extends ChangeNotifier {
 
   /// Commands to the device being followed or controlled can arrive.
   bool get isActiveReachable =>
-      _targetSocket?.isOpen == true ||
       (activeDevice != null && _isReachable(activeDevice!.deviceId));
   String? get activeDeviceId => activeDevice?.deviceId;
   String get activeDeviceName {
@@ -766,8 +784,76 @@ class ConnectRuntime extends ChangeNotifier {
   /// Looper is on screen again: call saved phones now, not at the next turn.
   void relinkNow() {
     if (!isEnabled) return;
+    _sayAlive(_openPeerIds());
     _relinkWait.clear();
     unawaited(_relinkSaved());
+  }
+
+  void _startHeartbeat() {
+    _aliveTimer?.cancel();
+    _aliveTimer = Timer.periodic(ConnectHeartbeat.tick, (_) => heartbeat());
+  }
+
+  void _sayAlive(Iterable<String> ids) {
+    for (final id in ids) {
+      if (!_alivePeers.contains(id)) continue;
+      unawaited(
+        _sendToDirectPeer(
+          id,
+          const {'type': 'alive'},
+        ).catchError((Object _) {}),
+      );
+    }
+  }
+
+  /// Says "I'm online" every other turn, and marks who didn't as offline.
+  @visibleForTesting
+  void heartbeat() {
+    final linked = _openPeerIds().where(_alivePeers.contains).toList();
+    final (:lost, :dead) = _heartbeat.check(linked);
+    // A silent one is called every turn, so it is back sooner.
+    final all = _aliveTurn++ % 2 == 0;
+    _sayAlive(all ? linked : linked.where(_heartbeat.isSilent));
+    for (final id in lost) {
+      LoggerHelper.record('Connect: no sign of life, marked offline');
+      // Wi-Fi: a new link is made in a second, so drop the dead one. An
+      // internet link stays, it often survives a network switch.
+      pairing.dropDevice(id);
+      final session = _peerSessions[id];
+      if (session != null && !session.socket.isInternet) {
+        unawaited(_peerDisconnected(session));
+        unawaited(
+          session.socket
+              .close(WebSocketStatus.goingAway, 'No sign of life')
+              .catchError((Object _) {}),
+        );
+      }
+      _handleAuthenticatedSessionClosed(id);
+    }
+    for (final id in dead) {
+      final socket = _peerSessions[id]?.socket;
+      if (socket is ConnectRtcSession) socket.giveUp();
+    }
+  }
+
+  void _heardFrom(String deviceId) {
+    if (_heartbeat.heard(deviceId)) unawaited(_cameBack(deviceId));
+  }
+
+  /// Silent, and now there again over the same link: it missed what was sent
+  /// meanwhile, and so did we.
+  Future<void> _cameBack(String deviceId) async {
+    LoggerHelper.record('Connect: online again');
+    final session = _peerSessions[deviceId];
+    if (session != null && session.socket.isOpen) {
+      final localId = (await identity.load()).deviceId;
+      if (activeDevice?.deviceId == deviceId) lastError = null;
+      _sendInitialStateToSession(session, localId, forceMedia: false);
+      session.socket.add(
+        jsonEncode({'type': 'request_snapshot', 'originDeviceId': localId}),
+      );
+    }
+    await refreshAvailableTargets();
   }
 
   Future<void> _relinkSaved() async {
@@ -786,6 +872,11 @@ class ConnectRuntime extends ChangeNotifier {
         if (_hasDirectConnection(id)) {
           _relinkWait.remove(id);
           if (moved) await _sendEndpoints(id);
+          continue;
+        }
+        // Marked offline, but its link is still trying to recover.
+        if (_heartbeat.isSilent(id) &&
+            _peerSessions[id]?.socket.isOpen == true) {
           continue;
         }
         final wait = _relinkWait[id];
@@ -1949,6 +2040,7 @@ class ConnectRuntime extends ChangeNotifier {
       if (meshEnabled) _startMeshGossip();
       await _loadInternetSettings();
       _startRelinking();
+      _startHeartbeat();
       lastError = null;
       unawaited(refreshAvailableTargets());
       notifyListeners();
@@ -1964,6 +2056,10 @@ class ConnectRuntime extends ChangeNotifier {
     _peerDiscoveryTimer = null;
     _relinkTimer?.cancel();
     _relinkTimer = null;
+    _aliveTimer?.cancel();
+    _aliveTimer = null;
+    _heartbeat.clear();
+    _alivePeers.clear();
     _stopMeshGossip();
     await _peerEventsSubscription?.cancel();
     _peerEventsSubscription = null;
@@ -2336,12 +2432,17 @@ class ConnectRuntime extends ChangeNotifier {
       socket: socket,
     );
     _peerSessions[device.deviceId] = session;
+    _heartbeat.heard(device.deviceId);
+    if (socket is ConnectRtcSession) {
+      socket.onHeard = () => _heardFrom(device.deviceId);
+    }
     if (activeDevice?.deviceId == device.deviceId) {
       _targetSocket = socket;
       lastError = null;
     }
     session.subscription = socket.messages.listen(
       (message) {
+        _heardFrom(device.deviceId);
         // Wi-Fi share links from an internet peer go through the link.
         final incoming = socket.isInternet && message is String
             ? rtc.rewriteMediaUrls(device.deviceId, message)
@@ -2721,6 +2822,7 @@ class ConnectRuntime extends ChangeNotifier {
     _ConnectPeerSession? session,
   }) async {
     final type = message['type'];
+    if (type == 'alive') return; // Heard when it arrived.
     final localId = (await identity.load()).deviceId;
     final rawOrigin = message['originDeviceId'];
     final originDeviceId =
@@ -3216,6 +3318,12 @@ class ConnectRuntime extends ChangeNotifier {
             : 'The selected Looper Connect device disconnected; reconnecting: $error';
       }
     }
+    // A network change broke it: call the saved addresses now, not at the
+    // next turn of the timer.
+    if (session.socket case ConnectRtcSession(wasLost: true)) {
+      _relinkWait.remove(session.device.deviceId);
+      unawaited(_relinkSaved());
+    }
     unawaited(refreshAvailableTargets());
     notifyListeners();
   }
@@ -3463,7 +3571,7 @@ class ConnectRuntime extends ChangeNotifier {
     if (active == null) {
       throw StateError('The selected Looper Connect device is disconnected.');
     }
-    if (_targetSocket?.isOpen != true && !_isReachable(active.deviceId)) {
+    if (!_isReachable(active.deviceId)) {
       lastError = 'The selected Looper Connect device is offline; reconnecting.';
       notifyListeners();
       throw StateError('The selected Looper Connect device is disconnected.');

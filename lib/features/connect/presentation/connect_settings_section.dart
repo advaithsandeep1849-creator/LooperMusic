@@ -755,13 +755,22 @@ class _ConnectSettingsSectionState
                         status,
                       ].join(' · '),
                     ),
-                    trailing: ConnectIconButton(
-                      icon: LucideIcons.unlink,
-                      tooltip: 'Unpair',
-                      onPressed: () => _confirmUnpair(device),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!connected) ...[
+                          ConnectReconnectButton(device: device),
+                          const SizedBox(width: AppSpacing.s8),
+                        ],
+                        ConnectIconButton(
+                          icon: LucideIcons.unlink,
+                          tooltip: 'Unpair',
+                          onPressed: () => _confirmUnpair(device),
+                        ),
+                      ],
                     ),
                   ),
-                  if (!connected) ConnectReconnect(device: device),
+                  if (!connected) ConnectReconnectFailed(device: device),
                   // The modes are for a device in use; the row opens the
                   // sheet to connect one.
                   if (active && available)
@@ -1020,10 +1029,9 @@ class _PinExpiryState extends State<_PinExpiry> {
   Widget build(BuildContext context) => SettingsValuePill(label: _text);
 }
 
-/// Under an offline device: look for it now. When that fails, why, and a new
-/// link as the way back; the pairing itself is never lost by going offline.
-class ConnectReconnect extends StatelessWidget {
-  const ConnectReconnect({super.key, required this.device});
+/// On an offline device's row: look for it now.
+class ConnectReconnectButton extends StatelessWidget {
+  const ConnectReconnectButton({super.key, required this.device});
 
   final TrustedDevice device;
 
@@ -1035,6 +1043,36 @@ class ConnectReconnect extends StatelessWidget {
       listenable: runtime,
       builder: (context, _) {
         final trying = runtime.isReaching(device.deviceId);
+        return ConnectIconButton(
+          icon: LucideIcons.refreshCw,
+          tooltip: trying ? l10n.connectReconnecting : l10n.connectReconnect,
+          busy: trying,
+          onPressed: trying
+              ? null
+              : () => unawaited(runtime.reachDevice(device)),
+        );
+      },
+    );
+  }
+}
+
+/// Under an offline device, once reconnecting failed: why, and a new link as
+/// the way back; the pairing itself is never lost by going offline.
+class ConnectReconnectFailed extends StatelessWidget {
+  const ConnectReconnectFailed({super.key, required this.device});
+
+  final TrustedDevice device;
+
+  @override
+  Widget build(BuildContext context) {
+    final runtime = ConnectRuntime.instance;
+    final l10n = context.l10n;
+    return ListenableBuilder(
+      listenable: runtime,
+      builder: (context, _) {
+        if (!runtime.isUnreached(device.deviceId)) {
+          return const SizedBox.shrink();
+        }
         return Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.s16,
@@ -1045,38 +1083,23 @@ class ConnectReconnect extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ConnectButton(
-                label: trying
-                    ? l10n.connectReconnecting
-                    : l10n.connectReconnect,
-                icon: LucideIcons.refreshCw,
-                primary: false,
-                height: 42,
-                busy: trying,
-                onPressed: trying
-                    ? null
-                    : () => unawaited(runtime.reachDevice(device)),
+              ConnectNotice(
+                text: l10n.connectReconnectFailed(
+                  connectPeerTitle(device.deviceId, device.deviceName),
+                ),
               ),
-              if (runtime.isUnreached(device.deviceId)) ...[
-                const SizedBox(height: AppSpacing.s10),
-                ConnectNotice(
-                  text: l10n.connectReconnectFailed(
-                    connectPeerTitle(device.deviceId, device.deviceName),
+              const SizedBox(height: AppSpacing.s10),
+              ConnectButton(
+                label: l10n.connectSendNewLink,
+                icon: LucideIcons.send,
+                height: 42,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const SheetBackdrop(child: ConnectDirectScreen()),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.s10),
-                ConnectButton(
-                  label: l10n.connectSendNewLink,
-                  icon: LucideIcons.send,
-                  height: 42,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          const SheetBackdrop(child: ConnectDirectScreen()),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ],
           ),
         );

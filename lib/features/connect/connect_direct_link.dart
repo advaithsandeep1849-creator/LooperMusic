@@ -419,7 +419,7 @@ class ConnectDirectLinks {
     final nonceBytes = List<int>.generate(32, (_) => _random.nextInt(256));
     // Unpadded, so the code can carry it as raw bytes.
     final nonce = base64Url.encode(nonceBytes).replaceAll('=', '');
-    final sdp = await rtc.answerOffer(
+    final (:sdp, :opened) = await rtc.answerOffer(
       invite.sid,
       peer,
       invite.sdp,
@@ -461,7 +461,6 @@ class ConnectDirectLinks {
       mac: ConnectDirectReply.macFor(invite.token, transcript),
       compact: invite.compact,
     ).toLink();
-    final opened = rtc.opened(invite.sid);
     if (!relink) _waitFor(invite.sid, opened);
     final delivered = deliverDirectReply(invite.endpoints, replyLink).then((
       route,

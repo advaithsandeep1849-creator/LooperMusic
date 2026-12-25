@@ -10,6 +10,7 @@ import 'package:looper_player/core/utils/logger_helper.dart';
 import 'connect_direct_codes.dart';
 import 'connect_media_share.dart';
 import 'connect_pairing_service.dart';
+import 'connect_roaming.dart';
 import 'connect_routes.dart';
 
 /// The other phone of an internet link.
@@ -75,7 +76,10 @@ class ConnectRtcTransport {
       final pc = await _newPeerConnection(attempt);
       for (final label in const ['connect', 'media']) {
         attempt.addChannel(
-          await pc.createDataChannel(label, RTCDataChannelInit()..ordered = true),
+          await _step(
+            'opening the $label channel',
+            pc.createDataChannel(label, RTCDataChannelInit()..ordered = true),
+          ),
         );
       }
       await _step(
@@ -99,7 +103,9 @@ class ConnectRtcTransport {
   ) async {
     final attempt = _attempts[sid];
     if (attempt == null) throw StateError('That invite is no longer active.');
-    attempt.peer = peer;
+    attempt
+      ..peer = peer
+      ..remoteSdp = sdp;
     _abortAfter(attempt, _openTimeout);
     try {
       await _step(
@@ -111,12 +117,12 @@ class ConnectRtcTransport {
       rethrow;
     }
     _keepCalling(attempt, sdp);
-    return opened(sid);
+    return attempt.done.future;
   }
 
   /// Joining side: answers an offer and starts calling the other phone.
   /// [beforeOpen] runs once the link is up, before anyone can use it.
-  Future<String> answerOffer(
+  Future<({String sdp, Future<void> opened})> answerOffer(
     String sid,
     ConnectRtcPeer peer,
     String offerSdp, {
@@ -127,6 +133,7 @@ class ConnectRtcTransport {
     await cancel(sid);
     final attempt = _RtcAttempt(sid)
       ..peer = peer
+      ..remoteSdp = offerSdp
       ..beforeOpen = beforeOpen;
     _attempts[sid] = attempt;
     try {
@@ -142,20 +149,11 @@ class ConnectRtcTransport {
       final sdp = await _gatheredSdp(attempt);
       _abortAfter(attempt, lifetime);
       _keepCalling(attempt, offerSdp);
-      return sdp;
+      return (sdp: sdp, opened: attempt.done.future);
     } catch (error) {
       await cancel(sid);
       rethrow;
     }
-  }
-
-  /// Completes when the link of [sid] is up; fails when it was given up.
-  Future<void> opened(String sid) {
-    final attempt = _attempts[sid];
-    if (attempt == null) {
-      return Future.error(StateError('The link was cancelled.'));
-    }
-    return attempt.done.future;
   }
 
   Future<void> cancel(String sid) async {
@@ -227,7 +225,15 @@ class ConnectRtcTransport {
     };
     // Gathering continually never reports "complete". Without STUN every
     // address is known at once, so a second of silence means that was all.
-    pc.onIceCandidate = (_) {
+    pc.onIceCandidate = (candidate) {
+      // Too late for the code: sent over the link once it is open.
+      if (attempt.gathered.isCompleted) {
+        if (attempt.lateCandidates.length == 12) {
+          attempt.lateCandidates.removeAt(0);
+        }
+        attempt.lateCandidates.add(candidate.candidate);
+        return;
+      }
       attempt.quiet?.cancel();
       attempt.quiet = Timer(const Duration(seconds: 1), () {
         if (!attempt.gathered.isCompleted) attempt.gathered.complete();
@@ -246,9 +252,15 @@ class ConnectRtcTransport {
   Future<String> _gatheredSdp(_RtcAttempt attempt) async {
     await attempt.gathered.future.timeout(
       const Duration(seconds: 5),
-      onTimeout: () {},
+      onTimeout: () {
+        if (!attempt.gathered.isCompleted) attempt.gathered.complete();
+      },
     );
-    final sdp = (await attempt.pc!.getLocalDescription())?.sdp;
+    attempt.quiet?.cancel();
+    final sdp = (await _step(
+      'reading the local network addresses',
+      attempt.pc!.getLocalDescription(),
+    ))?.sdp;
     if (sdp == null || udpHostCandidates(sdp).isEmpty) {
       throw StateError('No network. Turn on mobile data or Wi-Fi.');
     }
@@ -259,6 +271,7 @@ class ConnectRtcTransport {
   }
 
   void _abortAfter(_RtcAttempt attempt, Duration after) {
+    if (attempt._adopted || attempt.done.isCompleted) return;
     attempt.deadline?.cancel();
     attempt.deadline = Timer(after, () {
       if (identical(_attempts[attempt.sid], attempt)) {
@@ -279,6 +292,7 @@ class ConnectRtcTransport {
   /// addresses again makes it call again, but only under a new foundation:
   /// WebRTC ignores a candidate it already had.
   void _keepCalling(_RtcAttempt attempt, String remoteSdp) {
+    if (attempt._adopted || attempt.done.isCompleted) return;
     final routes = attempt.routes = (
       mine: ConnectAddresses.ofSdp(attempt.localSdp),
       theirs: ConnectAddresses.ofSdp(remoteSdp),
@@ -319,7 +333,9 @@ class ConnectRtcTransport {
       pc: attempt.pc!,
       control: control,
       media: media,
+      remoteSdp: attempt.remoteSdp,
     );
+    attempt.lateCandidates.forEach(session._roaming.found);
     attempt.stopTimers();
     try {
       await attempt.beforeOpen?.call();
@@ -389,6 +405,10 @@ class _RtcAttempt {
   Future<void> Function()? beforeOpen;
   RTCPeerConnection? pc;
   String localSdp = '';
+  String remoteSdp = '';
+
+  /// Addresses this phone got after its code was made.
+  final List<String?> lateCandidates = [];
   ({ConnectAddresses mine, ConnectAddresses theirs})? routes;
   Timer? deadline;
   Timer? retry;
@@ -439,8 +459,15 @@ class ConnectRtcSession implements ConnectSessionChannel {
     required this.pc,
     required this.control,
     required RTCDataChannel media,
+    required String remoteSdp,
   }) {
-    this.media = ConnectRtcMediaLink._(media);
+    _roaming = ConnectRoaming(
+      remoteSdp: remoteSdp,
+      send: _queue,
+      call: (candidate) => pc.addCandidate(RTCIceCandidate(candidate, '0', 0)),
+    );
+    pc.onIceCandidate = (candidate) => _roaming.found(candidate.candidate);
+    this.media = ConnectRtcMediaLink._(media, () => onHeard?.call());
     control.onMessage = _onControl;
     control.onDataChannelState = (state) {
       if (state == RTCDataChannelState.RTCDataChannelClosed) {
@@ -454,19 +481,23 @@ class ConnectRtcSession implements ConnectSessionChannel {
     };
     pc.onConnectionState = (state) {
       switch (state) {
-        case RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
-            RTCPeerConnectionState.RTCPeerConnectionStateClosed:
+        case RTCPeerConnectionState.RTCPeerConnectionStateClosed:
           unawaited(close());
+        case RTCPeerConnectionState.RTCPeerConnectionStateFailed:
+          // Comes at once when the only network is gone, before the next one
+          // is up, so it isn't final. Shorter than below: relinking is next.
+          _roaming.lost();
+          if (_disconnectTimer?.isActive ?? false) return;
+          _disconnectTimer = Timer(const Duration(seconds: 10), giveUp);
         case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
           // Often recovers (network switch): Android needs some seconds to
           // bring up mobile data after Wi-Fi is gone.
           _disconnectTimer?.cancel();
-          _disconnectTimer = Timer(
-            const Duration(seconds: 20),
-            () => unawaited(close()),
-          );
+          _roaming.lost();
+          _disconnectTimer = Timer(const Duration(seconds: 20), giveUp);
         case RTCPeerConnectionState.RTCPeerConnectionStateConnected:
           _disconnectTimer?.cancel();
+          _roaming.settled();
         default:
           break;
       }
@@ -479,6 +510,7 @@ class ConnectRtcSession implements ConnectSessionChannel {
   final RTCPeerConnection pc;
   final RTCDataChannel control;
   late final ConnectRtcMediaLink media;
+  late final ConnectRoaming _roaming;
   final StreamController<dynamic> _messages = StreamController<dynamic>();
   final Map<String, List<String?>> _fragments = {};
   Future<void> _sendTail = Future<void>.value();
@@ -486,6 +518,18 @@ class ConnectRtcSession implements ConnectSessionChannel {
   bool _open = true;
   int _fragmentSeq = 0;
   void Function()? _onClosed;
+
+  /// Anything arrived, even part of a message or of a song.
+  void Function()? onHeard;
+
+  /// Closed because the other phone went silent, not on purpose.
+  bool get wasLost => _lost;
+  bool _lost = false;
+
+  void giveUp() {
+    _lost = true;
+    unawaited(close());
+  }
 
   @override
   Stream<dynamic> get messages => _messages.stream;
@@ -520,8 +564,10 @@ class ConnectRtcSession implements ConnectSessionChannel {
   }
 
   void _onControl(RTCDataChannelMessage message) {
+    onHeard?.call();
     if (message.isBinary || _messages.isClosed) return;
     final text = message.text;
+    if (_roaming.receive(text)) return;
     if (!text.startsWith('~')) {
       _messages.add(text);
       return;
@@ -548,6 +594,7 @@ class ConnectRtcSession implements ConnectSessionChannel {
     if (!_open) return;
     _open = false;
     _disconnectTimer?.cancel();
+    _roaming.close();
     media._closeAll();
     _onClosed?.call();
     if (!_messages.isClosed) unawaited(_messages.close());
@@ -564,7 +611,7 @@ class ConnectRtcSession implements ConnectSessionChannel {
 /// Range support: the playing side's loopback proxy asks, the sharing side
 /// reads from its own Wi-Fi share server and sends the bytes back.
 class ConnectRtcMediaLink {
-  ConnectRtcMediaLink._(this._channel) {
+  ConnectRtcMediaLink._(this._channel, this._onHeard) {
     _channel.onMessage = _onMessage;
   }
 
@@ -572,6 +619,7 @@ class ConnectRtcMediaLink {
   static const _highWater = 1024 * 1024;
 
   final RTCDataChannel _channel;
+  final void Function() _onHeard;
   final Map<int, _ProxyStream> _incoming = {};
   final Map<int, StreamSubscription<List<int>>> _outgoing = {};
   final HttpClient _client = HttpClient()
@@ -620,6 +668,7 @@ class ConnectRtcMediaLink {
   }
 
   void _onMessage(RTCDataChannelMessage message) {
+    _onHeard();
     if (message.isBinary) {
       final data = message.binary;
       if (data.length < 4) return;
