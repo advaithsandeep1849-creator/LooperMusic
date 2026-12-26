@@ -34,6 +34,7 @@ import 'package:looper_player/core/utils/music_bar_motion_log.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/ui/android/widgets/queue_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/player/premium_progress_bar.dart';
+import 'package:looper_player/ui/widgets/player/seek_buffering.dart';
 
 import '../../widgets/premium_section.dart';
 import '../lyrics/android_lyrics_screen.dart';
@@ -892,9 +893,8 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                 final isPlaying = ref.watch(
                   playbackProvider.select((s) => s.isPlayingHere),
                 );
-                final isBuffering = ref.watch(
-                  playbackProvider.select((s) => s.isBuffering),
-                );
+                final isBuffering = widget.previewStyle != null &&
+                    ref.watch(playbackProvider.select((s) => s.isBuffering));
                 return PremiumSection(
                   heroTag: 'player_play_pause_btn',
                   borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -1761,7 +1761,9 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     // The Fluid Player lives inside the main screen's route and stays mounted
     // while collapsed; AndroidMainScreen's own PopScope already collapses it
     // on back, so registering a second handler here would only double-fire.
-    if (enableSlide || widget.previewStyle != null) return mainContent;
+    if (widget.previewStyle != null) return mainContent;
+    final liveContent = SeekBufferingScope(child: mainContent);
+    if (enableSlide) return liveContent;
 
     return PopScope(
       canPop: false,
@@ -1776,7 +1778,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
           Navigator.of(context).pop();
         }
       },
-      child: mainContent,
+      child: liveContent,
     );
   }
 }

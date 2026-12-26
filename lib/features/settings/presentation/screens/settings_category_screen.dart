@@ -1,3 +1,4 @@
+import 'package:looper_player/features/connect/presentation/connect_cache_tile.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
@@ -423,7 +424,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
       ];
     } else if (categoryId == 'connect') {
       sections = [
-        (title: 'Looper Connect', tiles: const [ConnectSettingsSection()]),
+        (title: 'Looper Connect', tiles: [ConnectSettingsSection(sheet: sheet)]),
       ];
     } else if (categoryId == 'playback') {
       // "Miscellaneous".
@@ -441,6 +442,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
           title: l10n.sectionStorage,
           tiles: [
             const ClearLyricsCacheTile(),
+            const ConnectCacheTile(),
             ...onlineCacheTiles(ref),
             ...animatedArtworkCacheTiles(ref),
           ],
@@ -566,8 +568,13 @@ class SettingsCategoryScreen extends ConsumerWidget {
       );
     }
 
-    return SettingsDescriptions(
-      child: Theme(
+    final connect = categoryId == 'connect';
+    Widget descriptions(Widget child) => connect
+        ? SettingsDescriptions.always(child: child)
+        : SettingsDescriptions(child: child);
+
+    return descriptions(
+      Theme(
         data: settingsTheme(Theme.of(context)),
         child: Scaffold(
           // See the comment on the main SettingsView's Scaffold above - same
@@ -587,9 +594,12 @@ class SettingsCategoryScreen extends ConsumerWidget {
                       AppSpacing.s8,
                     ),
                     child: SettingsHeader(
-                      title: title,
+                      // Connect shows its name under its picture.
+                      title: connect ? '' : title,
                       trailing: categoryId == 'about'
                           ? null
+                          : connect
+                          ? const ConnectPowerSwitch()
                           : const SettingsInfoButton(),
                       onBack: () {
                         AppHaptics.light();

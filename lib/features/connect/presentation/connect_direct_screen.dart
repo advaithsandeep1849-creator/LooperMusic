@@ -17,6 +17,7 @@ import '../connect_link.dart';
 import '../connect_routes.dart';
 import '../connect_runtime.dart';
 import 'connect_device_picker.dart';
+import 'connect_invite_check_sheet.dart';
 import 'connect_scan_screen.dart';
 import 'connect_ui.dart';
 
@@ -105,12 +106,29 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
 
   String _inviteText(String link) =>
       'Listen together with me on Looper Music. Tap the link, or copy this '
-      'message and tap Paste code in Looper (Settings > Looper Connect > '
+      'message and tap Paste code in Looper (Account > Looper Connect > '
       'Connect over the internet).\n\n$link';
 
   String _replyText(String link) =>
       'My Looper reply. Tap the link, or copy this message and tap Paste code '
       'in Looper.\n\n$link';
+
+  Future<void> _shareInvite(String link) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final selected = await showConnectInviteCheckSheet(
+        context,
+        link: link,
+        longLink: link == _shortInvite ? _invite : null,
+      );
+      if (mounted && selected != null) await _share(_inviteText, selected);
+    } catch (error) {
+      _fail(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _createInvite() async {
     setState(() {
@@ -130,7 +148,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
         _busy = false;
         _step = _Step.invited;
       });
-      await _share(_inviteText, short ?? link);
+      await _shareInvite(short ?? link);
     } catch (error) {
       _fail(error);
     }
@@ -426,7 +444,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
         label: 'Share invite again',
         icon: LucideIcons.send,
         primary: false,
-        onPressed: () => _share(_inviteText, _shortInvite ?? _invite!),
+        onPressed: _busy ? null : () => _shareInvite(_shortInvite ?? _invite!),
       ),
       if (_shortInvite != null) ...[
         _gap,
@@ -436,7 +454,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
           label: context.l10n.connectLongLink,
           icon: LucideIcons.link,
           primary: false,
-          onPressed: () => _share(_inviteText, _invite!),
+          onPressed: _busy ? null : () => _shareInvite(_invite!),
         ),
       ],
       if (_runtime.availableTargets.any((t) => t.isInternet)) ...[

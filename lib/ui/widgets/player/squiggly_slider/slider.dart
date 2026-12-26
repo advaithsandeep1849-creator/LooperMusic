@@ -1,5 +1,6 @@
 library;
 
+import 'package:looper_player/ui/widgets/player/seek_buffering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'line_thumb_shape.dart';
@@ -105,6 +106,7 @@ class SquigglySlider extends Slider {
     this.squiggleAnimating = true,
     this.thumbGap,
     this.useLineThumb = false,
+    this.buffering,
   });
 
   /// The amplitude of the squiggle.
@@ -125,6 +127,7 @@ class SquigglySlider extends Slider {
 
   /// Use the Android 13's like slider thumb
   final bool useLineThumb;
+  final SeekBufferingEffect? buffering;
 
   @override
   State<SquigglySlider> createState() => _SquigglySliderState();
@@ -152,6 +155,7 @@ class _SquigglySliderState extends State<SquigglySlider>
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _resumed = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _syncTicker();
+    widget.buffering?.repaint.addListener(_repaintTrack);
   }
 
   @override
@@ -166,6 +170,10 @@ class _SquigglySliderState extends State<SquigglySlider>
   @override
   void didUpdateWidget(covariant SquigglySlider oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.buffering != widget.buffering) {
+      oldWidget.buffering?.repaint.removeListener(_repaintTrack);
+      widget.buffering?.repaint.addListener(_repaintTrack);
+    }
     _syncTicker();
   }
 
@@ -201,12 +209,17 @@ class _SquigglySliderState extends State<SquigglySlider>
     // Capped at ~30 fps: prevents 120Hz continuous repaint loops on mobile
     if (elapsed - _lastPaint >= _paintInterval) {
       _lastPaint = elapsed;
-      _boundaryKey.currentContext?.findRenderObject()?.markNeedsPaint();
+      _repaintTrack();
     }
+  }
+
+  void _repaintTrack() {
+    _boundaryKey.currentContext?.findRenderObject()?.markNeedsPaint();
   }
 
   @override
   void dispose() {
+    widget.buffering?.repaint.removeListener(_repaintTrack);
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _phase.dispose();
@@ -223,6 +236,7 @@ class _SquigglySliderState extends State<SquigglySlider>
           squiggleWavelength: widget.squiggleWavelength,
           phase: _phase,
           thumbGap: widget.thumbGap,
+          buffering: widget.buffering,
         ),
         thumbShape: widget.useLineThumb ? const LineThumbShape() : null,
       ),

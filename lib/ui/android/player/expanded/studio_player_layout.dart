@@ -511,14 +511,20 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
           showConnectDevicePicker(context);
         }
 
-        Widget connectIcon(bool active) => Icon(
-          LucideIcons.radio,
-          size: 17 * s,
-          color: !active
-              ? activeColor
-              : useAccentColor
-              ? onActiveColor
-              : (tones?.$2 ?? Colors.black),
+        Widget connectIcon(bool active) => Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: ConnectNewsDot(
+            child: Icon(
+              LucideIcons.radio,
+              size: 17 * s,
+              color: !active
+                  ? activeColor
+                  : useAccentColor
+                  ? onActiveColor
+                  : (tones?.$2 ?? Colors.black),
+            ),
+          ),
         );
         // Each part of the pill: (highlight from, to, icon centre, icon
         // height), in design units from the pill's left edge.
@@ -1570,10 +1576,11 @@ class _StudioPlayPause extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlayingHere));
-    final isBuffering = ref.watch(
-      playbackProvider.select((p) => p.isBuffering),
+    final isPlaying = ref.watch(
+      playbackProvider.select((p) => p.isPlayingHere),
     );
+    final isBuffering = !SeekBufferingScope.isEnabled(context) &&
+        ref.watch(playbackProvider.select((p) => p.isBuffering));
     final activeColor = ref.watch(_fullAccentColorProvider);
     final l10n = AppLocalizations.of(context)!;
     return _IconTap(
@@ -1705,42 +1712,45 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
           )
         else
           LayoutBuilder(
-          builder: (context, box) {
-            double at(Offset p) => (p.dx / box.maxWidth).clamp(0.0, 1.0);
-            return Listener(
-              onPointerDown: (_) => setState(() => _touching = true),
-              onPointerUp: (_) => setState(() => _touching = false),
-              onPointerCancel: (_) => setState(() => _touching = false),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => tapSeek(at(d.localPosition)),
-                onHorizontalDragStart: (d) => scrubStart(at(d.localPosition)),
-                onHorizontalDragUpdate: (d) => scrubUpdate(at(d.localPosition)),
-                onHorizontalDragEnd: (_) => scrubEnd(),
-                onHorizontalDragCancel: scrubEnd,
-                child: SizedBox(
-                  height: 24 * s,
-                  child: Center(
-                    child: _seekHero(
-                      BeatBuilder(
-                        enabled: pbStyle.wave,
-                        builder: (context, beat) => Transform.scale(
-                          scaleY: 1 + 0.4 * beat,
-                          child: _studioTrack(
-                            f,
-                            s,
-                            thick: _touching || dragFraction != null,
-                            fillColor: fillColor,
+            builder: (context, box) {
+              double at(Offset p) => (p.dx / box.maxWidth).clamp(0.0, 1.0);
+              return Listener(
+                onPointerDown: (_) => setState(() => _touching = true),
+                onPointerUp: (_) => setState(() => _touching = false),
+                onPointerCancel: (_) => setState(() => _touching = false),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (d) => tapSeek(at(d.localPosition)),
+                  onHorizontalDragStart: (d) => scrubStart(at(d.localPosition)),
+                  onHorizontalDragUpdate: (d) =>
+                      scrubUpdate(at(d.localPosition)),
+                  onHorizontalDragEnd: (_) => scrubEnd(),
+                  onHorizontalDragCancel: scrubEnd,
+                  child: SizedBox(
+                    height: 24 * s,
+                    child: Center(
+                      child: _seekHero(
+                        BeatBuilder(
+                          enabled: pbStyle.wave,
+                          builder: (context, beat) => Transform.scale(
+                            scaleY: 1 + 0.4 * beat,
+                            child: SeekBuffering.mask(
+                              child: _studioTrack(
+                                f,
+                                s,
+                                thick: _touching || dragFraction != null,
+                                fillColor: fillColor,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
+              );
+            },
+          ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: AppSpacing.s4 * s),
           child: Row(

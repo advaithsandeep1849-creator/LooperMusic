@@ -615,11 +615,13 @@ class ConnectIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.busy = false,
+    this.size = 38,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+  final double size;
 
   /// Shows a spinner in place of the icon.
   final bool busy;
@@ -641,8 +643,8 @@ class ConnectIconButton extends StatelessWidget {
                   onPressed!();
                 },
           child: SizedBox(
-            width: 38,
-            height: 38,
+            width: size,
+            height: size,
             child: busy
                 ? const Center(
                     child: SizedBox.square(
@@ -815,7 +817,8 @@ class _ConnectQrState extends State<ConnectQr> {
     final squares = QrImage(code);
     final count = code.moduleCount;
     final side = count + 2 * ConnectQr._margin;
-    final pixels = Uint32List(side * side)..fillRange(0, side * side, 0xFFFFFFFF);
+    final pixels = Uint32List(side * side)
+      ..fillRange(0, side * side, 0xFFFFFFFF);
     for (var y = 0; y < count; y++) {
       for (var x = 0; x < count; x++) {
         if (!squares.isDark(y, x)) continue;
@@ -1183,3 +1186,7 @@ class ConnectDirectionTile extends StatelessWidget {
         : null,
   );
 }
+
+/// What to show for [error], without Dart's "Bad state: " in front.
+String connectErrorText(Object error) =>
+    error is StateError ? error.message : '$error';

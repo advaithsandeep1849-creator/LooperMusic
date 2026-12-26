@@ -116,7 +116,8 @@ class ConnectTrackDescriptor {
 
   factory ConnectTrackDescriptor.fromSong(Song song, {String? lanUrl}) {
     final path = song.path;
-    final remoteKey = _trackKeyFromSyntheticPath(path);
+    final remoteKey = ConnectLanCache.keyForPath(path) ??
+        _trackKeyFromSyntheticPath(path);
     final parsedUri = Uri.tryParse(path);
     final remoteUri =
         parsedUri != null &&
@@ -243,6 +244,7 @@ class ConnectTrackDescriptor {
   /// matching local file. Playback checks the synthetic path before opening it.
   Song toPlaceholderSong() {
     if ((videoId == null || !canPlayOnline) && uri == null && lanUrl != null) {
+      rememberForCache();
       lanUrls.remove(trackKey);
       lanUrls[trackKey] = lanUrl!;
       if (lanUrls.length > 5000) lanUrls.remove(lanUrls.keys.first);
@@ -264,6 +266,19 @@ class ConnectTrackDescriptor {
 
   /// LAN stream URL of each `connect-lan://<trackKey>` placeholder.
   static final Map<String, String> lanUrls = {};
+
+  void rememberForCache() {
+    if (lanUrl == null) return;
+    ConnectLanCache.instance.remember(
+      trackKey,
+      Song()
+        ..title = title
+        ..artist = artist
+        ..album = album
+        ..duration = durationMs
+        ..artPath = artworkUrl,
+    );
+  }
 
   /// What to open for a `connect-lan://` placeholder: this device's cached
   /// copy if it has one, else the other device's share URL (which starts

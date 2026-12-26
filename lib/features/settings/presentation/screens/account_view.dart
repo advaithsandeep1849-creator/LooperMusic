@@ -398,6 +398,15 @@ class AccountView extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.s12),
                 _NavRow(
+                  svg: SettingsIcons.connect,
+                  title: 'Looper Connect',
+                  onTap: () => nav.showSettingsCategory(
+                    id: 'connect',
+                    title: 'Looper Connect',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                _NavRow(
                   svg: SettingsIcons.userCircle,
                   title: l10n.accountSettings,
                   onTap: () => nav.showSettingsCategory(

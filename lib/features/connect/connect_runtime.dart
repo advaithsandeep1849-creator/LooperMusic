@@ -1002,7 +1002,14 @@ class ConnectRuntime extends ChangeNotifier {
 
   /// The link behind the QR: works on the same Wi-Fi and over the internet.
   /// Falls back to Wi-Fi only when no internet invite can be made.
-  Future<String> qrLink() async {
+  /// The screen makes it ahead of the sheet that shows it; both asking at
+  /// once would leave a second invite open.
+  Future<String> qrLink() => _qrMaking ??= _makeQrLink().whenComplete(() {
+    _qrMaking = null;
+  });
+  Future<String>? _qrMaking;
+
+  Future<String> _makeQrLink() async {
     final local = ConnectInvite.fromPayload(await pairing.pairingQrPayload());
     try {
       var invite = _qrInvite;
@@ -1851,6 +1858,35 @@ class ConnectRuntime extends ChangeNotifier {
     }
   }
 
+  /// Dials [device], or lets it dial us when that is its part. Null when
+  /// there is no link, or it came the other way round.
+  Future<_ConnectPeerSession?> _linkOverLan(
+    TrustedDevice device,
+    ConnectPeer peer,
+  ) async {
+    final id = device.deviceId;
+    final localId = (await identity.load()).deviceId;
+    try {
+      if (!_shouldInitiate(localId, id)) {
+        final session = await _waitForPeerSession(
+          id,
+          timeout: const Duration(seconds: 2),
+        );
+        if (session != null) return session;
+      }
+      return await _connectTrustedPeer(device, peer, ignoreBackoff: true);
+    } on TimeoutException catch (error) {
+      // A computer's firewall drops us without a word. It may have linked to
+      // us meanwhile; if not, say what to do instead of "TimeoutException".
+      LoggerHelper.write('Connect: no answer from the device', error);
+      if (_isReachable(id)) return null;
+      throw StateError(
+        '${device.deviceName} did not answer. If it is a computer, allow '
+        'Looper through its firewall.',
+      );
+    }
+  }
+
   /// Makes sure an authenticated route to [target] exists (direct socket, or
   /// via mesh relay when [meshEnabled]).
   Future<void> _ensurePeerConnection(ConnectDeviceTarget target) async {
@@ -1860,18 +1896,7 @@ class ConnectRuntime extends ChangeNotifier {
     if (peer == null || peer.port == 0) {
       throw StateError('${target.device.deviceName} is not available nearby.');
     }
-    final localId = (await identity.load()).deviceId;
-    final session = _shouldInitiate(localId, deviceId)
-        ? await _connectTrustedPeer(target.device, peer, ignoreBackoff: true)
-        : (await _waitForPeerSession(
-                deviceId,
-                timeout: const Duration(seconds: 2),
-              ) ??
-              await _connectTrustedPeer(
-                target.device,
-                peer,
-                ignoreBackoff: true,
-              ));
+    final session = await _linkOverLan(target.device, peer);
     if ((session == null || !session.socket.isOpen) && !_isReachable(deviceId)) {
       throw StateError('Could not reach ${target.device.deviceName}.');
     }
@@ -3503,21 +3528,7 @@ class ConnectRuntime extends ChangeNotifier {
       final localId = (await identity.load()).deviceId;
       Future<_ConnectPeerSession?> overLan() async {
         if (lanPeer == null) return null;
-        return _shouldInitiate(localId, targetId)
-            ? await _connectTrustedPeer(
-                target.device,
-                lanPeer,
-                ignoreBackoff: true,
-              )
-            : (await _waitForPeerSession(
-                    targetId,
-                    timeout: const Duration(seconds: 2),
-                  ) ??
-                  await _connectTrustedPeer(
-                    target.device,
-                    lanPeer,
-                    ignoreBackoff: true,
-                  ));
+        return _linkOverLan(target.device, lanPeer);
       }
 
       final session =

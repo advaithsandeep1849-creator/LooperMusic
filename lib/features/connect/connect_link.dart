@@ -12,6 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'connect_chat_notification.dart';
 import 'connect_direct_codes.dart';
+import 'connect_invite_notification.dart';
 import 'connect_lan_cache.dart';
 import 'connect_peer.dart';
 import 'connect_requests.dart';
@@ -193,9 +194,10 @@ class ConnectLinkHandler with WidgetsBindingObserver {
     }
 
     ConnectRequestPrompt.start(navigator);
+    ConnectInviteNotification.start();
     ConnectRuntime.instance
       ..requests.onError = ((error) {
-        if (visible()) _showNotice('$error');
+        if (visible()) _showNotice(connectErrorText(error));
       })
       ..requests.onAnswer = ((deviceId, answer) {
         if (!visible()) return;
@@ -280,6 +282,12 @@ class ConnectLinkHandler with WidgetsBindingObserver {
       _channel.setMethodCallHandler((call) async {
         if (call.method == 'onLink' && call.arguments is String) {
           open(call.arguments as String);
+        } else if (call.method == 'onInviteAnswer') {
+          await ConnectInviteNotification.answer(call.arguments);
+        } else if (call.method == 'onChatReply') {
+          return ConnectChatNotification.reply(call.arguments);
+        } else if (call.method == 'onChatRead') {
+          ConnectChatNotification.markRead();
         }
         return null;
       });

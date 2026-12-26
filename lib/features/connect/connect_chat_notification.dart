@@ -9,6 +9,7 @@ import 'package:looper_player/core/utils/logger_helper.dart';
 
 import 'connect_profile.dart';
 import 'connect_room.dart';
+import 'connect_runtime.dart';
 
 /// Android notifications for chat messages while Looper isn't on screen
 /// (ConnectChatNotification.kt), and the short sound of a message that comes
@@ -66,13 +67,34 @@ abstract final class ConnectChatNotification {
     if (!enabled.value) return;
     _shown = true;
     unawaited(_playSound());
+    final l10n = currentL10n();
     await _call('showChatMessage', {
-      'channel': currentL10n().connectChat,
+      'channel': l10n.connectChat,
+      'you': l10n.connectChatYou,
+      'reply': l10n.connectChatReply,
+      'read': l10n.connectChatMarkRead,
+      'offline': l10n.connectChatNobody,
+      'group': ConnectRuntime.instance.room.linked().length > 1,
       'fromId': message.fromId,
       'from': message.fromName,
       'text': message.text,
       'photo': ConnectProfiles.instance.peer(message.fromId)?.photoPath,
     });
+  }
+
+  /// Written in the notification. False when nobody is linked to get it.
+  static Future<bool> reply(Object? text) async {
+    if (text is! String) return false;
+    final room = ConnectRuntime.instance.room;
+    final sent = await room.sendMessage(text) != null;
+    if (sent) room.markRead();
+    return sent;
+  }
+
+  /// "Mark as read" in the notification, which is gone by then.
+  static void markRead() {
+    _shown = false;
+    ConnectRuntime.instance.room.markRead();
   }
 
   /// The chat was read in the app.

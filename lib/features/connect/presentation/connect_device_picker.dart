@@ -40,15 +40,45 @@ class ConnectStatusBuilder extends StatelessWidget {
   Widget build(BuildContext context) {
     final runtime = ConnectRuntime.instance;
     return ListenableBuilder(
-      listenable: runtime,
+      listenable: Listenable.merge([runtime, runtime.room]),
       builder: (context, _) => builder(
         context,
         runtime.hasLiveSession,
         'Looper Connect · '
-        '${runtime.isControllingRemote ? runtime.activeDeviceName : 'Devices'}',
+        '${runtime.isControllingRemote ? runtime.activeDeviceName : 'Devices'}'
+        '${_hasConnectNews ? ' · ${context.l10n.connectNews}' : ''}',
       ),
     );
   }
+}
+
+/// An unread message, unseen activity, or an invite waiting for an answer.
+bool get _hasConnectNews {
+  final runtime = ConnectRuntime.instance;
+  return runtime.room.hasNews || runtime.requests.incoming != null;
+}
+
+/// A green dot on the player's Connect icon while something there is new.
+/// Opening the chat clears it.
+class ConnectNewsDot extends StatelessWidget {
+  const ConnectNewsDot({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      ConnectRuntime.instance,
+      ConnectRuntime.instance.room,
+    ]),
+    builder: (context, child) => Badge(
+      isLabelVisible: _hasConnectNews,
+      backgroundColor: ConnectColors.online,
+      smallSize: 7,
+      child: child,
+    ),
+    child: child,
+  );
 }
 
 class ConnectDevicePickerButton extends StatelessWidget {
@@ -77,7 +107,9 @@ class ConnectDevicePickerButton extends StatelessWidget {
         final iconColor = active
             ? (color ?? Theme.of(context).colorScheme.primary)
             : (inactiveColor ?? color);
-        final icon = Icon(LucideIcons.radio, size: iconSize, color: iconColor);
+        final icon = ConnectNewsDot(
+          child: Icon(LucideIcons.radio, size: iconSize, color: iconColor),
+        );
         if (iconOnly) {
           return IconButton(
             tooltip: 'Looper Connect · $label',
@@ -258,7 +290,7 @@ class _ConnectDevicePickerSheetState
       await action();
       return true;
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = connectErrorText(error));
       return false;
     } finally {
       if (mounted) setState(() => _connecting = false);
@@ -599,7 +631,7 @@ class _ConnectDevicePickerSheetState
       l10n.connectChat,
       _openChat,
       Badge(
-        isLabelVisible: _runtime.room.unread > 0,
+        isLabelVisible: _runtime.room.hasNews,
         backgroundColor: ConnectColors.online,
         smallSize: 9,
         child: SvgPicture.asset(AppIcons.connectChat, width: 24, height: 24),

@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'connect_prefs_sync.dart';
+import 'package:looper_player/core/services/storage/local_json_store.dart';
+import 'package:looper_player/features/connect/presentation/connect_sheets.dart';
 import 'package:looper_player/features/connect/connect_lan_cache.dart';
 import 'package:looper_player/features/connect/connect_media_share.dart';
 import 'package:looper_player/features/connect/connect_playback_protocol.dart';
@@ -143,6 +145,7 @@ class Playback extends _$Playback {
   bool _ltActive = false;
   int _ltGeneration = 0;
   String? _ltTrackKey;
+  bool _ltHistoryRecorded = false;
   String? _ltFailedTrackKey;
   String? _ltFailedLanUrl;
   DateTime _ltFailedAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -155,6 +158,7 @@ class Playback extends _$Playback {
   final ConnectDriftCorrector _ltDrift = ConnectDriftCorrector();
   final ConnectHostProgress _ltHost = ConnectHostProgress();
   // Paused from the notification while leading (connect_local_hold.dart).
+  bool _skipPromptOpen = false;
   Timer? _holdTimer;
   Duration _holdFrom = Duration.zero;
   DateTime _holdAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -270,8 +274,8 @@ class Playback extends _$Playback {
       ref.read(androidAudioFocusManagerProvider);
     }
     final audioSvc = ref.read(audioServiceProvider);
-    audioSvc.onNext = () => _onOsSkip(skipNext);
-    audioSvc.onPrevious = () => _onOsSkip(skipPrevious);
+    audioSvc.onNext = () => unawaited(_onOsSkip(next: true));
+    audioSvc.onPrevious = () => unawaited(_onOsSkip(next: false));
     audioSvc.onFavoriteToggle = toggleFavorite;
     // mpv_audio_kit has already applied every command below to mpv by the
     // time it reaches us (see AudioService's callback docs), so these only
@@ -1158,6 +1162,10 @@ class Playback extends _$Playback {
     final previous = isRemoteUpdate;
     isRemoteUpdate = true;
     try {
+      final cover = media.artworkBytes;
+      if (cover != null && cover.isNotEmpty) {
+        ConnectLanCache.instance.rememberCover(media.trackKey, cover);
+      }
       state = state.copyWith(remoteArtworkBytes: media.artworkBytes);
       ref
           .read(lyricsProvider.notifier)
@@ -3038,7 +3046,12 @@ class Playback extends _$Playback {
     // A song streamed from another device's Wi-Fi share is not part of this
     // library: never store its per-session placeholder.
     if (song.path.startsWith('connect-')) {
+      _activeListenSongPath = null;
       _activePlayEventId = null;
+      if (play && song.path.startsWith(ConnectTrackDescriptor.lanPathPrefix)) {
+        final key = song.path.substring(ConnectTrackDescriptor.lanPathPrefix.length);
+        unawaited(_recordCachedPlay(key));
+      }
     } else {
       await DbService.isar.writeTxn(() async {
         final dbSong = await DbService.isar.songs

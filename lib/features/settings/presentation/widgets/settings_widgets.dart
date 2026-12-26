@@ -764,6 +764,7 @@ abstract final class SettingsIcons {
   static const gear = '$_d/gear.svg';
   static const headerGear = '$_d/header_gear.svg';
   static const userCircle = '$_d/user_circle.svg';
+  static const connect = '$_d/connect.svg';
   static const edit = '$_d/edit.svg';
   static const forward = '$_d/forward.svg';
   static const palette = '$_d/palette.svg';

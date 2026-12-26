@@ -71,6 +71,7 @@ import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/settings/domain/progress_bar_style.dart';
 import 'package:looper_player/ui/widgets/player/seek/song_pulse.dart';
 import 'package:looper_player/ui/widgets/player/styled_seek_track.dart';
+import 'package:looper_player/ui/widgets/player/seek_buffering.dart';
 part 'studio_player_layout.dart';
 part 'art_blur_background.dart';
 
@@ -1597,6 +1598,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
               required bool active,
               required VoidCallback onTap,
               Color? activeColor,
+              Widget Function(Widget icon)? badge,
             }) => GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onTap,
@@ -1612,12 +1614,14 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                           ? Duration.zero
                           : AppDurations.short4,
                       curve: AppCurves.overshoot,
-                      child: PlayerControlIcon(
-                        icon,
-                        size: 22 * s,
-                        color: active
-                            ? (activeColor ?? Colors.white)
-                            : btnSurface.withValues(alpha: 0.90),
+                      child: (badge ?? (icon) => icon)(
+                        PlayerControlIcon(
+                          icon,
+                          size: 22 * s,
+                          color: active
+                              ? (activeColor ?? Colors.white)
+                              : btnSurface.withValues(alpha: 0.90),
+                        ),
                       ),
                     ),
                     SizedBox(height: 3 * s),
@@ -2027,6 +2031,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                 child: actionDotBtn(
                                   icon: LucideIcons.radio,
                                   active: active,
+                                  badge: (icon) => ConnectNewsDot(child: icon),
                                   onTap: () {
                                     AppHaptics.light();
                                     showConnectDevicePicker(context);
@@ -3597,10 +3602,12 @@ class _ConnectButton extends StatelessWidget {
           color: active ? activeBackground : background,
           borderRadius: BorderRadius.circular(height / 2),
         ),
-        child: Icon(
-          LucideIcons.radio,
-          size: iconSize,
-          color: active ? activeColor : color,
+        child: ConnectNewsDot(
+          child: Icon(
+            LucideIcons.radio,
+            size: iconSize,
+            color: active ? activeColor : color,
+          ),
         ),
       ),
     ),
@@ -3613,10 +3620,11 @@ class _PlayPauseButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isPlaying = ref.watch(playbackProvider.select((p) => p.isPlayingHere));
-    final isBuffering = ref.watch(
-      playbackProvider.select((p) => p.isBuffering),
+    final isPlaying = ref.watch(
+      playbackProvider.select((p) => p.isPlayingHere),
     );
+    final isBuffering = !SeekBufferingScope.isEnabled(context) &&
+        ref.watch(playbackProvider.select((p) => p.isBuffering));
     final l10n = AppLocalizations.of(context)!;
     final activeColor = ref.watch(_fullAccentColorProvider);
     return _IconTap(
@@ -4869,20 +4877,23 @@ class _ArcBar extends ConsumerWidget {
         style: style,
       );
     }
-    return RepaintBoundary(
-      child: BeatBuilder(
-        enabled: style.wave,
-        builder: (context, beat) => CustomPaint(
-          size: Size.infinite,
-          painter: _ArcPainter(
-            color: color,
-            center: arc.center,
-            rx: arc.rx,
-            ry: arc.ry,
-            stroke: 6.5 * scale * (1 + 0.4 * beat),
-            fraction: fraction,
-            startDeg: arc.startDeg,
-            endDeg: arc.endDeg,
+    return SeekBuffering(
+      builder: (effect) => RepaintBoundary(
+        child: BeatBuilder(
+          enabled: style.wave,
+          builder: (context, beat) => CustomPaint(
+            size: Size.infinite,
+            painter: _ArcPainter(
+              buffering: effect,
+              color: color,
+              center: arc.center,
+              rx: arc.rx,
+              ry: arc.ry,
+              stroke: 6.5 * scale * (1 + 0.4 * beat),
+              fraction: fraction,
+              startDeg: arc.startDeg,
+              endDeg: arc.endDeg,
+            ),
           ),
         ),
       ),
@@ -4894,7 +4905,9 @@ class _ArcPainter extends CustomPainter {
   final Offset center;
   final double rx, ry, stroke, fraction, startDeg, endDeg;
   final Color color;
-  const _ArcPainter({
+  final SeekBufferingEffect? buffering;
+  _ArcPainter({
+    this.buffering,
     required this.color,
     required this.center,
     required this.rx,
@@ -4903,13 +4916,24 @@ class _ArcPainter extends CustomPainter {
     required this.fraction,
     required this.startDeg,
     required this.endDeg,
-  });
+  }) : super(repaint: buffering?.repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
     const toRad = math.pi / 180;
     final sweep = (startDeg - endDeg) * toRad;
+    if (buffering case final effect?) {
+      effect.paintArc(canvas, rect, startDeg * toRad, -sweep, () {
+        _paintTrack(canvas, rect, sweep);
+      });
+    } else {
+      _paintTrack(canvas, rect, sweep);
+    }
+  }
+
+  void _paintTrack(Canvas canvas, Rect rect, double sweep) {
+    const toRad = math.pi / 180;
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
@@ -4943,6 +4967,7 @@ class _ArcPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ArcPainter old) =>
+      old.buffering != buffering ||
       old.fraction != fraction ||
       old.stroke != stroke ||
       old.color != color ||
@@ -5019,22 +5044,26 @@ class _LinearSeekRowState extends ConsumerState<_LinearSeekRow>
                           enabled: pbStyle.wave,
                           builder: (context, beat) => Transform.scale(
                             scaleY: 1 + 0.4 * beat,
-                            child: Container(
-                              height: widget.barHeight * s,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(
-                                  (widget.barHeight / 2) * s,
+                            child: SeekBuffering.mask(
+                              child: Container(
+                                height: widget.barHeight * s,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(
+                                    (widget.barHeight / 2) * s,
+                                  ),
                                 ),
-                              ),
-                              alignment: Alignment.centerLeft,
-                              child: FractionallySizedBox(
-                                widthFactor: math.max(f, 0.0001),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: ref.watch(_fullAccentColorProvider),
-                                    borderRadius: BorderRadius.circular(
-                                      (widget.barHeight / 2) * s,
+                                alignment: Alignment.centerLeft,
+                                child: FractionallySizedBox(
+                                  widthFactor: math.max(f, 0.0001),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: ref.watch(
+                                        _fullAccentColorProvider,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        (widget.barHeight / 2) * s,
+                                      ),
                                     ),
                                   ),
                                 ),

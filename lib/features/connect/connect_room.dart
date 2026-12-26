@@ -234,6 +234,12 @@ class ConnectRoom extends ChangeNotifier {
   int _unread = 0;
   int get unread => _unread;
 
+  /// Someone else did something since the chat, which lists it, was open.
+  bool _newActivity = false;
+
+  /// Messages or activity the user has not seen yet.
+  bool get hasNews => _unread > 0 || _newActivity;
+
   /// The chat is open: new messages are read, and need no pill over them.
   bool isOnScreen = false;
   Future<void>? _loading;
@@ -331,8 +337,9 @@ class ConnectRoom extends ChangeNotifier {
   }
 
   void markRead() {
-    if (_unread == 0) return;
+    if (!hasNews) return;
     _unread = 0;
+    _newActivity = false;
     notifyListeners();
   }
 
@@ -753,6 +760,10 @@ class ConnectRoom extends ChangeNotifier {
   void _add(ConnectActivity activity) {
     _activity.add(activity);
     if (_activity.length > _maxActivity) _activity.removeAt(0);
+    // Not what happens by itself, such as the next song starting.
+    if (!isOnScreen && !activity.isMine && activity.byId != null) {
+      _newActivity = true;
+    }
     ActivityLog.log(
       '[room] ${activity.byId == null ? 'by itself' : activity.byName}: '
       '${activity.kind.name}'
@@ -772,6 +783,7 @@ class ConnectRoom extends ChangeNotifier {
     }
     _settling.clear();
     _activity.clear();
+    _newActivity = false;
     for (final id in _typingTimers.keys.toList()) {
       _setTyping(id, null);
     }

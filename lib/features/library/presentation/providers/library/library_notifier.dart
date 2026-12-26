@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:looper_player/features/connect/connect_lan_cache.dart';
 import 'package:looper_player/features/library/data/scanner/scanner.dart';
 import 'package:looper_player/features/library/domain/song_full_plays.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
@@ -50,6 +51,7 @@ class Library extends _$Library {
 
   @override
   LibraryState build() {
+    unawaited(ConnectLanCache.instance.restoreLibrary());
     ref.onDispose(_pauseWatches);
     listenSelf((_, next) {
       if (next.isInitialized && !_songsReady.isCompleted) {
@@ -547,6 +549,7 @@ class Library extends _$Library {
       // "/Music" would also match "/MusicVideos/x.mp3" (over-matching,
       // not under-matching, but still wrong).
       final songsToDelete = allSongs.where((song) {
+        if (ConnectLanCache.keyForPath(song.path) != null) return false;
         // Online songs have no folder; deleting them would lose favorites
         // and playlist entries.
         if (song.isRemote) return false;

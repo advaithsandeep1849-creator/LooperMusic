@@ -1,0 +1,19 @@
+name = "looper-connect-signal"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[[durable_objects.bindings]]
+name = "DEVICE"
+class_name = "Device"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Device"]
+
+# Optional TURN (for the ~10-20% of networks where a direct link fails):
+#   npx wrangler secret put TURN_KEY_ID
+#   npx wrangler secret put TURN_KEY_API_TOKEN
+# or a self-hosted coturn:
+#   npx wrangler secret put TURN_URLS        (e.g. turn:turn.example.com:3478?transport=udp,turns:turn.example.com:5349)
+#   npx wrangler secret put TURN_USERNAME
+#   npx wrangler secret put TURN_CREDENTIAL

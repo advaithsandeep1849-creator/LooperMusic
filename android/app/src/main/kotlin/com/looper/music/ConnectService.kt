@@ -78,6 +78,16 @@ class ConnectService : Service() {
             MainActivity.sendWidgetAction(this, ACTION_PLAY_HERE)
             return START_NOT_STICKY
         }
+        if (intent.action == ConnectInviteNotification.ACTION_ANSWER) {
+            ConnectInviteNotification.answer(this, intent)
+            return START_NOT_STICKY
+        }
+        if (intent.action == ConnectChatNotification.ACTION_REPLY ||
+            intent.action == ConnectChatNotification.ACTION_READ
+        ) {
+            ConnectChatNotification.onAction(this, intent)
+            return START_NOT_STICKY
+        }
         val text = intent.getStringExtra(EXTRA_TEXT) ?: ""
         try {
             startForeground(

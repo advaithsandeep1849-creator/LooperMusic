@@ -303,6 +303,38 @@ sendRelinkRequest(String endpoint, String body) async {
   }
 }
 
+const _invitePageHost = 'looper-player.web.app';
+
+/// Checks outgoing IPv6 to the invite page without sending the invite.
+Future<bool> canReachInvitePageOverIPv6() async {
+  try {
+    final addresses = await InternetAddress.lookup(
+      _invitePageHost,
+      type: InternetAddressType.IPv6,
+    ).timeout(const Duration(seconds: 2));
+    final results = await Future.wait(
+      addresses.map((address) async {
+        try {
+          final socket = await Socket.connect(
+            address,
+            443,
+            timeout: const Duration(seconds: 2),
+          );
+          socket.destroy();
+          return true;
+        } on IOException {
+          return false;
+        }
+      }),
+    );
+    return results.contains(true);
+  } on IOException {
+    return false;
+  } on TimeoutException {
+    return false;
+  }
+}
+
 /// [link] as a web link when the page behind it answers, else as it is: with
 /// the site down a tap would only show an error, and the `looper://` form
 /// needs no site. The request says nothing about the invite.
@@ -310,7 +342,7 @@ Future<String> shareableLink(String link, {Uri? page}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
   try {
     final request = await client.headUrl(
-      page ?? Uri.https('looper-player.web.app', '/j'),
+      page ?? Uri.https(_invitePageHost, '/j'),
     );
     final response = await request.close().timeout(const Duration(seconds: 3));
     if (response.statusCode == HttpStatus.ok) return webLink(link);

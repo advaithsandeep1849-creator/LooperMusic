@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Looper Connect · Design preview</title>
+<style>
+@font-face{font-family:Space;src:url(space.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111310;color:#f0f2e9;font:16px Space,system-ui,sans-serif;--lime:#d9ff74;--muted:#a6ada0}
+header{border-bottom:1px solid #383c33}
+header>div,main,footer{max-width:1056px;margin:auto}
+header>div,.bar,.stats,.row,.brand,nav,.status{display:flex;align-items:center}
+header>div{padding:20px 28px;justify-content:space-between;gap:12px}
+.brand{gap:9px;font-weight:bold;font-size:24px;letter-spacing:-1.5px}
+.mark{display:grid;place-items:center;background:var(--lime);color:#151711;border-radius:9px;width:34px;height:34px;font-size:30px;line-height:1}
+.switcher,nav{display:inline-flex;padding:4px;background:#22251f;border:1px solid #383c33;border-radius:30px;gap:3px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #8bb6ff;outline-offset:4px}
+.switcher button,nav button{padding:8px 16px;border-radius:20px;font-size:14px}
+button[aria-pressed=true]{background:#e9ecdf;color:#1b2016}
+.switcher button:hover:not([aria-pressed=true]),nav button:hover:not([aria-pressed=true]){background:#34392f}
+main{padding:40px 28px 24px}
+.bar{justify-content:space-between;gap:12px;margin-bottom:18px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-2.6px;line-height:1.1}
+.stamp,.eyebrow,footer{font:11px/1.5 ui-monospace,monospace;letter-spacing:1px;color:var(--muted)}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--lime);color:#171d11;border-radius:24px;padding:26px 32px 23px;min-height:263px;transition:background .35s}
+.hero.off{background:#dce0d2}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.eyebrow{font-weight:bold;color:inherit;letter-spacing:2px}
+.hero h2{font-size:clamp(62px,8vw,94px);line-height:1;letter-spacing:-.08em;margin:22px 0 4px}
+.hero p{font-weight:bold}
+.stats{background:var(--lime);width:fit-content;border-radius:10px;padding:4px 8px;margin-left:-8px;gap:12px;margin-top:26px;font:12px ui-monospace,monospace}
+.status{gap:7px}
+.status:before{content:'';width:8px;height:8px;background:#273516;border-radius:100%}
+.toggle{float:right;width:52px;height:32px;background:#1a2113;border-radius:18px;padding:4px}
+.toggle:before{display:block;content:'';background:var(--lime);width:24px;height:24px;border-radius:50%;transform:translateX(20px);transition:transform .25s}
+.off .stats{background:#dce0d2}
+.off .toggle:before{transform:none;background:#dce0d2}
+.paneltop{margin:24px 0 14px}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.card{padding:22px;border-radius:18px;border:1px solid #3a3e34;background:#1c1f1a}
+.card h3{font-size:20px;letter-spacing:-.7px}
+.row{gap:13px;margin-top:20px}
+.icon{width:45px;height:45px;border-radius:15px;background:#303729;color:var(--lime);display:grid;place-items:center;flex:none;font-size:22px}
+.detail{color:var(--muted);font-size:14px;margin-top:4px;line-height:1.5}
+.pill{font:12px ui-monospace,monospace;color:#cbd4bf}
+.action{padding:9px 14px;border:1px solid #58644a;border-radius:18px;margin-top:12px}
+.action:hover{background:#353d2d}
+.legacy{max-width:640px;margin:auto}
+.legacy .card{background:#202020;border:0;border-radius:20px;margin:10px 0}
+.legacy h3{font:600 17px system-ui}
+.legacy .detail{font-family:system-ui}
+.oldrow+.oldrow{border-top:1px solid #444;margin-top:16px;padding-top:16px}
+.flag{float:right;color:var(--lime)}
+footer{padding:0 28px 32px;letter-spacing:0}
+#screen{animation:enter .32s ease-out}
+.panel{animation:enter .25s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}
+to{opacity:1;transform:none}
+}
+@media(max-width:680px){header>div,main,footer{padding-left:16px;padding-right:16px}
+main{padding-top:28px}
+.grid{grid-template-columns:1fr}
+.hero{padding:20px}
+.stamp{font-size:10px;max-width:110px;text-align:right}
+.switcher button{padding:7px 10px}
+.card{padding:18px}
+.hero{min-height:230px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}
+}
+
+
+/* Keep the application at handset width, including on a large monitor. */
+body{min-height:100dvh;background:radial-gradient(ellipse at 50% 28%,#2c3029,#161815 65%);display:flex;flex-direction:column;align-items:center;padding:14px 10px 16px}
+header{border:0;width:min(405px,100%);margin-bottom:12px}
+header>div{padding:0 4px}.brand{font-size:20px}.mark{width:29px;height:29px;font-size:25px}
+.switcher button{padding:6px 12px;font-size:13px}
+.phone{position:relative;isolation:isolate;width:min(405px,100%);height:min(850px,calc(100dvh - 82px));min-height:300px;display:flex;flex-direction:column;border:5px solid #383b36;border-radius:41px;background:#111310;box-shadow:0 0 0 1px #666a60,inset 0 0 0 2px #080908,0 15px 55px #0008;overflow:hidden}
+.systembar{flex:none;height:32px;padding:8px 22px 0;display:flex;justify-content:space-between;align-items:center;font:600 12px system-ui;color:#e9ede3}
+.camera{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:12px;height:12px;border:2px solid #242724;border-radius:50%;background:#030503}
+.battery{border:1px solid #e9ede3;width:16px;height:9px;border-radius:2px;position:relative}.battery:after{content:'';position:absolute;right:-3px;top:2px;width:2px;height:3px;background:#e9ede3}
+.phone-content{overflow:auto;scrollbar-width:thin;scrollbar-color:#4c5246 transparent;flex:1;min-height:0;overscroll-behavior:contain}
+main{padding:20px 14px 16px}.bar{margin-bottom:14px}h1{font-size:30px;letter-spacing:-1.7px}.stamp{font-size:9px;max-width:96px;text-align:right}
+.hero{padding:20px;min-height:225px}.hero h2{font-size:66px}.grid{grid-template-columns:1fr;gap:10px}.card{padding:16px}.paneltop{margin:14px 0 12px}.paneltop nav{display:flex}.paneltop button{flex:1}
+footer{padding:4px 17px 14px;font-size:10px}.gesture{height:19px;flex:none;display:grid;place-items:center;background:#111310}.gesture:after{content:'';width:90px;height:4px;background:#d3d8cd;border-radius:5px}
+@media(max-width:430px){body{padding:7px 5px}header{margin-bottom:7px}.phone{height:calc(100dvh - 57px);border-width:3px;border-radius:31px}}
+</style>
+<header><div><div class="brand"><span class="mark" aria-hidden="true">∞</span>looper</div><div class="switcher" aria-label="Design comparison"><button id="new">Redesign</button><button id="old">Previous</button></div></div></header>
+<div class="phone" aria-label="Android phone preview"><div class="systembar" aria-hidden="true"><time id="clock"></time><i class="camera"></i><i class="battery"></i></div><div class="phone-content"><main><div class="bar"><h1>Looper Connect</h1><span class="stamp">LOCAL SNAPSHOT</span></div><div id="screen" aria-live="polite">Loading local snapshot…</div></main><footer id="foot"></footer></div><div class="gesture" aria-hidden="true"></div></div>
+<script type="module">
+
+const $ = id => document.getElementById(id),
+      esc = v => String(v).replace(
+          /[&<>"']/g,
+          c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;'}[c]));
+const response = await fetch('snapshot.json');
+if (!response.ok) {
+  $('screen').textContent = 'Local snapshot unavailable.';
+  throw Error('Snapshot unavailable')
+}
+const data = await response.json(), device = esc(data.device), peers = data.peers;
+let enabled = data.enabled, tab = 'Devices', frame = 0;
+const date = v => new Date(v).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+const rows = () =>
+    peers
+        .map(
+            p => `<div class="row"><span class="icon" aria-hidden="true">▯</span><div><strong>${
+                esc(p.name || p.model)}</strong><p class="detail">${esc(p.platform)} · Last seen ${
+                date(p.lastSeen)}</p></div></div>`)
+        .join('') ||
+    '<p class="detail">Devices you pair appear here.</p>';
+const card = (title, body) => `<section class="card"><h3>${title}</h3>${body}</section>`;
+const note = v => `<p class="detail">${v}</p>`;
+function panel() {
+  if (!enabled) return card('Connect is off', note('Enable Connect to see your paired devices.'));
+  if (tab === 'Devices')
+    return card('Paired devices', rows()) +
+        card('Nearby devices',
+             note('Live discovery runs in the Looper app.') +
+                 '<button class="action" data-tab="Pair">Pair a device ↗</button>');
+  if (tab === 'Pair')
+    return card(
+               'Pair a new device',
+               note('Open Pair in Looper to scan a QR code or use the current PIN.')) +
+        card('Connect over the internet', note('Create an invite or paste a reply in Looper.'));
+  return card(
+             'Save songs from connected devices',
+             note('Cache songs streamed over Wi-Fi on this device for offline playback.') +
+                 `<div class="row pill">Saved preference · ${data.cache ? 'On' : 'Off'}</div>`) +
+      card('Looper Connect',
+           note('Play, control and listen together with your other devices on the same Wi-Fi.'));
+}
+function draw() {
+  cancelAnimationFrame(frame);
+  const c = $('signal');
+  if (!c) return;
+  const box = c.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2);
+  c.width = box.width * d;
+  c.height = box.height * d;
+  const ctx = c.getContext('2d');
+  ctx.scale(d, d);
+  const tick = t => {
+    ctx.clearRect(0, 0, box.width, box.height);
+    ctx.strokeStyle = '#36481dc7';
+    ctx.lineWidth = 1;
+    for (let r = 0; r < 40; r++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const u = i / 120, x = box.width * (.31 + u * .78),
+              y = box.height * .81 + r * 3.1 -
+            Math.exp(-Math.pow((u - .65) * 3.7, 2)) * (enabled ? 93 : 35) *
+                (1 + Math.sin(u * 8 + r * .052 + t / 1450) * .65);
+        if (i)
+          ctx.lineTo(x, y);
+        else
+          ctx.moveTo(x, y)
+      }
+      ctx.stroke()
+    }
+    if (enabled && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden)
+      frame = requestAnimationFrame(tick)
+  };
+  tick(0)
+}
+document.getElementById('clock').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+function render() {
+  const old = location.hash === '#previous';
+  $('new').setAttribute('aria-pressed', !old);
+  $('old').setAttribute('aria-pressed', old);
+  const s = $('screen');
+  if (old) {
+    s.innerHTML =
+        '<div class="legacy">' +
+        card(
+            'Looper Connect',
+            note(
+                data.enabled ?
+                    `On. ${device} is visible to paired devices on this Wi-Fi.` :
+                    'Play, control and listen together with your other devices on the same Wi-Fi.') +
+                (data.enabled ?
+                     `<div class="oldrow"><br><strong>Save songs from connected devices</strong><span class="flag">${
+                         data.cache ? 'On' : 'Off'}</span>${
+                         note(
+                             'Cache songs streamed over Wi-Fi on this device for offline playback.')}</div>` :
+                     '')) +
+        (data.enabled ?
+             card('Pair a new device', note('QR code and PIN are available in the running app.')) +
+                 card(
+                     'Connect over the internet',
+                     note('Phone to phone with someone far away. No server or account.')) +
+                 card('Nearby devices', note('Pair by PIN with a device that can’t scan')) +
+                 card('Paired devices', rows()) :
+             '') +
+        card('Looper Connect', note('How it works and what to expect.')) + '</div>';
+  } else {
+    s.innerHTML =
+        `<section class="hero ${
+            enabled ?
+                '' :
+                'off'}"><canvas id="signal" aria-hidden="true"></canvas><button class="toggle" id="power" role="switch" aria-checked="${
+            enabled}" aria-label="Toggle preview Connect state"></button><span class="eyebrow">▥ &nbsp; LOOPER CONNECT</span><h2>${
+            enabled ? 'On air.' :
+                      'Standby.'}</h2><p>${device}</p><div class="stats"><span class="status">${
+            enabled ? 'Enabled' :
+                      'Disabled'}</span> / <span>${peers.length} paired</span></div></section>` +
+        (enabled ? `<div class="paneltop"><nav aria-label="Connect sections">${
+                           ['Devices', 'Pair', 'Settings']
+                               .map(
+                                   x => `<button data-tab="${x}" aria-pressed="${tab === x}">${
+                                       x}</button>`)
+                               .join('')}</nav></div>` :
+                   '<br>') +
+        `<div class="grid panel">${panel()}</div>`;
+    $('power').onclick = () => {
+      enabled = !enabled;
+      render()
+    };
+    s.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+      tab = b.dataset.tab;
+      render();
+      s.querySelector('nav [aria-pressed=true]')?.focus()
+    })
+  }
+  $('foot').textContent = (old ? 'Previous layout · ' : 'Interactive design preview · ') +
+      'Saved on ' + date(data.captured) + '. Live pairing and discovery are available in Looper.';
+  draw()
+}
+$('old').onclick = () => location.hash = 'previous';
+$('new').onclick = () => location.hash = 'redesign';
+onhashchange = () => {render(); document.querySelector('.phone-content').scrollTop = 0;};
+onresize = draw;
+document.addEventListener('visibilitychange', draw);
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', draw);
+render();
+</script></html>
