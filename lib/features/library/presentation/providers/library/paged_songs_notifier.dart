@@ -15,6 +15,12 @@ import 'package:looper_player/features/online/presentation/online_providers.dart
 
 enum PagedQueryKind { favorites, history, downloads }
 
+/// A stand-in "date added" for an account like: older than anything saved on
+/// this phone, newer likes later. [fromOldest] counts from the oldest like, so
+/// a new like doesn't shift the others.
+DateTime accountLikeDate(int fromOldest) =>
+    DateTime.fromMillisecondsSinceEpoch(fromOldest * 1000);
+
 /// Which songs Favorites / History show, like the playlist screen's chips.
 enum SongSource { all, onDevice, youtube }
 
@@ -214,11 +220,29 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     final seen = {
       for (var i = 0; i < titles.length; i++) key(titles[i], artists[i]),
     };
+    final favorites = kind == PagedQueryKind.favorites;
     return [
-      for (final s in online)
+      for (final (i, s) in online.indexed)
         if (seen.add(key(s.title, s.artist)))
-          s.toSong()..isFavorite = kind == PagedQueryKind.favorites,
+          s.toSong()
+            ..isFavorite = favorites
+            // Playing one saves it with this date, so it must say where the
+            // like sits, not "just now" (which jumped it to the top).
+            ..dateAdded = favorites
+                ? accountLikeDate(online.length - i)
+                : DateTime.now(),
     ];
+  }
+
+  /// Favorites are one list, this phone's and the account's sorted together:
+  /// a song keeps its row when playing it moves it into the library.
+  Future<List<Song>> _mergedFavorites(List<Song> extra, {String? search}) async {
+    final all = [
+      ...await _filterQuery(search: search).findAll(),
+      ...extra,
+    ];
+    _sortSongsInMemory(all);
+    return all;
   }
 
   /// What was played together with [deviceId], as songs this phone can play:
@@ -313,6 +337,17 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     }
     _page = _page.clamp(0, math.max(0, (total - 1) ~/ pageSize));
     final start = _page * pageSize;
+    if (kind == PagedQueryKind.favorites && extra.isNotEmpty) {
+      return PagedSongs(
+        items: (await _mergedFavorites(
+          extra,
+        )).skip(start).take(pageSize).toList(),
+        total: total,
+        totalMs: totalMs,
+        page: _page,
+        source: _source,
+      );
+    }
     List<Song> local;
     if (needsFullSort) {
       final allLocal = await _sortedQuery().findAll();
@@ -447,6 +482,10 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     final deviceId = _deviceId;
     // Search filters these itself, like the online extras.
     if (deviceId != null) return (await _deviceSongs(deviceId)).songs;
+    if (kind == PagedQueryKind.favorites) {
+      final extra = await _onlineExtras();
+      if (extra.isNotEmpty) return _mergedFavorites(extra, search: search);
+    }
     final local = await _sortedQuery(search: search).findAll();
     if (_usesLibrarySort &&
         ref.read(libraryProvider).sortStrategy == SongSortStrategy.fullPlays) {

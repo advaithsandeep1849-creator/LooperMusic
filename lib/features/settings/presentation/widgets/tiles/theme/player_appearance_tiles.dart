@@ -7,7 +7,9 @@ class WaveStylesTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final enabled = ref.watch(settingsProvider.select((s) => !s.disableSquiggle));
+    final enabled = ref.watch(
+      settingsProvider.select((s) => !s.disableSquiggle),
+    );
     final l10n = AppLocalizations.of(context)!;
     return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.audioWaveform),
@@ -98,11 +100,13 @@ class ArtworkVisualizerToggleTile extends ConsumerWidget {
       ),
       value: enabled,
       onChanged: (value) {
-        ref.read(settingsProvider.notifier).updateArtworkVisualizer(
-          value
-              ? ArtworkVisualizerType.styleVariant1
-              : ArtworkVisualizerType.none,
-        );
+        ref
+            .read(settingsProvider.notifier)
+            .updateArtworkVisualizer(
+              value
+                  ? ArtworkVisualizerType.styleVariant1
+                  : ArtworkVisualizerType.none,
+            );
       },
     );
   }

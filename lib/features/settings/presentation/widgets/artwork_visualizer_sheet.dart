@@ -1,3 +1,4 @@
+import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -193,7 +194,7 @@ class _ArtworkVisualizerSheetState
   );
 
   static TextStyle _text(double size, {double alpha = 1}) => TextStyle(
-    fontFamily: 'Space Grotesk',
+    fontFamily: AppFonts.activeFontFamily,
     fontWeight: FontWeight.w700,
     fontSize: size,
     height: 1.2,
@@ -294,7 +295,9 @@ class _ArtworkVisualizerSheetState
     final activeStyle = PlayerLayoutStyle.fromSetting(
       ref.watch(settingsProvider.select((s) => s.playerStyle)),
     );
-    final bool playing = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
+    final bool playing = ref.watch(
+      playbackProvider.select((s) => s.isPlayingHere),
+    );
     final String? artPath = ref.watch(
       playbackProvider.select((s) => s.currentSong?.artPath),
     );

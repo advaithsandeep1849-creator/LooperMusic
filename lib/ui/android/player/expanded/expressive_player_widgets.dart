@@ -1,3 +1,4 @@
+import 'package:looper_player/core/theme/app_fonts.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide RepeatMode;
@@ -508,7 +509,7 @@ mixin _M3Scrubbing<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 }
 
 TextStyle _m3TimeStyle(double s, {bool spaceGrotesk = false}) => TextStyle(
-  fontFamily: spaceGrotesk ? 'Space Grotesk' : 'DM Sans',
+  fontFamily: AppFonts.activeFontFamily,
   fontSize: 12.5 * s,
   fontWeight: spaceGrotesk ? FontWeight.w500 : FontWeight.w600,
   color: Colors.white.withValues(alpha: 0.62),
@@ -1209,7 +1210,7 @@ class _ExpressiveSplitPlayPillState extends State<ExpressiveSplitPlayPill> {
               label,
               key: ValueKey(widget.playing),
               style: TextStyle(
-                fontFamily: 'Jost',
+                fontFamily: AppFonts.activeFontFamily,
                 fontSize: 17.5 * s,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 4.2 * s,
@@ -1351,7 +1352,7 @@ class _ExpressiveThinSeekRowState extends ConsumerState<ExpressiveThinSeekRow> {
     final dragging = _dragRatio != null;
 
     final timeStyle = TextStyle(
-      fontFamily: 'JetBrains Mono',
+      fontFamily: AppFonts.activeFontFamily,
       fontSize: 11.5 * s,
       color: widget.timeColor,
       fontFeatures: const [FontFeature.tabularFigures()],

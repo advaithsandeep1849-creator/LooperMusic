@@ -11,6 +11,7 @@ import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 
 import 'connect_direct_codes.dart';
+import 'connect_direct_host.dart';
 import 'connect_direct_link.dart';
 import 'connect_discovery_service.dart';
 import 'connect_lan_cache.dart';
@@ -21,6 +22,7 @@ import 'connect_peer.dart';
 import 'connect_playback_protocol.dart';
 import 'connect_profile.dart';
 import 'connect_room.dart';
+import 'connect_routes.dart';
 import 'connect_rtc_transport.dart';
 import 'connect_saved_links.dart';
 import 'connect_link.dart';
@@ -175,6 +177,7 @@ class ConnectRuntime extends ChangeNotifier {
     'invite',
     'group',
     'typing',
+    'seen',
     'alive',
   ];
 
@@ -269,6 +272,7 @@ class ConnectRuntime extends ChangeNotifier {
   /// message it doesn't know with an error.
   final Set<String> _roomPeers = {};
   final Set<String> _typingPeers = {};
+  final Set<String> _seenPeers = {};
 
   /// The songs played together with each paired device.
   final ConnectHistory history = ConnectHistory();
@@ -435,6 +439,10 @@ class ConnectRuntime extends ChangeNotifier {
       for (final id in _typingPeers)
         if (_isReachable(id)) id,
     },
+    seenPeers: () => {
+      for (final id in _seenPeers)
+        if (_isReachable(id)) id,
+    },
     nameOf: (deviceId, fallback) {
       final profile = profiles.peer(deviceId)?.name.trim() ?? '';
       if (profile.isNotEmpty) return profile;
@@ -459,6 +467,7 @@ class ConnectRuntime extends ChangeNotifier {
     if (features is! List) return;
     if (features.contains('invite')) _invitePeers.add(deviceId);
     if (features.contains('typing')) _typingPeers.add(deviceId);
+    if (features.contains('seen')) _seenPeers.add(deviceId);
     if (features.contains('alive')) _alivePeers.add(deviceId);
     if (linkedNow && features.contains('group')) group.peerJoined(deviceId);
     if (!features.contains('room')) return;
@@ -771,6 +780,38 @@ class ConnectRuntime extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Set by the UI: this phone's IPv6 does not work. Returns false when
+  /// nobody could be told, so the next check tries again.
+  bool Function(bool hasAddress)? onIpv6Problem;
+  bool _ipv6Checking = false;
+  bool _ipv6Told = false;
+
+  /// Tests this phone's own IPv6, which internet links between two mobile
+  /// networks depend on. Tells the user once, and again only after it has
+  /// worked in between.
+  Future<void> checkIpv6() async {
+    // Only for internet-linked phones: nothing is contacted otherwise.
+    if (onIpv6Problem == null || _ipv6Checking || direct.saved.activeIds.isEmpty) {
+      return;
+    }
+    _ipv6Checking = true;
+    try {
+      final mine = await ConnectAddresses.ofThisPhone();
+      // No network at all is not an IPv6 problem.
+      if (mine.ipv6.isEmpty && !mine.hasIPv4) return;
+      if (await canReachInvitePageOverIPv6()) {
+        _ipv6Told = false;
+      } else if (!_ipv6Told) {
+        LoggerHelper.record('Connect: IPv6 not working on this phone; $mine');
+        _ipv6Told = onIpv6Problem?.call(mine.ipv6.isNotEmpty) ?? false;
+      }
+    } catch (error, stack) {
+      LoggerHelper.write('Connect IPv6 check failed', error, stack);
+    } finally {
+      _ipv6Checking = false;
+    }
+  }
+
   void _startRelinking() {
     _relinkTimer?.cancel();
     _relinkWait.clear();
@@ -814,6 +855,7 @@ class ConnectRuntime extends ChangeNotifier {
     // A silent one is called every turn, so it is back sooner.
     final all = _aliveTurn++ % 2 == 0;
     _sayAlive(all ? linked : linked.where(_heartbeat.isSilent));
+    _noteSeen();
     for (final id in lost) {
       LoggerHelper.record('Connect: no sign of life, marked offline');
       // Wi-Fi: a new link is made in a second, so drop the dead one. An
@@ -834,6 +876,22 @@ class ConnectRuntime extends ChangeNotifier {
       final socket = _peerSessions[id]?.socket;
       if (socket is ConnectRtcSession) socket.giveUp();
     }
+  }
+
+  DateTime _seenSavedAt = DateTime(0);
+
+  /// "Last seen" is when a device was last linked, not when it was paired.
+  /// Saved once a minute: the app can be killed without a goodbye.
+  void _noteSeen() {
+    final now = DateTime.now();
+    if (now.difference(_seenSavedAt) < const Duration(minutes: 1)) return;
+    final here = _openPeerIds()..removeWhere(_heartbeat.isSilent);
+    if (here.isEmpty) return;
+    _seenSavedAt = now;
+    for (final target in availableTargets) {
+      if (here.contains(target.device.deviceId)) target.device.lastSeenAt = now;
+    }
+    unawaited(pairing.markSeen(here.toSet(), now));
   }
 
   void _heardFrom(String deviceId) {
@@ -900,6 +958,7 @@ class ConnectRuntime extends ChangeNotifier {
           ),
         );
         unawaited(direct.relink(device));
+        unawaited(checkIpv6()); // Looking for it again: is it us?
       }
     } catch (error, stack) {
       LoggerHelper.write('Connect relinking failed', error, stack);
@@ -926,7 +985,9 @@ class ConnectRuntime extends ChangeNotifier {
     _unreached.remove(id);
     _retryAfter.remove(id);
     _relinkWait.remove(id);
+    _ipv6Told = false; // Asked by hand: say it again.
     notifyListeners();
+    unawaited(checkIpv6());
     final reached = Completer<bool>();
     void done(bool ok) {
       if (!reached.isCompleted) reached.complete(ok);
@@ -2068,6 +2129,7 @@ class ConnectRuntime extends ChangeNotifier {
       _startHeartbeat();
       lastError = null;
       unawaited(refreshAvailableTargets());
+      unawaited(checkIpv6());
       notifyListeners();
     } catch (_) {
       await pairing.stop();
@@ -2107,6 +2169,7 @@ class ConnectRuntime extends ChangeNotifier {
     _goneTimer?.cancel();
     _roomPeers.clear();
     _typingPeers.clear();
+    _seenPeers.clear();
     _invitePeers.clear();
     requests.clear();
     group.clear();
@@ -2115,7 +2178,8 @@ class ConnectRuntime extends ChangeNotifier {
   }
 
   Future<void> restoreIfEnabled() async {
-    if (await LocalJsonStore.read(_enabledKey) != true) return;
+    // On unless the user switched it off (nothing stored yet means on).
+    if (await LocalJsonStore.read(_enabledKey) == false) return;
     try {
       // Runs on its own after launch, so never prompt here. The saved choice
       // stays, and Connect comes back once access is allowed.

@@ -68,6 +68,10 @@ extension _PlaybackListenTracking on Playback {
   /// `player.stream.playing` subscription in [_init]), never optimistically,
   /// so a song sitting paused/buffered never accrues time.
   void _startListenSegment() {
+    // Following another device, the sound here is its song: it was counted
+    // on this phone's last own song instead.
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    if (state.isRemoteControl) return;
     _listenSegmentStart = DateTime.now();
   }
 

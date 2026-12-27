@@ -52,7 +52,7 @@ class ConnectStatusBuilder extends StatelessWidget {
   }
 }
 
-/// An unread message, unseen activity, or an invite waiting for an answer.
+/// An unread message, or an invite waiting for an answer.
 bool get _hasConnectNews {
   final runtime = ConnectRuntime.instance;
   return runtime.room.hasNews || runtime.requests.incoming != null;
@@ -167,7 +167,25 @@ class _ConnectDevicePickerSheetState
       const Duration(seconds: 2),
       (_) => unawaited(_readOutput()),
     );
-    unawaited(_startLiveDiscovery());
+    // After the sheet is up: starting discovery and growing the list while
+    // it slid in made it stutter.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _discoverWhenOpen());
+  }
+
+  void _discoverWhenOpen() {
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || animation.isCompleted) {
+      unawaited(_startLiveDiscovery());
+      return;
+    }
+    void onStatus(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      animation.removeStatusListener(onStatus);
+      if (mounted) unawaited(_startLiveDiscovery());
+    }
+
+    animation.addStatusListener(onStatus);
   }
 
   @override
@@ -598,7 +616,7 @@ class _ConnectDevicePickerSheetState
               radius: 24,
               child: Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(18, 19, 2, 3),
-                child: _BusyIcon(busy: _searching),
+                child: RepaintBoundary(child: _BusyIcon(busy: _searching)),
               ),
             ),
           ),
@@ -674,7 +692,7 @@ class _ConnectDevicePickerSheetState
         _roundButton(
           l10n.connectSearchAgain,
           _searching ? null : _discover,
-          _BusyIcon(busy: _searching),
+          RepaintBoundary(child: _BusyIcon(busy: _searching)),
         ),
       ],
     );
@@ -711,6 +729,7 @@ class _ConnectDevicePickerSheetState
         final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
         return AppBottomSheetContainer(
           overrideUseBlur: false,
+          jelly: false,
           color: ConnectColors.sheet,
           handleColor: ConnectColors.handle,
           padding: EdgeInsets.fromLTRB(
@@ -730,21 +749,25 @@ class _ConnectDevicePickerSheetState
               children: [
                 Flexible(
                   child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: AppSpacing.s2),
-                        _thisDeviceCard(context),
-                        if (targets.isNotEmpty) ...[
-                          _devicesHeading(context),
-                          _devicesCard(context, targets),
+                    // Scrolling moves one layer instead of repainting the
+                    // rows on every frame.
+                    child: RepaintBoundary(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: AppSpacing.s2),
+                          _thisDeviceCard(context),
+                          if (targets.isNotEmpty) ...[
+                            _devicesHeading(context),
+                            _devicesCard(context, targets),
+                          ],
+                          for (final notice in notices) ...[
+                            const SizedBox(height: AppSpacing.s10),
+                            notice,
+                          ],
                         ],
-                        for (final notice in notices) ...[
-                          const SizedBox(height: AppSpacing.s10),
-                          notice,
-                        ],
-                      ],
+                      ),
                     ),
                   ),
                 ),

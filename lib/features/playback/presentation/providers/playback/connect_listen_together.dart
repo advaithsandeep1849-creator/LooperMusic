@@ -217,17 +217,22 @@ extension _ListenTogether on Playback {
     // returns. Not open after a second: the next position tick tries again.
     final key = _ltTrackKey;
     for (var tries = 0; ; tries++) {
-      try {
-        await audio.seek(_ltTarget());
-        break;
-      } on MpvCommandException {
-        if (tries == 9) return false;
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        if (!_listeningTogether ||
-            key != _ltTrackKey ||
-            key != ConnectRuntime.instance.remoteSnapshot?.track?.trackKey) {
-          return true;
+      // No seek before the song is open: each refused one broke off its
+      // loading, 10 a second (631 in one minute), and it never opened.
+      if (player.state.playback.duration > Duration.zero) {
+        try {
+          await audio.seek(_ltTarget());
+          break;
+        } on MpvCommandException {
+          // Open, but not ready to seek: tried again below.
         }
+      }
+      if (tries == 9) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      if (!_listeningTogether ||
+          key != _ltTrackKey ||
+          key != ConnectRuntime.instance.remoteSnapshot?.track?.trackKey) {
+        return true;
       }
     }
     if (state.isPlaying) {

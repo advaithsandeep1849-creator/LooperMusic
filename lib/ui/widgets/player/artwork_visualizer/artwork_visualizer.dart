@@ -243,7 +243,10 @@ class _ArtworkVisualizerState extends ConsumerState<ArtworkVisualizer>
     if (_listeningPlayback) return;
     _listeningPlayback = true;
     _playing = ref.read(playbackProvider).isPlayingHere;
-    ref.listenManual(playbackProvider.select((s) => s.isPlayingHere), (_, playing) {
+    ref.listenManual(playbackProvider.select((s) => s.isPlayingHere), (
+      _,
+      playing,
+    ) {
       _playing = playing;
       _sync();
     });
@@ -661,9 +664,10 @@ class _ArtworkVisualizerState extends ConsumerState<ArtworkVisualizer>
     }
     for (int i = 0; i < _demoWave.length; i++) {
       final double u = i / (_demoWave.length - 1);
-      _demoWave[i] = (math.sin(u * 16 + t * 9) * (0.25 + 0.55 * beat) +
-              0.2 * math.sin(u * 38 - t * 14))
-          .clamp(-1.0, 1.0);
+      _demoWave[i] =
+          (math.sin(u * 16 + t * 9) * (0.25 + 0.55 * beat) +
+                  0.2 * math.sin(u * 38 - t * 14))
+              .clamp(-1.0, 1.0);
     }
     // A singer who comes and goes every few seconds, on a slow tune.
     final double sings = math.sin(t * 0.8) > -0.3 ? 1 : 0;

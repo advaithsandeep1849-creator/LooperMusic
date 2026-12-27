@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
+import 'package:looper_player/core/theme/imported_fonts.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/theme/theme_provider.dart';
 import 'package:looper_player/core/utils/ui_scale_steps.dart';

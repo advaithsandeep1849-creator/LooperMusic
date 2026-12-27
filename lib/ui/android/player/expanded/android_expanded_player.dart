@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/common/player_cover.dart';
 import 'package:looper_player/ui/android/player/close_without_song.dart';
 import 'package:looper_player/ui/widgets/player/artwork_visualizer/artwork_visualizer.dart';
 import 'package:looper_player/ui/android/player/expanded/visualizer_full_screen.dart';
@@ -20,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:isar_community/isar.dart';
+import 'package:looper_player/core/services/player_full_screen.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
@@ -175,6 +177,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
   @override
   void dispose() {
     ScreenAwake.set(this, false);
+    PlayerFullScreen.set(this, false);
     _tutorialTimer?.cancel();
     _routeAnimation?.removeListener(_onRouteAnimationTick);
     _dismissController.dispose();
@@ -260,6 +263,11 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     final isExpandedOpen =
         widget.previewStyle == null && TickerMode.valuesOf(context).enabled;
     ScreenAwake.set(this, isExpandedOpen && isPlaying && song != null);
+    PlayerFullScreen.set(
+      this,
+      isExpandedOpen && song != null,
+      ref.read(playerExpandProgressProvider),
+    );
     _maybeScheduleGesturesTutorial(isExpandedOpen && song != null);
 
     if (song == null) {
@@ -1303,9 +1311,8 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
         ),
       );
       final staticArt = SizedBox.expand(
-        child: SongArtworkImage(
+        child: PlayerCover(
           song: song,
-          fit: BoxFit.cover,
           cacheWidth: (screenSize.width * dpr).round(),
           placeholder: placeholder,
         ),

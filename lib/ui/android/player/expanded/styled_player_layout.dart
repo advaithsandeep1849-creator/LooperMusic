@@ -1,6 +1,9 @@
+import 'package:looper_player/core/theme/app_fonts.dart';
+import 'package:looper_player/ui/widgets/common/player_cover.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
+import 'package:looper_player/core/motion/tab_jelly.dart';
 import 'package:looper_player/ui/widgets/common/scrolling_text.dart';
 import 'package:looper_player/ui/widgets/player/player_background_switcher.dart';
 import 'dart:async';
@@ -1402,7 +1405,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontFamily: 'Stack Sans Text',
+                                              fontFamily: AppFonts.activeFontFamily,
                                               fontSize: 42 * s,
                                               fontWeight: FontWeight.w800,
                                               height: 0.98,
@@ -1770,7 +1773,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontFamily: 'Playfair Display',
+                                    fontFamily: AppFonts.activeFontFamily,
                                     fontStyle: FontStyle.italic,
                                     fontWeight: FontWeight.w700,
                                     fontSize: (hasLyrics ? 24 : 35) * s,
@@ -1792,7 +1795,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontFamily: 'JetBrains Mono',
+                                          fontFamily: AppFonts.activeFontFamily,
                                           fontSize: 12 * s,
                                           letterSpacing: 1.3 * s,
                                           color: textSecondary,
@@ -1899,7 +1902,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                                   'Sheet',
                                                   style: TextStyle(
                                                     fontFamily:
-                                                        'JetBrains Mono',
+                                                        AppFonts.activeFontFamily,
                                                     fontSize: 10.5 * s,
                                                     color: btnSurface,
                                                   ),
@@ -2141,7 +2144,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                 child: Text(
                                   _pillToast!,
                                   style: TextStyle(
-                                    fontFamily: 'JetBrains Mono',
+                                    fontFamily: AppFonts.activeFontFamily,
                                     fontSize: 11.5 * s,
                                     letterSpacing: 0.4 * s,
                                     color: textPrimary,
@@ -2198,7 +2201,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontFamily: 'Space Grotesk',
+                              fontFamily: AppFonts.activeFontFamily,
                               fontSize: 16 * s,
                               fontWeight: FontWeight.w700,
                               color: c.on,
@@ -2253,7 +2256,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                     Text(
                                       badgeText,
                                       style: TextStyle(
-                                        fontFamily: 'Space Grotesk',
+                                        fontFamily: AppFonts.activeFontFamily,
                                         fontSize: 12 * s,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 0.06 * 12 * s,
@@ -2400,7 +2403,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'Stack Sans Text',
+                                  fontFamily: AppFonts.activeFontFamily,
                                   fontSize: 28 * s,
                                   fontWeight: FontWeight.w800,
                                   height: 1.05,
@@ -2675,7 +2678,7 @@ class _StyledPlayerLayoutState extends ConsumerState<StyledPlayerLayout>
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                fontFamily: 'Stack Sans Text',
+                                                fontFamily: AppFonts.activeFontFamily,
                                                 fontSize: 34 * s,
                                                 fontWeight: FontWeight.w800,
                                                 height: 1.04,
@@ -3286,10 +3289,9 @@ class _StyledArtworkImage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final staticArt = SongArtworkImage(
+    final staticArt = PlayerCover(
       song: song,
       key: ValueKey(song.id),
-      fit: BoxFit.cover,
       cacheWidth: (MediaQuery.sizeOf(context).width * dpr).toInt(),
     );
 
@@ -3745,7 +3747,16 @@ class _ExtrasMenu extends ConsumerStatefulWidget {
 }
 
 class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  // One wobble per open or close; outlasts [_c], so the items land first.
+  late final AnimationController _jelly;
+
+  @override
+  void initState() {
+    super.initState();
+    _jelly = AnimationController(vsync: this, duration: kMenuJellyDuration);
+  }
+
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: AppDurations.medium4,
@@ -3762,12 +3773,14 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
     super.didUpdateWidget(old);
     if (old.open != widget.open) {
       widget.open ? _c.forward() : _c.reverse();
+      if (!Motion.reducedOf(context)) _jelly.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
     _c.dispose();
+    _jelly.dispose();
     super.dispose();
   }
 
@@ -3931,7 +3944,7 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
         ];
 
     final label = TextStyle(
-      fontFamily: 'Stack Sans Text',
+      fontFamily: AppFonts.activeFontFamily,
       fontWeight: FontWeight.w500,
       fontSize: 14 * s,
       letterSpacing: -0.28 * s,
@@ -3943,7 +3956,7 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
 
     // Rebuilt only while the controller runs (a few small widgets).
     return AnimatedBuilder(
-      animation: _c,
+      animation: Listenable.merge([_c, _jelly]),
       builder: (context, _) {
         final double t = _c.value;
         // Closed: nothing painted or hit tested.
@@ -3972,21 +3985,27 @@ class _ExtrasMenuState extends ConsumerState<_ExtrasMenu>
                 final double it = AppCurves.standard.transform(
                   ((t - start) / 0.64).clamp(0.0, 1.0),
                 );
-                final double cy = down
-                    ? a.dy + _offsets[i] * s
-                    : a.dy - _offsets[i] * s;
+                // The stack stretches away from the button, like jelly.
+                final double jelly = menuJelly(_jelly.value, i);
+                final double reach = _offsets[i] * s * (1 + jelly);
+                final double cy = down ? a.dy + reach : a.dy - reach;
                 // Rises out of the button: starts 24 units toward it.
                 final double lag = (1 - it) * 24 * s * (down ? -1 : 1);
                 final item = items[i];
-                final Widget circle = Container(
-                  width: 2 * r,
-                  height: 2 * r,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.grey26,
-                    shape: BoxShape.circle,
+                // Exaggerated: 3 % of a 34 px circle can't be seen.
+                final Widget circle = Transform.scale(
+                  scaleX: 1 - jelly,
+                  scaleY: 1 + jelly * 2.5,
+                  child: Container(
+                    width: 2 * r,
+                    height: 2 * r,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AppColors.grey26,
+                      shape: BoxShape.circle,
+                    ),
+                    child: item.icon,
                   ),
-                  child: item.icon,
                 );
                 final Widget text = Text(item.label, style: label);
                 final bool labelsOnLeft = !down || widget.alignRight;
@@ -4200,7 +4219,7 @@ class _LyricsBlockState extends ConsumerState<_LyricsBlock> {
     final s = widget.scale;
     final active = ref.watch(_activeColorProvider);
     final style = TextStyle(
-      fontFamily: 'Stack Sans Text',
+      fontFamily: AppFonts.activeFontFamily,
       fontWeight: FontWeight.w700,
       fontSize: 30 * s,
       height: 40 / 30,
@@ -4451,7 +4470,7 @@ class _StyledQualityBadge extends ConsumerWidget {
                   QualityBadge.tierShortLabel(qualityInfo.tier),
               maxLines: 1,
               style: TextStyle(
-                fontFamily: _studioHeadline,
+                fontFamily: AppFonts.activeFontFamily,
                 fontVariations: const [FontVariation.weight(700)],
                 fontWeight: FontWeight.w700,
                 fontSize: 11.5 * scale,
@@ -4482,7 +4501,7 @@ class _StyledQualityBadge extends ConsumerWidget {
                   text,
                   maxLines: 1,
                   style: TextStyle(
-                    fontFamily: 'DM Sans',
+                    fontFamily: AppFonts.activeFontFamily,
                     fontWeight: FontWeight.w700,
                     fontSize: 12 * scale,
                     color: textColor,
@@ -4523,7 +4542,7 @@ class _SmallTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = TextStyle(
-      fontFamily: 'Space Grotesk',
+      fontFamily: AppFonts.activeFontFamily,
       fontWeight: FontWeight.w700,
       fontSize: 18 * scale,
       height: 23 / 18,
@@ -4586,7 +4605,7 @@ class _BigTitle extends StatelessWidget {
   // single-word title never breaks mid-word.
   static TextStyle _titleStyle(String title, double maxWidth, double scale) {
     TextStyle at(double size) => TextStyle(
-      fontFamily: 'Stack Sans Text',
+      fontFamily: AppFonts.activeFontFamily,
       fontWeight: FontWeight.w700,
       fontSize: size,
       height: 43 / 42,
@@ -4641,7 +4660,7 @@ class _BigTitle extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Stack Sans Text',
+                      fontFamily: AppFonts.activeFontFamily,
                       fontWeight: FontWeight.w700,
                       fontSize: 25 * scale,
                       height: 30 / 25,
@@ -4702,7 +4721,7 @@ Widget _seekHero(Widget child) => Hero(
 );
 
 TextStyle _timeStyle(double s) => TextStyle(
-  fontFamily: 'DM Sans',
+  fontFamily: AppFonts.activeFontFamily,
   fontSize: 15 * s,
   color: Colors.white,
   fontFeatures: const [FontFeature.tabularFigures()],
@@ -6018,7 +6037,7 @@ class _StyledLandscapeLayoutState extends ConsumerState<StyledLandscapeLayout>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'Space Grotesk',
+                                  fontFamily: AppFonts.activeFontFamily,
                                   fontSize: 13 * s,
                                   fontWeight: FontWeight.w700,
                                   color: c.on,
@@ -6560,7 +6579,7 @@ class _LandscapeBigTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     TextStyle style(double alpha) => TextStyle(
-      fontFamily: 'Stack Sans Text',
+      fontFamily: AppFonts.activeFontFamily,
       fontWeight: FontWeight.w700,
       fontSize: 40 * scale,
       height: 1,
@@ -7028,7 +7047,7 @@ class _M3CloverLyricsPopupSheetState
                   child: Text(
                     l10n.lyrics,
                     style: TextStyle(
-                      fontFamily: 'Playfair Display',
+                      fontFamily: AppFonts.activeFontFamily,
                       fontStyle: FontStyle.italic,
                       fontWeight: FontWeight.w700,
                       fontSize: 22 * s,
@@ -7057,7 +7076,7 @@ class _M3CloverLyricsPopupSheetState
                         child: Text(
                           'Sheet',
                           style: TextStyle(
-                            fontFamily: 'JetBrains Mono',
+                            fontFamily: AppFonts.activeFontFamily,
                             fontSize: 10.5 * s,
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFF222220),
@@ -7082,7 +7101,7 @@ class _M3CloverLyricsPopupSheetState
                           child: Text(
                             'Inline',
                             style: TextStyle(
-                              fontFamily: 'JetBrains Mono',
+                              fontFamily: AppFonts.activeFontFamily,
                               fontSize: 10.5 * s,
                               color: Colors.white.withValues(alpha: 0.72),
                             ),
@@ -7122,7 +7141,7 @@ class _M3CloverLyricsPopupSheetState
                           Text(
                             l10n.noLyrics,
                             style: TextStyle(
-                              fontFamily: 'JetBrains Mono',
+                              fontFamily: AppFonts.activeFontFamily,
                               fontSize: 12 * s,
                               color: Colors.white.withValues(alpha: 0.55),
                             ),

@@ -1,3 +1,4 @@
+import 'package:looper_player/core/services/player_full_screen.dart';
 import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:looper_player/ui/android/player/expanded/visualizer_full_screen.dart';
 import 'package:looper_player/features/settings/domain/artwork_visualizer_style.dart';
@@ -9,6 +10,8 @@ import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/ui/widgets/common/queue_add_icon.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/utils/responsive.dart';
+import 'package:looper_player/features/connect/connect_runtime.dart';
+import 'package:looper_player/features/connect/connect_song_link.dart';
 import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/taste_profile_engine.dart'
     show SongFeedback;
@@ -171,6 +174,30 @@ Future<void> _rateSong(
           if (unheart) await library.toggleFavorite(song);
         },
       ),
+    ),
+  );
+}
+
+/// "Send to chat" is for online songs, while a device with the chat is there.
+bool _canSendToChat(Song song) =>
+    song.videoId != null && ConnectRuntime.instance.room.linked().isNotEmpty;
+
+/// Closes the menu and sends [song] to the Connect chat.
+Future<void> _sendToChat(
+  BuildContext context,
+  BuildContext parentContext,
+  Song song,
+) async {
+  AppHaptics.light();
+  final l10n = AppLocalizations.of(parentContext)!;
+  final messenger = ScaffoldMessenger.of(parentContext);
+  Navigator.pop(context);
+  final sent = await shareSongInChat(song);
+  if (!messenger.mounted) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(sent ? l10n.connectChatSent : l10n.connectChatNobody),
+      behavior: SnackBarBehavior.floating,
     ),
   );
 }
@@ -583,6 +610,14 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                           Navigator.pop(context);
                         },
                       ),
+                      if (_canSendToChat(song))
+                        MenuOptionTile(
+                          label: l10n.connectChatSendTo,
+                          icon: LucideIcons.messageCircle,
+                          iconColor: accentColor,
+                          onTap: () =>
+                              _sendToChat(context, parentContext, song),
+                        ),
                       if (song.isOnline && song.videoId != null)
                         FutureBuilder<Song?>(
                           future: OnlinePlayback.localTwin(song),
@@ -770,7 +805,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
   static const _icons = 'assets/icons/player_styles';
 
   static TextStyle _label(double size) => TextStyle(
-    fontFamily: 'Stack Sans Text',
+    fontFamily: AppFonts.activeFontFamily,
     fontWeight: FontWeight.w500,
     fontSize: size,
     letterSpacing: -0.02 * size,
@@ -977,6 +1012,12 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         playback.shareSong(song);
         Navigator.pop(context);
       }),
+      if (_canSendToChat(song))
+        _rowTile(
+          const Icon(LucideIcons.messageCircle, size: 18, color: Colors.white),
+          l10n.connectChatSendTo,
+          () => _sendToChat(context, parentContext, song),
+        ),
       if (showPlayerStyleOption) ...[
         _rowTile(
           const Icon(LucideIcons.layoutTemplate, size: 18, color: Colors.white),
@@ -985,6 +1026,23 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
             AppHaptics.light();
             Navigator.pop(context);
             openPlayerStylePicker(parentContext);
+          },
+        ),
+        _rowTile(
+          Icon(
+            PlayerFullScreen.enabled.value
+                ? LucideIcons.shrink
+                : LucideIcons.expand,
+            size: 18,
+            color: Colors.white,
+          ),
+          PlayerFullScreen.enabled.value
+              ? l10n.playerFullScreenExit
+              : l10n.playerFullScreen,
+          () {
+            AppHaptics.light();
+            Navigator.pop(context);
+            PlayerFullScreen.toggle();
           },
         ),
         if (visualizerOn) ...[
@@ -1238,7 +1296,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontFamily: 'Space Grotesk',
+                                          fontFamily: AppFonts.activeFontFamily,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 18,
                                           height: 23 / 18,

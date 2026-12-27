@@ -54,8 +54,8 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Stack Sans Text',
+                      style: TextStyle(
+                        fontFamily: AppFonts.activeFontFamily,
                         fontWeight: FontWeight.w500,
                         fontSize: 12,
                         letterSpacing: -0.24,
@@ -86,8 +86,8 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Stack Sans Text',
+                  style: TextStyle(
+                    fontFamily: AppFonts.activeFontFamily,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                     letterSpacing: -0.28,
@@ -131,8 +131,8 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                               playlist.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Space Grotesk',
+                              style: TextStyle(
+                                fontFamily: AppFonts.activeFontFamily,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 18,
                                 height: 23 / 18,
@@ -145,7 +145,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontFamily: 'Space Grotesk',
+                                fontFamily: AppFonts.activeFontFamily,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 18,
                                 height: 23 / 18,

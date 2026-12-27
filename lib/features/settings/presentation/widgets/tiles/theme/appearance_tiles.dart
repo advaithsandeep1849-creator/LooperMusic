@@ -398,9 +398,7 @@ class InfiniteTabSwipeTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final value = ref.watch(
-      settingsProvider.select((s) => s.infiniteTabSwipe),
-    );
+    final value = ref.watch(settingsProvider.select((s) => s.infiniteTabSwipe));
     final l10n = AppLocalizations.of(context)!;
     return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.infinity),

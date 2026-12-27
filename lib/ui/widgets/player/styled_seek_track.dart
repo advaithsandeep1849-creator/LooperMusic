@@ -674,7 +674,8 @@ class _StyledSeekPainter extends CustomPainter {
       final double known = _m.style.waveFromStart
           ? math.max(_m.ground.known(u), 0.9)
           : _m.ground.known(u);
-      final double normH = pattern + (0.15 + 0.85 * _m.ground.at(u) - pattern) * known;
+      final double normH =
+          pattern + (0.15 + 0.85 * _m.ground.at(u) - pattern) * known;
       final bool isHead = i == activeIdx;
       final double h = math.max(
         4.0 * scale,
@@ -746,7 +747,8 @@ class _StyledSeekPainter extends CustomPainter {
       final double env = _envelopeAt(tNorm) * startFade * endFade * motionGain;
       final double y =
           midY +
-          math.sin(tNorm * 38.0 * _m.freq + phase) * (8.0 * _m.amp * scale * env);
+          math.sin(tNorm * 38.0 * _m.freq + phase) *
+              (8.0 * _m.amp * scale * env);
       if (x == pad) {
         path.moveTo(x, y);
       } else {
@@ -895,7 +897,9 @@ class _StyledSeekPainter extends CustomPainter {
   void _paintStretchPill(Canvas canvas, Size size) {
     final double midY = size.height / 2;
     final double beat = _m.beatOn ? _m.beat * _m.amp : 0;
-    final double pull = _m.dragOn ? math.min(16, _m.speed.abs() * 12 * _m.amp) : 0;
+    final double pull = _m.dragOn
+        ? math.min(16, _m.speed.abs() * 12 * _m.amp)
+        : 0;
     final double pillW =
         ((isDragging && _m.style.growThumbOnDrag ? 26.0 : 18.0) +
             pull +
@@ -937,12 +941,7 @@ class _StyledSeekPainter extends CustomPainter {
       final double offHalf = (_m.style.thickness * 0.35) * scale;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTRB(
-            rightStart,
-            midY - offHalf,
-            size.width,
-            midY + offHalf,
-          ),
+          Rect.fromLTRB(rightStart, midY - offHalf, size.width, midY + offHalf),
           Radius.circular(offHalf),
         ),
         Paint()..color = inactiveColor,
@@ -976,7 +975,11 @@ class _StyledSeekPainter extends CustomPainter {
 
     // A beat plucks the string: it rings on both sides of the head.
     final double ring = _m.beatOn
-        ? _state._pluck * math.sin(_m.time * 48 * _m.stepSpeed) * 4.5 * _m.amp * scale
+        ? _state._pluck *
+              math.sin(_m.time * 48 * _m.stepSpeed) *
+              4.5 *
+              _m.amp *
+              scale
         : 0;
     Path string(double from, double to, double fromY, double toY, int humps) {
       final path = Path()..moveTo(from, fromY);

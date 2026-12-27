@@ -1,3 +1,4 @@
+import 'package:looper_player/core/theme/app_fonts.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui show Gradient;
 import 'dart:ui' show PathMetric;
@@ -21,8 +22,8 @@ const kSetupInner = AppColors.grey23; // rows / picked items inside a card
 const kSetupLine = Color(0xFF222222);
 const kSetupMuted = AppColors.grey4D;
 
-TextStyle setupTitleStyle() => const TextStyle(
-  fontFamily: 'Stack Sans Text',
+TextStyle setupTitleStyle() => TextStyle(
+  fontFamily: AppFonts.activeFontFamily,
   fontSize: 40,
   height: 42 / 40,
   letterSpacing: -0.8,
@@ -35,7 +36,7 @@ TextStyle setupBody({
   FontWeight weight = FontWeight.w500,
   double height = 22 / 16,
 }) => TextStyle(
-  fontFamily: 'DM Sans',
+  fontFamily: AppFonts.activeFontFamily,
   fontSize: size,
   height: height,
   fontWeight: weight,

@@ -332,7 +332,9 @@ class _VisualizerPainter extends CustomPainter {
               alpha: (1 - p) * (0.28 + 0.55 * lvl + 0.25 * beat) * fade,
             );
           canvas.drawRRect(
-            base.inflate(side * (0.02 + (0.09 + 0.05 * bass) * p + 0.02 * beat)),
+            base.inflate(
+              side * (0.02 + (0.09 + 0.05 * bass) * p + 0.02 * beat),
+            ),
             _paint,
           );
         }
@@ -368,7 +370,9 @@ class _VisualizerPainter extends CustomPainter {
           _paint
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.0 + 0.8 * lvl
-            ..color = Colors.white.withValues(alpha: (0.14 + 0.16 * lvl) * fade);
+            ..color = Colors.white.withValues(
+              alpha: (0.14 + 0.16 * lvl) * fade,
+            );
           canvas.drawRRect(card, _paint);
           canvas.restore();
         }
@@ -379,7 +383,8 @@ class _VisualizerPainter extends CustomPainter {
           return;
         }
         final double lowSlide = side * (0.028 + 0.085 * bass + 0.03 * beat);
-        final double highSlide = side * (0.028 + 0.085 * levels.bandAt(0.75) + 0.03 * beat);
+        final double highSlide =
+            side * (0.028 + 0.085 * levels.bandAt(0.75) + 0.03 * beat);
         final RRect rrect = scene.shapeRRect(size).deflate(side * 0.05);
         _paint.style = PaintingStyle.fill;
         _paint.color = palette.a.withValues(alpha: (0.34 + 0.28 * bass) * fade);
@@ -1011,9 +1016,11 @@ class _VisualizerPainter extends CustomPainter {
         for (int ch = 0; ch < 2; ch++) {
           final double x = ch == 0 ? -barW * 2.2 : w + barW * 1.2;
           // True stereo L/R RMS channels (not bass/energy proxies).
-          final double lvl = ((ch == 0 ? levels.left : levels.right) *
-                  scene.gain)
-              .clamp(0.0, 1.0);
+          final double lvl =
+              ((ch == 0 ? levels.left : levels.right) * scene.gain).clamp(
+                0.0,
+                1.0,
+              );
           final int lit = (lvl * segs).ceil();
           for (int s = 0; s < segs; s++) {
             final double y = h * 0.86 - (s + 1) * segH;
@@ -1093,11 +1100,16 @@ class _VisualizerPainter extends CustomPainter {
             [
               palette.a.withValues(alpha: (0.2 + 0.34 * bass) * fade),
               palette.b.withValues(alpha: (0.32 + 0.42 * energy) * fade),
-              palette.a.withValues(alpha: (0.2 + 0.34 * levels.bandAt(0.85)) * fade),
+              palette.a.withValues(
+                alpha: (0.2 + 0.34 * levels.bandAt(0.85)) * fade,
+              ),
             ],
             [0.0, shift, 1.0],
           );
-        canvas.drawRect(Rect.fromLTRB(0, h * (0.72 - 0.06 * bass), w, h), _paint);
+        canvas.drawRect(
+          Rect.fromLTRB(0, h * (0.72 - 0.06 * bass), w, h),
+          _paint,
+        );
         _paint
           ..shader = null
           ..style = PaintingStyle.stroke

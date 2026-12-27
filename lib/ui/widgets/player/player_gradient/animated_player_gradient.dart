@@ -126,7 +126,10 @@ class _AnimatedPlayerGradientState extends ConsumerState<AnimatedPlayerGradient>
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _resumed = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _playing = ref.read(playbackProvider).isPlayingHere;
-    ref.listenManual(playbackProvider.select((s) => s.isPlayingHere), (_, playing) {
+    ref.listenManual(playbackProvider.select((s) => s.isPlayingHere), (
+      _,
+      playing,
+    ) {
       _playing = playing;
       _sync();
     });
@@ -234,7 +237,11 @@ class _AnimatedPlayerGradientState extends ConsumerState<AnimatedPlayerGradient>
         PlayerSpectrum.ensureConfigured(player);
         _subscribedPlayer = player;
         _fftSub = player.stream.fft.listen((frame) {
-          _motion.energy.addFrame(frame.bands, frame.bandLowHz, frame.bandHighHz);
+          _motion.energy.addFrame(
+            frame.bands,
+            frame.bandLowHz,
+            frame.bandHighHz,
+          );
         });
       }
     } else if (_fftSub != null) {

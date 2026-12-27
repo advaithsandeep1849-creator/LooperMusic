@@ -320,7 +320,8 @@ class _FrozenSnapshotState extends State<FrozenSnapshot> {
         _capturing = false;
         if (!mounted || !widget.frozen || _image != null) return;
         final box =
-            _ownKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+            _ownKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
         if (box == null || !box.hasSize) return;
         // Cap snapshot capture at 2x so high-DPI phones don't hitch on a
         // full-res synchronous readback for a dimmed/scaled receding card.

@@ -1,3 +1,5 @@
+import 'package:looper_player/features/connect/presentation/connect_ui.dart' show connectPeerTitle;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
@@ -115,6 +117,16 @@ Uint8List? _compressConnectArtwork(Uint8List bytes) {
   }
 }
 
+/// [songs] shuffled with the one at [index] first: it is the one tapped.
+/// Shuffling it away played some other song than the one picked.
+@visibleForTesting
+List<T> shuffledKeeping<T>(List<T> songs, int index) {
+  final rest = List<T>.of(songs);
+  if (index < 0 || index >= rest.length) return rest..shuffle();
+  final first = rest.removeAt(index);
+  return [first, ...rest..shuffle()];
+}
+
 @Riverpod(keepAlive: true)
 class Playback extends _$Playback {
   Player get player => ref.read(audioServiceProvider).player;
@@ -216,6 +228,7 @@ class Playback extends _$Playback {
   void _publishQueue() => state = state.copyWith(queue: List.from(_playlist));
   bool get _internetAllowed => ref.read(settingsProvider).enableInternet;
   _RemoteTap? _remoteTap;
+  VoidCallback? _heldTapListener;
   Timer? _silenceTimer;
   Timer? _songCompletionTimer;
   int _lastWidgetPositionUpdate = 0;
@@ -790,6 +803,7 @@ class Playback extends _$Playback {
     Map<String, Object?> arguments = const {},
     List<Song>? songs,
   }) {
+    _dropHeldTap();
     _showRemoteTap(command, arguments, songs);
     unawaited(
       ConnectRuntime.instance
@@ -802,10 +816,20 @@ class Playback extends _$Playback {
             );
             if (_playbackDisposed || !state.isRemoteControl) return;
             _undoRemoteTap();
+            _holdTap(command, arguments);
             ConnectPlayHere.showNoAnswer();
           }),
     );
   }
+
+  /// Names the song, not just its place: the other device's queue can have
+  /// changed since our copy of it, and `jump_to_index` then played another
+  /// song than the one tapped.
+  void _sendRemoteJump(Song song, int index) => _sendRemoteCommand(
+    'play',
+    songs: [song],
+    arguments: {'track': _connectWire(song).toJson(), 'queueIndex': index},
+  );
 
   Future<T> _runRemoteUpdate<T>(Future<T> Function() action) async {
     final previous = isRemoteUpdate;
@@ -889,6 +913,10 @@ class Playback extends _$Playback {
         isRemoteUpdate = previous;
       }
       _localStateBeforeRemote = state;
+      // A song still loading here (slow stream) must not start over the
+      // other device's: each phone then played a different song.
+      _loadGeneration++;
+      _isTransitioning = false;
       _remotePositionTimer?.cancel();
       _remotePositionTimer = null;
       ref
@@ -1202,6 +1230,7 @@ class Playback extends _$Playback {
               : List<Song>.from(_playlist);
           final requestedIndex = (message['queueIndex'] as num?)?.toInt();
           int index = -1;
+          var changed = hasQueuePayload;
           if (requestedIndex != null &&
               requestedIndex >= 0 &&
               requestedIndex < queue.length &&
@@ -1211,6 +1240,7 @@ class Playback extends _$Playback {
             index = queue.indexWhere(track.matches);
           }
           if (index < 0) {
+            changed = true;
             final resolved =
                 await _resolveConnectTrack(track) ?? track.toPlaceholderSong();
             if (hasQueuePayload || queue.isEmpty) {
@@ -1225,7 +1255,8 @@ class Playback extends _$Playback {
               index = insertAt;
             }
           }
-          _setConnectQueue(queue, index);
+          // A jump within our own queue keeps it (and its Play Next songs).
+          if (changed) _setConnectQueue(queue, index);
           await _playConnectQueueIndex(
             index,
             positionMs: (message['positionMs'] as num?)?.toInt(),
@@ -1919,7 +1950,8 @@ class Playback extends _$Playback {
 
   Future<void> playAtIndex(int index) async {
     if (_routesToRemoteDevice) {
-      _sendRemoteCommand('jump_to_index', arguments: {'index': index});
+      final song = state.queue.elementAtOrNull(index);
+      if (song != null) _sendRemoteJump(song, index);
       return;
     }
     _announce(ConnectActivityKind.picked);
@@ -2062,8 +2094,9 @@ class Playback extends _$Playback {
     int? sourcePlaylistId,
   }) {
     if (_routesToRemoteDevice) {
-      final remoteQueue = List<Song>.from(songs);
-      if (state.isShuffle) remoteQueue.shuffle();
+      final remoteQueue = state.isShuffle
+          ? shuffledKeeping(songs, initialIndex)
+          : List<Song>.from(songs);
       _sendRemoteCommand(
         'play_queue',
         songs: remoteQueue,
@@ -2782,9 +2815,9 @@ class Playback extends _$Playback {
         (item) => ConnectTrackDescriptor.fromSong(item).trackKey == songKey,
       );
       if (index >= 0 && initialPosition == null) {
-        // Song is already in the remote queue: jump directly without wiping
+        // Song is already in the remote queue: jump to it without wiping
         // or re-sending the entire queue over the socket.
-        _sendRemoteCommand('jump_to_index', arguments: {'index': index});
+        _sendRemoteJump(song, index);
         return;
       }
       _sendRemoteCommand(
@@ -2831,6 +2864,9 @@ class Playback extends _$Playback {
         return;
       }
     }
+
+    // This phone began following another one during the checks above.
+    if (_routesToRemoteDevice) return;
 
     // A song picked mid-crossfade (or mid skip fade-out) ends it: the old
     // fade would otherwise fade the new song out and swap the queued one in.
@@ -5016,6 +5052,7 @@ class Playback extends _$Playback {
   void _disposePlayback() {
     _remoteTap?.loading?.cancel();
     _remoteTap?.limit?.cancel();
+    _dropHeldTap();
     _holdTimer?.cancel();
     _firstSnapshotTimer?.cancel();
     _replanTimer?.cancel();

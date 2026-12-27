@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:looper_player/core/motion/tab_jelly.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 
@@ -174,19 +175,22 @@ Route<T> drillRoute<T>(Widget page, {RouteSettings? settings}) {
               child: ColoredBox(color: Theme.of(context).colorScheme.surface),
             ),
           ),
-          SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.06, 0),
-              end: Offset.zero,
-            ).animate(enter),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.98, end: 1.0).animate(enter),
-              child: FadeTransition(
-                opacity: content,
-                child: _coveredTransitionWithEnter(
-                  secondaryAnimation,
-                  child,
-                  enterAnimation: animation,
+          pageJellyTransition(
+            animation,
+            SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.06, 0),
+                end: Offset.zero,
+              ).animate(enter),
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.98, end: 1.0).animate(enter),
+                child: FadeTransition(
+                  opacity: content,
+                  child: _coveredTransitionWithEnter(
+                    secondaryAnimation,
+                    child,
+                    enterAnimation: animation,
+                  ),
                 ),
               ),
             ),
@@ -213,6 +217,7 @@ Widget _coveredTransitionWithEnter(
     curve: AppCurves.emphasized,
     reverseCurve: AppCurves.emphasizedExit,
   );
+  // No jelly here: two pages wobbling over each other read as a glitch.
   return SlideTransition(
     position: Tween<Offset>(
       begin: Offset.zero,
@@ -271,7 +276,11 @@ Route<T> riseRoute<T>(Widget page, {RouteSettings? settings}) {
     pageBuilder: (context, animation, secondaryAnimation) =>
         SheetBackdrop(child: page),
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-        _rise(animation, child, reduced: reduced, distance: 0.08),
+        pageJellyTransition(
+          animation,
+          _rise(animation, child, reduced: reduced, distance: 0.08),
+          axis: Axis.vertical,
+        ),
   );
 }
 

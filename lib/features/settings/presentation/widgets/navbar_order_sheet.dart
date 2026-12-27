@@ -27,7 +27,8 @@ class NavbarOrderSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(settingsProvider);
-    final classic = NavbarStyle.fromSetting(settings.navbarStyle) == NavbarStyle.classic;
+    final classic =
+        NavbarStyle.fromSetting(settings.navbarStyle) == NavbarStyle.classic;
     final visibleTabs = resolveNavTabs(settings.navTabOrder, classic: classic);
 
     return ReorderMenuSheet(
@@ -35,9 +36,9 @@ class NavbarOrderSheet extends ConsumerWidget {
       subtitle: l10n.reorderNavbarTabsHint,
       resetLabel: l10n.reset,
       onReset: () {
-        ref
-            .read(settingsProvider.notifier)
-            .updateNavTabOrder([...AppDefaults.defaultNavTabsOrder]);
+        ref.read(settingsProvider.notifier).updateNavTabOrder([
+          ...AppDefaults.defaultNavTabsOrder,
+        ]);
       },
       onReorder: (oldIndex, newIndex) {
         if (oldIndex < newIndex) newIndex -= 1;

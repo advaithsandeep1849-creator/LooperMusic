@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
@@ -405,27 +405,39 @@ class _ConnectSettingsSectionState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              ConnectHero(enabled: _enabled),
-              const SizedBox(height: AppSpacing.s20),
-              if (!widget.sheet)
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Looper Connect',
-                    textAlign: TextAlign.center,
-                    style: connectText(size: 30, weight: 600, tracking: -3.5),
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.s4),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s40),
-                child: Text(
-                  _enabled && online > 0
-                      ? l10n.connectOnlineCount(online)
-                      : l10n.connectTagline,
-                  textAlign: TextAlign.center,
-                  style: _subtitle,
-                ),
+              ConnectHero(
+                // Read from the runtime, which knows before this page has
+                // loaded its list, so the picture does not shrink on opening.
+                compact:
+                    _runtime.isEnabled &&
+                    (targets.isNotEmpty || _trusted.isNotEmpty),
+                heading: !widget.sheet || (_enabled && online > 0)
+                    ? Column(
+                        children: [
+                          if (!widget.sheet)
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'Looper Connect',
+                                textAlign: TextAlign.center,
+                                style: connectText(
+                                  size: 30,
+                                  weight: 600,
+                                  tracking: -3.5,
+                                ),
+                              ),
+                            ),
+                          if (_enabled && online > 0) ...[
+                            const SizedBox(height: AppSpacing.s4),
+                            Text(
+                              l10n.connectOnlineCount(online),
+                              textAlign: TextAlign.center,
+                              style: _subtitle,
+                            ),
+                          ],
+                        ],
+                      )
+                    : null,
               ),
               const SizedBox(height: AppSpacing.s20),
               if (_enabled)
@@ -795,11 +807,9 @@ class _ConnectSettingsSectionState
                 : 'Phone to phone with someone far away. No server or account.',
           ),
           trailing: const Icon(LucideIcons.chevronRight, size: 18),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const SheetBackdrop(child: ConnectDirectScreen()),
-            ),
-          ),
+          onTap: () => Navigator.of(
+            context,
+          ).push(drillRoute<void>(const ConnectDirectScreen())),
         ),
         const _Hairline(),
         Padding(
@@ -1105,12 +1115,9 @@ class ConnectReconnectFailed extends StatelessWidget {
                 label: l10n.connectSendNewLink,
                 icon: LucideIcons.send,
                 height: 42,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        const SheetBackdrop(child: ConnectDirectScreen()),
-                  ),
-                ),
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(drillRoute<void>(const ConnectDirectScreen())),
               ),
             ],
           ),

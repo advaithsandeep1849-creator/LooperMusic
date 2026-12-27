@@ -14,6 +14,7 @@ abstract final class AccountDataSync {
   static const accountAlbumsCacheKey = 'online_account_albums_v1';
   static const accountFavoritesCacheKey = 'online_account_favorites_v1';
   static const accountHistoryCacheKey = 'online_account_history_v1';
+  static const searchClearedCacheKey = 'online_account_search_cleared_v1';
 
   /// Bumped whenever account caches change (full sync or optimistic local edit).
   static final revision = ValueNotifier<int>(0);
@@ -350,6 +351,7 @@ abstract final class AccountDataSync {
     await LocalJsonStore.delete(accountAlbumsCacheKey);
     await LocalJsonStore.delete(accountFavoritesCacheKey);
     await LocalJsonStore.delete(accountHistoryCacheKey);
+    await LocalJsonStore.delete(searchClearedCacheKey);
     revision.value++;
   }
 }

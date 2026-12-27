@@ -328,6 +328,11 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
               ),
               const SizedBox(height: AppSpacing.s20),
               ..._body(),
+              // What people report as broken.
+              if (_step != _Step.linked) ...[
+                const SizedBox(height: AppSpacing.s16),
+                ConnectNotice(text: context.l10n.connectGoodToKnow),
+              ],
               if (_step != _Step.linked) ..._network(),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.s16),

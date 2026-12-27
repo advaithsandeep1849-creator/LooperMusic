@@ -24,13 +24,22 @@ void main() {
       expect(geometry.panelRect(1), Offset.zero & phone);
     });
 
-    test('panel grows linearly from the mini bar to the screen', () {
+    test('panel top grows linearly; side and bottom gaps close by halfway', () {
       for (double p = 0; p <= 1.0001; p += 0.05) {
         final Rect r = geometry.panelRect(p);
-        expect(phone.height - r.bottom, closeTo(118 * (1 - p), 1e-9));
-        expect(r.height, closeTo(66 + (800 - 66) * p, 1e-9));
-        expect(r.left, closeTo(15 * (1 - p), 1e-9));
+        final double gap = 1 - (p * 2).clamp(0.0, 1.0);
+        expect(phone.height - r.bottom, closeTo(118 * gap, 1e-9));
+        expect(r.top, closeTo((800 - 66 - 118) * (1 - p), 1e-9));
+        expect(r.left, closeTo(15 * gap, 1e-9));
       }
+    });
+
+    test('slide-up off keeps the earlier opening', () {
+      playerSlideUp.value = false;
+      addTearDown(() => playerSlideUp.value = true);
+      expect(geometry.panelRect(0.5).left, closeTo(7.5, 1e-9));
+      expect(FluidSectionMotion.utilityRow.opacity(0.3), 0);
+      expect(FluidSectionMotion.distance, 48);
     });
 
     test('drag travel is the distance the panel top actually moves', () {
@@ -72,30 +81,38 @@ void main() {
       expect(FluidPlayerGeometry.morphArtRadius(1, compact: true), 12.0);
     });
 
-    test('panel radius stays constant during flight and smoothly reaches 0 at full expansion', () {
-      // In flight: corners do not change (fixed at 15)
-      expect(FluidPlayerGeometry.panelRadiusAt(0.0), 15.0);
-      expect(FluidPlayerGeometry.panelRadiusAt(0.3), 15.0);
-      expect(FluidPlayerGeometry.panelRadiusAt(0.6), 15.0);
-      expect(FluidPlayerGeometry.panelRadiusAt(0.9), 15.0);
-      expect(FluidPlayerGeometry.panelRadiusAt(FluidPlayerGeometry.panelCornerProgressThreshold), 15.0);
+    test(
+      'panel radius stays constant during flight and smoothly reaches 0 at full expansion',
+      () {
+        // In flight: corners do not change (fixed at 15)
+        expect(FluidPlayerGeometry.panelRadiusAt(0.0), 15.0);
+        expect(FluidPlayerGeometry.panelRadiusAt(0.3), 15.0);
+        expect(FluidPlayerGeometry.panelRadiusAt(0.6), 15.0);
+        expect(FluidPlayerGeometry.panelRadiusAt(0.9), 15.0);
+        expect(
+          FluidPlayerGeometry.panelRadiusAt(
+            FluidPlayerGeometry.panelCornerProgressThreshold,
+          ),
+          15.0,
+        );
 
-      // Fully expanded: corners are 0 to seamlessly cover square displays
-      expect(FluidPlayerGeometry.panelRadiusAt(1.0), 0.0);
-      expect(FluidPlayerGeometry.panelRadiusAt(1.1), 0.0);
+        // Fully expanded: corners are 0 to seamlessly cover square displays
+        expect(FluidPlayerGeometry.panelRadiusAt(1.0), 0.0);
+        expect(FluidPlayerGeometry.panelRadiusAt(1.1), 0.0);
 
-      // Small drag from 1.0: smoothly transitions from 0 to 15
-      final double mid = FluidPlayerGeometry.panelRadiusAt(0.97);
-      expect(mid, closeTo(7.5, 0.1));
+        // Small drag from 1.0: smoothly transitions from 0 to 15
+        final double mid = FluidPlayerGeometry.panelRadiusAt(0.97);
+        expect(mid, closeTo(7.5, 0.1));
 
-      // Monotonic decreasing as p expands towards 1.0
-      double lastRadius = 15.0;
-      for (double p = 0.94; p <= 1.0; p += 0.005) {
-        final double r = FluidPlayerGeometry.panelRadiusAt(p);
-        expect(r, lessThanOrEqualTo(lastRadius));
-        lastRadius = r;
-      }
-    });
+        // Monotonic decreasing as p expands towards 1.0
+        double lastRadius = 15.0;
+        for (double p = 0.94; p <= 1.0; p += 0.005) {
+          final double r = FluidPlayerGeometry.panelRadiusAt(p);
+          expect(r, lessThanOrEqualTo(lastRadius));
+          lastRadius = r;
+        }
+      },
+    );
   });
 
   group('FluidSectionMotion', () {
@@ -264,15 +281,27 @@ void main() {
       return 3;
     }
 
-    for (final spring in [fluidPlayerOpenBounceSpring, fluidPlayerTapOpenSpring]) {
+    for (final spring in [
+      fluidPlayerOpenBounceSpring,
+      fluidPlayerTapOpenSpring,
+    ]) {
       expect(peak(spring, 0.0, 1.0, 0.0) - 1.0, lessThan(0.005));
       expect(settleTime(spring, 0.0, 1.0), inInclusiveRange(0.3, 0.7));
     }
-    expect(peak(fluidPlayerCloseBounceSpring, 1.0, 0.0, 0.0), greaterThan(-0.005));
-    expect(settleTime(fluidPlayerCloseBounceSpring, 1.0, 0.0), inInclusiveRange(0.3, 0.7));
+    expect(
+      peak(fluidPlayerCloseBounceSpring, 1.0, 0.0, 0.0),
+      greaterThan(-0.005),
+    );
+    expect(
+      settleTime(fluidPlayerCloseBounceSpring, 1.0, 0.0),
+      inInclusiveRange(0.3, 0.7),
+    );
     final double flick = peak(fluidPlayerOpenBounceSpring, 0.6, 1.0, 8.0);
     expect(geometry.stretchOf(flick), lessThan(geometry.stretchOpenMax));
-    expect(peak(fluidPlayerSpring, 0.6, 1.0, 6.0), lessThanOrEqualTo(1.0 + 1e-9));
+    expect(
+      peak(fluidPlayerSpring, 0.6, 1.0, 6.0),
+      lessThanOrEqualTo(1.0 + 1e-9),
+    );
   });
 
   group('FluidHorizontalSwipe', () {

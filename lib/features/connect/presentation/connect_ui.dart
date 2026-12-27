@@ -52,12 +52,10 @@ TextStyle connectText({
   Color color = Colors.white,
   double? height,
 }) => TextStyle(
-  fontFamily: AppFonts.stackSansHeadline,
-  fontFamilyFallback: AppFonts.scriptFallbackFor(AppFonts.stackSansHeadline),
+  fontFamily: AppFonts.activeFontFamily,
+  fontFamilyFallback: AppFonts.scriptFallbackFor(AppFonts.activeFontFamily),
   fontSize: size,
   fontWeight: FontWeight.values[weight ~/ 100 - 1],
-  // One variable font file: the weight is an axis.
-  fontVariations: [FontVariation('wght', weight.toDouble())],
   letterSpacing: size * tracking / 100,
   height: height,
   color: color,

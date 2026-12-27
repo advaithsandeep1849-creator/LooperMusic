@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
@@ -784,6 +785,24 @@ class ConnectPairingService {
         return null;
       },
     );
+  }
+
+  Future<void> markSeen(Set<String> deviceIds, DateTime at) async {
+    try {
+      await DbService.withRecovery<void>(
+        operation: 'updating when devices were last seen',
+        action: (database) => database.writeTxn(() async {
+          for (final device
+              in await database.trustedDevices.where().findAll()) {
+            if (!deviceIds.contains(device.deviceId)) continue;
+            device.lastSeenAt = at;
+            await database.trustedDevices.put(device);
+          }
+        }),
+      );
+    } catch (error, stack) {
+      LoggerHelper.write('Connect: could not save last seen', error, stack);
+    }
   }
 
   Future<void> _saveTrustedDevice(TrustedDevice device) async {

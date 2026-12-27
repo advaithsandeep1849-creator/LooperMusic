@@ -746,7 +746,9 @@ class _Zip extends SeekArt {
                   (5.2 +
                       _gape * 2.2 +
                       (m.ambOn
-                          ? math.sin(m.time * 5 * m.speedScale - d * 0.09 * m.freq) *
+                          ? math.sin(
+                                  m.time * 5 * m.speedScale - d * 0.09 * m.freq,
+                                ) *
                                 _gape *
                                 1.1
                           : 0)));
@@ -915,7 +917,8 @@ class _Meadow extends SeekArt {
     for (int i = 0; i < _n; i++) {
       final double want = i <= p ? 1 : 0;
       _grown[i] +=
-          (want - _grown[i]) * (m.fxOn ? _ease(hdt, want > 0 ? 0.22 : 0.12) : 1);
+          (want - _grown[i]) *
+          (m.fxOn ? _ease(hdt, want > 0 ? 0.22 : 0.12) : 1);
       final double open = flowers.contains(i) && i <= p ? 1 : 0;
       _bloom[i] += (open - _bloom[i]) * (m.fxOn ? _ease(hdt, 0.35) : 1);
       if (!m.fxOn) {
@@ -925,7 +928,10 @@ class _Meadow extends SeekArt {
       final double d = (i - p).abs();
       final double air = m.ambOn
           ? (m.style.freezeWhenPaused ? math.max(m.alive, 0.75) : m.alive) *
-                (0.2 * math.sin(m.time * 1.15 * m.speedScale - i * 0.16 * m.freq) +
+                (0.2 *
+                        math.sin(
+                          m.time * 1.15 * m.speedScale - i * 0.16 * m.freq,
+                        ) +
                     0.08 * math.sin(m.time * 2.7 * m.speedScale + i * 0.5)) *
                 m.amp
           : 0;
@@ -933,7 +939,8 @@ class _Meadow extends SeekArt {
           ? (m.speed * 3).clamp(-1.0, 1.0) * math.exp(-d / 12)
           : 0;
       if (m.beatOn && d >= before && d < _gust) {
-        _v[i] += (i < p ? -1 : 1) * (4 + m.bass * 5) * m.amp * math.exp(-d / 20);
+        _v[i] +=
+            (i < p ? -1 : 1) * (4 + m.bass * 5) * m.amp * math.exp(-d / 20);
       }
       _steps(hdt, 0.008, (h) {
         _v[i] += ((air - drag - _lean[i]) * 95 - _v[i] * 8) * h;
@@ -958,7 +965,10 @@ class _Meadow extends SeekArt {
       final double tall =
           (flower
               ? 23
-              : 7 + m.ground.soft(i / _n, 0.006) * 13 * (0.72 + _hash(i) * 0.28)) *
+              : 7 +
+                    m.ground.soft(i / _n, 0.006) *
+                        13 *
+                        (0.72 + _hash(i) * 0.28)) *
           math.min(1.08, 0.55 + 0.45 * m.amp);
       final double h = math.max(
         _mix(3, tall, g),

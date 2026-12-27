@@ -4,8 +4,6 @@ part of 'styled_player_layout.dart';
 // approved HTML mockup). Fully standalone: its own background, lyrics, queue
 // panel and menu. Positions are in the 402 x 874 design frame.
 
-const _studioFont = 'Plus Jakarta Sans';
-const _studioHeadline = 'Stack Sans Headline';
 const _studioCircle = AppColors.white5; // white 5%
 const _studioGrey = Color(0xB3FFFFFF); // white 70%: flat grey looked disabled
 // Design status bar height: top parts are measured from below it.
@@ -55,7 +53,7 @@ class _StudioLayout extends ConsumerStatefulWidget {
 }
 
 class _StudioLayoutState extends ConsumerState<_StudioLayout>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   _StudioMode _mode = _StudioMode.player;
   bool _menu = false;
 
@@ -77,6 +75,8 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
     reverseCurve: AppCurves.exit,
   );
   final ValueNotifier<bool> _menuSettled = ValueNotifier(false);
+  // The menu's one wobble per open or close; outlasts [_menuCtrl].
+  late final AnimationController _menuJelly;
 
   Playback get _playback => ref.read(playbackProvider.notifier);
 
@@ -85,6 +85,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
     super.initState();
     _expandProgress.addListener(_closeMenuWhenCollapsed);
     _menuCtrl.addStatusListener(_onMenuStatus);
+    _menuJelly = AnimationController(vsync: this, duration: kMenuJellyDuration);
   }
 
   @override
@@ -94,6 +95,7 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
     _menuSettled.dispose();
     _menuCurve.dispose();
     _menuCtrl.dispose();
+    _menuJelly.dispose();
     _idle?.cancel();
     if (_navHidden) SystemNavigationBar.setHidden(false);
     super.dispose();
@@ -122,7 +124,10 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
     if (Motion.reducedOf(context)) {
       _menuCtrl.value = open ? 1 : 0;
       _menuSettled.value = open;
-    } else if (open) {
+      return;
+    }
+    _menuJelly.forward(from: 0);
+    if (open) {
       _menuCtrl.forward();
     } else {
       _menuSettled.value = false;
@@ -814,14 +819,17 @@ class _StudioLayoutState extends ConsumerState<_StudioLayout>
             child: IgnorePointer(
               ignoring: !_menu,
               child: AnimatedBuilder(
-                animation: _menuCtrl,
+                animation: Listenable.merge([_menuCtrl, _menuJelly]),
                 builder: (context, child) {
                   if (_menuCtrl.value == 0) return const SizedBox.shrink();
                   final t = _menuCurve.value;
+                  final zoom = 0.88 + 0.12 * t;
+                  final jelly = menuJelly(_menuJelly.value);
                   return Opacity(
                     opacity: t.clamp(0.0, 1.0),
                     child: Transform.scale(
-                      scale: 0.88 + 0.12 * t,
+                      scaleX: zoom * (1 - jelly * 0.4),
+                      scaleY: zoom * (1 + jelly),
                       alignment: const Alignment(0.7, 1),
                       child: child,
                     ),
@@ -1444,7 +1452,7 @@ Widget _studioText(
   bool scroll = false,
 }) {
   final style = TextStyle(
-    fontFamily: headline ? _studioHeadline : _studioFont,
+    fontFamily: AppFonts.activeFontFamily,
     fontWeight: headline ? FontWeight.w700 : weight,
     // Headline is a variable font: drive its wght axis explicitly.
     fontVariations: headline ? [const FontVariation.weight(700)] : null,
@@ -1672,7 +1680,7 @@ class _StudioSeekState extends ConsumerState<_StudioSeek>
         (ms <= 0 ? 0.0 : (position.inMilliseconds / ms).clamp(0.0, 1.0));
     final shown = dragFraction != null ? duration * dragFraction! : position;
     final time = TextStyle(
-      fontFamily: _studioHeadline,
+      fontFamily: AppFonts.activeFontFamily,
       fontWeight: FontWeight.w500,
       // Headline is a variable font: drive its wght axis explicitly.
       fontVariations: const [FontVariation.weight(500)],

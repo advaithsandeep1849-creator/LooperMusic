@@ -1,3 +1,4 @@
+import 'package:looper_player/ui/widgets/common/player_cover.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/ui/android/player/lyrics/lyrics_route.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
@@ -463,7 +464,9 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
   @override
   Widget build(BuildContext context) {
     final song = ref.watch(playbackProvider.select((s) => s.currentSong));
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
+    final isPlaying = ref.watch(
+      playbackProvider.select((s) => s.isPlayingHere),
+    );
     final remoteArtworkBytes = ref.watch(
       playbackProvider.select((s) => s.remoteArtworkBytes),
     );
@@ -860,6 +863,14 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
         cacheWidth: (decodeWidth * dpr).toInt(),
       );
       morphStill = morphImage;
+      // In flight it must be the very picture it lands on, or the cover
+      // flicks at the end of the open (a 16:9 frame: whole vs cropped).
+      if (styledArt || !isImmersive) {
+        morphImage = PlayerCover(
+          song: song,
+          cacheWidth: (decodeWidth * dpr).toInt(),
+        );
+      }
       // The song's motion art, the same texture the real artwork plays, so
       // the handoff swaps like for like instead of cutting still -> video.
       final bool animateCover =
@@ -1265,323 +1276,353 @@ class PremiumMusicBarState extends ConsumerState<PremiumMusicBar>
                 alignment: Alignment.topLeft,
                 origin: panel.bottomCenter,
                 child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Shadow + hairline border of the panel. Only the pill style
-                  // owns a unified panel surface; sections/artglow/bare render
-                  // their own rest chrome and don't need a shadow/blur mounted
-                  // mid-gesture at p > 0.01.
-                  if (p < kFluidHandoff && barStyle == MusicBarStyle.pill)
-                    Positioned.fromRect(
-                      rect: panel,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(cornerRadius),
-                            border: Border.all(
-                              color: Colors.white.withValues(
-                                alpha: 0.05 * (1.0 - p),
+                  fit: StackFit.expand,
+                  children: [
+                    // Shadow + hairline border of the panel. Only the pill style
+                    // owns a unified panel surface; sections/artglow/bare render
+                    // their own rest chrome and don't need a shadow/blur mounted
+                    // mid-gesture at p > 0.01.
+                    if (p < kFluidHandoff && barStyle == MusicBarStyle.pill)
+                      Positioned.fromRect(
+                        rect: panel,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(cornerRadius),
+                              border: Border.all(
+                                color: Colors.white.withValues(
+                                  alpha: 0.05 * (1.0 - p),
+                                ),
+                                width: 1.2,
                               ),
-                              width: 1.2,
-                            ),
-                            boxShadow: shadowAlpha > 0
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: shadowAlpha,
+                              boxShadow: shadowAlpha > 0
+                                  ? [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: shadowAlpha,
+                                        ),
+                                        blurRadius: 15,
+                                        spreadRadius: 2,
                                       ),
-                                      blurRadius: 15,
-                                      spreadRadius: 2,
-                                    ),
-                                  ]
-                                : null,
+                                    ]
+                                  : null,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ClipRRect(
-                    clipper: _FluidPanelClipper(panelRRect),
-                    child: // While the panel moves its content leaves the accessibility
-                        // tree: one update at each end instead of every node's
-                        // geometry recomputed every frame (~10 ms a frame on
-                        // phones with any accessibility service on, e.g. a
-                        // password manager).
-                        ExcludeSemantics(
-                          excluding: p > 0.01 && p < kFluidHandoff,
-                          child: _CatchShield(
-                            absorb: () =>
-                                _dragController.isAnimating ||
-                                _dismissController.isAnimating ||
-                                _catchPointer != null,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                // 1. Minimized background. Faded through its color and
-                                // blur strength rather than an Opacity: a BackdropFilter
-                                // under an Opacity forces an extra offscreen pass.
-                                // Only pill owns this panel-wide surface; the other
-                                // styles have Colors.transparent here, so mounting a
-                                // BackdropFilter over them at p > 0.01 only ran a
-                                // wasted full-screen blur for the entire motion.
-                                if (p < kFluidHandoff &&
-                                    barStyle == MusicBarStyle.pill)
-                                  Positioned.fill(
-                                    key: const ValueKey('fluid_bg_minimized'),
-                                    child: () {
-                                      final double rest = barGlass
-                                          ? FluidBarBlur.amount(p)
-                                          : 1.0 - p;
-                                      final Widget fill = ColoredBox(
-                                        color: minimizedBgColor.withValues(
-                                          alpha: minimizedBgColor.a * rest,
-                                        ),
-                                      );
-                                      final double sigma =
-                                          (barBlurSigma * rest).roundToDouble();
-                                      if (!isBlurActive || sigma < 1.0) {
-                                        return fill;
-                                      }
-                                      return BackdropFilter(
-                                        filter: ImageFilter.blur(
-                                          sigmaX: sigma,
-                                          sigmaY: sigma,
-                                        ),
-                                        child: fill,
-                                      );
-                                    }(),
-                                  ),
-
-                                // 2. Expanded background, pinned to the screen. Laid out
-                                // taller than the screen so lifting it with the open-end
-                                // stretch never exposes a strip at the bottom.
-                                Positioned(
-                                  key: const ValueKey('fluid_bg_expanded'),
-                                  left: 0,
-                                  top: 0,
-                                  right: 0,
-                                  bottom: -geometry.stretchOpenMax,
-                                  child: Transform.translate(
-                                    offset: Offset(0, -lift),
-                                    child: _fluidLayer(
-                                      visible: p > 0.01,
-                                      tickers: p > 0.01,
-                                      child: Opacity(
-                                        opacity: barGlass
-                                            ? FluidBarBlur.backgroundOpacity(p)
-                                            : p,
-                                        child: expandedBackground,
-                                      ),
+                    ClipRRect(
+                      clipper: _FluidPanelClipper(panelRRect),
+                      child: // While the panel moves its content leaves the accessibility
+                          // tree: one update at each end instead of every node's
+                          // geometry recomputed every frame (~10 ms a frame on
+                          // phones with any accessibility service on, e.g. a
+                          // password manager).
+                          ExcludeSemantics(
+                            excluding: p > 0.01 && p < kFluidHandoff,
+                            child: _CatchShield(
+                              absorb: () =>
+                                  _dragController.isAnimating ||
+                                  _dismissController.isAnimating ||
+                                  _catchPointer != null,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  // 1. Minimized background. Faded through its color and
+                                  // blur strength rather than an Opacity: a BackdropFilter
+                                  // under an Opacity forces an extra offscreen pass.
+                                  // Only pill owns this panel-wide surface; the other
+                                  // styles have Colors.transparent here, so mounting a
+                                  // BackdropFilter over them at p > 0.01 only ran a
+                                  // wasted full-screen blur for the entire motion.
+                                  if (p < kFluidHandoff &&
+                                      barStyle == MusicBarStyle.pill)
+                                    Positioned.fill(
+                                      key: const ValueKey('fluid_bg_minimized'),
+                                      child: () {
+                                        final double rest = barGlass
+                                            ? FluidBarBlur.amount(p)
+                                            : 1.0 - p;
+                                        final Widget fill = ColoredBox(
+                                          color: minimizedBgColor.withValues(
+                                            alpha: minimizedBgColor.a * rest,
+                                          ),
+                                        );
+                                        final double sigma =
+                                            (barBlurSigma * rest)
+                                                .roundToDouble();
+                                        if (!isBlurActive || sigma < 1.0) {
+                                          return fill;
+                                        }
+                                        return BackdropFilter(
+                                          filter: ImageFilter.blur(
+                                            sigmaX: sigma,
+                                            sigmaY: sigma,
+                                          ),
+                                          child: fill,
+                                        );
+                                      }(),
                                     ),
-                                  ),
-                                ),
 
-                                // 3. Mini bar content, riding the panel's top-left corner.
-                                Positioned(
-                                  key: const ValueKey('fluid_mini'),
-                                  left: 0,
-                                  top: 0,
-                                  width: geometry.miniWidth,
-                                  height: FluidPlayerGeometry.miniHeight,
-                                  child: Transform.translate(
-                                    offset: geometry.miniOrigin(
-                                      p,
-                                      stretch: stretch,
-                                      horizontalOffset: hOffset,
-                                    ),
-                                    child: _fluidLayer(
-                                      visible: p < 0.34,
-                                      tickers: p < 0.34,
-                                      child: Opacity(
-                                        opacity: (1.0 - p * 3.0).clamp(
-                                          0.0,
-                                          1.0,
-                                        ),
-                                        child: miniContent,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // 4. Expanded player, pinned to the screen. Kept mounted
-                                // while collapsed so expanding never builds it, decodes
-                                // its images or loads its icons mid-motion; its tickers
-                                // (squiggle, marquee) only run once it has settled open.
-                                Positioned.fill(
-                                  key: const ValueKey('fluid_expanded'),
-                                  child: Transform.translate(
-                                    offset: Offset(0, -lift),
-                                    // Tickers on as soon as it shows: Riverpod
-                                    // pauses a widget's subscriptions while its
-                                    // TickerMode is off, so holding them until
-                                    // p >= 0.99 kept the player on stale state
-                                    // (old seek position, old layout) through the
-                                    // whole open, then it snapped after landing.
-                                    child: _fluidLayer(
-                                      visible: p > 0.01,
-                                      tickers: p > 0.01,
-                                      child: expandedPlayer,
-                                    ),
-                                  ),
-                                ),
-
-                                // 4b. Easter egg in the strip the open-end stretch
-                                // uncovers under the player.
-                                if (lift > 1.0)
+                                  // 2. Expanded background, pinned to the screen. Laid out
+                                  // taller than the screen so lifting it with the open-end
+                                  // stretch never exposes a strip at the bottom.
                                   Positioned(
+                                    key: const ValueKey('fluid_bg_expanded'),
                                     left: 0,
+                                    top: 0,
                                     right: 0,
-                                    bottom: 0,
-                                    height: lift,
-                                    child: _ThanksStrip(
-                                      reveal: lift / geometry.stretchOpenMax,
-                                      height: geometry.stretchOpenMax,
+                                    bottom: -geometry.stretchOpenMax,
+                                    child: Transform.translate(
+                                      offset: Offset(0, -lift),
+                                      child: _fluidLayer(
+                                        visible: p > 0.01,
+                                        tickers: p > 0.01,
+                                        // Solid early: at opacity p, Home showed
+                                        // through an empty-looking box.
+                                        child: Opacity(
+                                          opacity:
+                                              barGlass || playerSlideUp.value
+                                              ? FluidBarBlur.backgroundOpacity(
+                                                  p,
+                                                )
+                                              : p,
+                                          child: expandedBackground,
+                                        ),
+                                      ),
                                     ),
                                   ),
 
-                                // 5. Morphing album art (flying/scaling between layouts).
-                                if (morphImage != null && p < kFluidHandoff)
-                                  () {
-                                    if (isImmersive) {
-                                      // In immersive mode, the artwork fills the top
-                                      // of the expanded player (ImmersiveHeroArt) without
-                                      // a morphing rounded rectangle or drop shadow.
-                                      // The mini-bar thumbnail simply fades out with
-                                      // the mini-bar content (p < 0.34) riding the panel.
-                                      if (p >= 0.34) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      final double miniFade = (1.0 - p * 3.0)
-                                          .clamp(0.0, 1.0);
-                                      final double miniSize =
-                                          FluidPlayerGeometry.miniArtSize(
-                                            compact: isCompact,
-                                          );
-                                      final double miniTop =
-                                          FluidPlayerGeometry.miniArtTop(
-                                            compact: isCompact,
-                                          );
-                                      final Offset origin = geometry.miniOrigin(
+                                  // 3. Mini bar content, riding the panel's top-left corner.
+                                  Positioned(
+                                    key: const ValueKey('fluid_mini'),
+                                    left: 0,
+                                    top: 0,
+                                    width: geometry.miniWidth,
+                                    height: FluidPlayerGeometry.miniHeight,
+                                    child: Transform.translate(
+                                      offset: geometry.miniOrigin(
                                         p,
                                         stretch: stretch,
                                         horizontalOffset: hOffset,
-                                      );
-                                      return Positioned(
-                                        key: const ValueKey('fluid_morph_art'),
-                                        left:
-                                            origin.dx +
-                                            FluidPlayerGeometry.miniArtLeft,
-                                        top: origin.dy + miniTop,
-                                        width: miniSize,
-                                        height: miniSize,
-                                        child: IgnorePointer(
-                                          child: Opacity(
-                                            opacity: miniFade,
-                                            child: ClipRRect(
-                                              borderRadius: BorderRadius.circular(
-                                                FluidPlayerGeometry.miniArtRadius(
-                                                  compact: isCompact,
-                                                  round: isRoundArt,
-                                                ),
-                                              ),
-                                              child: p > 0.01
-                                                  ? morphImage!
-                                                  : morphStill!,
-                                            ),
+                                      ),
+                                      child: _fluidLayer(
+                                        visible: p < 0.34,
+                                        tickers: p < 0.34,
+                                        child: Opacity(
+                                          opacity: (1.0 - p * 3.0).clamp(
+                                            0.0,
+                                            1.0,
                                           ),
-                                        ),
-                                      );
-                                    }
-                                    final Rect art = geometry.morphArtRect(
-                                      p,
-                                      expandedArtRect,
-                                      stretch: stretch,
-                                      horizontalOffset: hOffset,
-                                      compact: isCompact,
-                                    );
-                                    final double artDimension =
-                                        expandedArtRect.width;
-                                    final double scale =
-                                        art.width / artDimension;
-                                    // The real artwork's drop shadow, faded in over the
-                                    // last stretch so it doesn't pop in at the handoff.
-                                    // In the unscaled box, like the radius.
-                                    final double shadowT = ((p - 0.6) / 0.39)
-                                        .clamp(0.0, 1.0)
-                                        .toDouble();
-                                    return Positioned(
-                                      key: const ValueKey('fluid_morph_art'),
-                                      left: 0,
-                                      top: 0,
-                                      width: artDimension,
-                                      height: artDimension,
-                                      child: IgnorePointer(
-                                        child: Transform(
-                                          transform:
-                                              Matrix4.translationValues(
-                                                art.left,
-                                                art.top,
-                                                0,
-                                              )..scaleByDouble(
-                                                scale,
-                                                scale,
-                                                1.0,
-                                                1.0,
-                                              ),
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(
-                                                FluidPlayerGeometry.morphArtRadius(
-                                                      p,
-                                                      compact: isCompact,
-                                                      round: isRoundArt,
-                                                    ) /
-                                                    scale,
-                                              ),
-                                              boxShadow: shadowT > 0
-                                                  ? [
-                                                      BoxShadow(
-                                                        color: Colors.black
-                                                            .withValues(
-                                                              alpha:
-                                                                  0.4 * shadowT,
-                                                            ),
-                                                        blurRadius: 16 / scale,
-                                                        spreadRadius:
-                                                            -6 / scale,
-                                                        offset: Offset(
-                                                          0,
-                                                          10 / scale,
-                                                        ),
-                                                      ),
-                                                    ]
-                                                  : null,
-                                            ),
-                                            child: ClipRRect(
-                                              // Radius is in the unscaled box, so divide
-                                              // by the scale to get the on-screen radius.
-                                              borderRadius: BorderRadius.circular(
-                                                FluidPlayerGeometry.morphArtRadius(
-                                                      p,
-                                                      compact: isCompact,
-                                                      round: isRoundArt,
-                                                    ) /
-                                                    scale,
-                                              ),
-                                              child: p > 0.01
-                                                  ? morphImage!
-                                                  : morphStill!,
-                                            ),
-                                          ),
+                                          child: miniContent,
                                         ),
                                       ),
-                                    );
-                                  }(),
-                              ],
+                                    ),
+                                  ),
+
+                                  // 4. Expanded player. Kept mounted
+                                  // while collapsed so expanding never builds it, decodes
+                                  // its images or loads its icons mid-motion; its tickers
+                                  // (squiggle, marquee) only run once it has settled open.
+                                  Positioned.fill(
+                                    key: const ValueKey('fluid_expanded'),
+                                    // With the art at the top (immersive and the
+                                    // styled layouts) the player rides the panel's
+                                    // top edge: pinned to the screen, the cover
+                                    // stayed clipped away until late in the open.
+                                    child: Transform.translate(
+                                      offset: Offset(
+                                        0,
+                                        (isImmersive && playerSlideUp.value
+                                                ? geometry.collapsedTop *
+                                                      (1 - p)
+                                                : 0.0) -
+                                            lift,
+                                      ),
+                                      // Tickers on as soon as it shows: Riverpod
+                                      // pauses a widget's subscriptions while its
+                                      // TickerMode is off, so holding them until
+                                      // p >= 0.99 kept the player on stale state
+                                      // (old seek position, old layout) through the
+                                      // whole open, then it snapped after landing.
+                                      child: _fluidLayer(
+                                        visible: p > 0.01,
+                                        tickers: p > 0.01,
+                                        child: Opacity(
+                                          opacity:
+                                              isImmersive && playerSlideUp.value
+                                              ? FluidBarBlur.backgroundOpacity(
+                                                  p,
+                                                )
+                                              : 1,
+                                          child: expandedPlayer,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                  // 4b. Easter egg in the strip the open-end stretch
+                                  // uncovers under the player.
+                                  if (lift > 1.0)
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 0,
+                                      height: lift,
+                                      child: _ThanksStrip(
+                                        reveal: lift / geometry.stretchOpenMax,
+                                        height: geometry.stretchOpenMax,
+                                      ),
+                                    ),
+
+                                  // 5. Morphing album art (flying/scaling between layouts).
+                                  if (morphImage != null && p < kFluidHandoff)
+                                    () {
+                                      if (isImmersive) {
+                                        // In immersive mode, the artwork fills the top
+                                        // of the expanded player (ImmersiveHeroArt) without
+                                        // a morphing rounded rectangle or drop shadow.
+                                        // The mini-bar thumbnail simply fades out with
+                                        // the mini-bar content (p < 0.34) riding the panel.
+                                        if (p >= 0.34) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        final double miniFade = (1.0 - p * 3.0)
+                                            .clamp(0.0, 1.0);
+                                        final double miniSize =
+                                            FluidPlayerGeometry.miniArtSize(
+                                              compact: isCompact,
+                                            );
+                                        final double miniTop =
+                                            FluidPlayerGeometry.miniArtTop(
+                                              compact: isCompact,
+                                            );
+                                        final Offset origin = geometry
+                                            .miniOrigin(
+                                              p,
+                                              stretch: stretch,
+                                              horizontalOffset: hOffset,
+                                            );
+                                        return Positioned(
+                                          key: const ValueKey(
+                                            'fluid_morph_art',
+                                          ),
+                                          left:
+                                              origin.dx +
+                                              FluidPlayerGeometry.miniArtLeft,
+                                          top: origin.dy + miniTop,
+                                          width: miniSize,
+                                          height: miniSize,
+                                          child: IgnorePointer(
+                                            child: Opacity(
+                                              opacity: miniFade,
+                                              child: ClipRRect(
+                                                borderRadius: BorderRadius.circular(
+                                                  FluidPlayerGeometry.miniArtRadius(
+                                                    compact: isCompact,
+                                                    round: isRoundArt,
+                                                  ),
+                                                ),
+                                                child: p > 0.01
+                                                    ? morphImage!
+                                                    : morphStill!,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      final Rect art = geometry.morphArtRect(
+                                        p,
+                                        expandedArtRect,
+                                        stretch: stretch,
+                                        horizontalOffset: hOffset,
+                                        compact: isCompact,
+                                      );
+                                      final double artDimension =
+                                          expandedArtRect.width;
+                                      final double scale =
+                                          art.width / artDimension;
+                                      // The real artwork's drop shadow, faded in over the
+                                      // last stretch so it doesn't pop in at the handoff.
+                                      // In the unscaled box, like the radius.
+                                      final double shadowT = ((p - 0.6) / 0.39)
+                                          .clamp(0.0, 1.0)
+                                          .toDouble();
+                                      return Positioned(
+                                        key: const ValueKey('fluid_morph_art'),
+                                        left: 0,
+                                        top: 0,
+                                        width: artDimension,
+                                        height: artDimension,
+                                        child: IgnorePointer(
+                                          child: Transform(
+                                            transform:
+                                                Matrix4.translationValues(
+                                                  art.left,
+                                                  art.top,
+                                                  0,
+                                                )..scaleByDouble(
+                                                  scale,
+                                                  scale,
+                                                  1.0,
+                                                  1.0,
+                                                ),
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                borderRadius: BorderRadius.circular(
+                                                  FluidPlayerGeometry.morphArtRadius(
+                                                        p,
+                                                        compact: isCompact,
+                                                        round: isRoundArt,
+                                                      ) /
+                                                      scale,
+                                                ),
+                                                boxShadow: shadowT > 0
+                                                    ? [
+                                                        BoxShadow(
+                                                          color: Colors.black
+                                                              .withValues(
+                                                                alpha:
+                                                                    0.4 *
+                                                                    shadowT,
+                                                              ),
+                                                          blurRadius:
+                                                              16 / scale,
+                                                          spreadRadius:
+                                                              -6 / scale,
+                                                          offset: Offset(
+                                                            0,
+                                                            10 / scale,
+                                                          ),
+                                                        ),
+                                                      ]
+                                                    : null,
+                                              ),
+                                              child: ClipRRect(
+                                                // Radius is in the unscaled box, so divide
+                                                // by the scale to get the on-screen radius.
+                                                borderRadius: BorderRadius.circular(
+                                                  FluidPlayerGeometry.morphArtRadius(
+                                                        p,
+                                                        compact: isCompact,
+                                                        round: isRoundArt,
+                                                      ) /
+                                                      scale,
+                                                ),
+                                                child: p > 0.01
+                                                    ? morphImage!
+                                                    : morphStill!,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }(),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                  ),
-                ],
+                    ),
+                  ],
                 ),
               );
             },

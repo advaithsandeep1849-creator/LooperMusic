@@ -1,3 +1,4 @@
+import 'package:looper_player/core/motion/tab_jelly.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
@@ -33,9 +34,11 @@ void showApkUpdateSheet(BuildContext context) {
     builder: (sheetContext) {
       final routeAnim = ModalRoute.of(sheetContext)?.animation;
       const sheet = ApkUpdateSheet();
-      return routeAnim != null
-          ? FrozenByAnimations(animations: [routeAnim], child: sheet)
-          : sheet;
+      return SheetJelly(
+        child: routeAnim != null
+            ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+            : sheet,
+      );
     },
   );
 }
@@ -139,7 +142,7 @@ List<InlineSpan> changelogSpans(String text) {
       spans.add(
         TextSpan(
           text: code,
-          style: const TextStyle(fontFamily: 'monospace'),
+          style: TextStyle(fontFamily: AppFonts.activeFontFamily),
         ),
       );
     } else if (m.group(3) case final label?) {
@@ -165,7 +168,7 @@ class _Changelog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = AppFonts.familyStyle(
-      AppFonts.stackSansText,
+      AppFonts.activeFontFamily,
       fontSize: 15,
       fontWeight: FontWeight.normal,
       height: 1.4,
@@ -292,7 +295,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                               ? l10n.updateAlreadyLatest
                               : l10n.updateAvailable,
                           style: AppFonts.familyStyle(
-                            AppFonts.stackSansText,
+                            AppFonts.activeFontFamily,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: Colors.white.withValues(alpha: 0.25),
@@ -306,7 +309,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                               TextSpan(
                                 text: 'v',
                                 style: AppFonts.familyStyle(
-                                  AppFonts.stackSansText,
+                                  AppFonts.activeFontFamily,
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -315,7 +318,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                               TextSpan(
                                 text: displayVersion,
                                 style: AppFonts.familyStyle(
-                                  AppFonts.stackSansText,
+                                  AppFonts.activeFontFamily,
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -373,7 +376,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                   Text(
                     l10n.updateWhatChangedOn(changelogVersion),
                     style: AppFonts.familyStyle(
-                      AppFonts.dmSans,
+                      AppFonts.activeFontFamily,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: Colors.white.withValues(alpha: 0.3),
@@ -469,7 +472,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                             child: Text(
                               l10n.updateOpenInWeb,
                               style: AppFonts.familyStyle(
-                                AppFonts.stackSansText,
+                                AppFonts.activeFontFamily,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white.withValues(alpha: 0.6),
@@ -499,7 +502,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                             child: Text(
                               l10n.updateNoThanks,
                               style: AppFonts.familyStyle(
-                                AppFonts.stackSansText,
+                                AppFonts.activeFontFamily,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white.withValues(alpha: 0.6),
@@ -553,7 +556,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             Text(
               '${l10n.updateDownloading} (${l10n.cancel})',
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -578,7 +581,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             Text(
               l10n.updateVerifying,
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -603,7 +606,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             Text(
               l10n.updateWaitingForInstaller,
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -616,7 +619,7 @@ class ApkUpdateSheet extends ConsumerWidget {
         return Text(
           l10n.retry,
           style: AppFonts.familyStyle(
-            AppFonts.stackSansText,
+            AppFonts.activeFontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -630,7 +633,7 @@ class ApkUpdateSheet extends ConsumerWidget {
         return Text(
           l10n.updateInstallHere,
           style: AppFonts.familyStyle(
-            AppFonts.stackSansText,
+            AppFonts.activeFontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -702,7 +705,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                 child: Text(
                   'Release Details',
                   style: AppFonts.familyStyle(
-                    AppFonts.stackSansText,
+                    AppFonts.activeFontFamily,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -728,7 +731,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                   Text(
                     'SHA-256 Checksum',
                     style: AppFonts.familyStyle(
-                      AppFonts.dmSans,
+                      AppFonts.activeFontFamily,
                       fontSize: 12,
                       color: Colors.white54,
                     ),
@@ -748,8 +751,8 @@ class ApkUpdateSheet extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             asset.sha256!,
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
+                            style: TextStyle(
+                              fontFamily: AppFonts.activeFontFamily,
                               fontSize: 11,
                               color: Colors.white70,
                             ),
@@ -825,7 +828,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             child: Text(
               label,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 13,
                 color: Colors.white38,
               ),
@@ -835,7 +838,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             child: Text(
               value,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 13,
                 color: Colors.white,
                 fontWeight: FontWeight.w500,
@@ -885,7 +888,7 @@ class _UpdateProgressStatus extends StatelessWidget {
                   child: Text(
                     l10n.updateDownloading,
                     style: AppFonts.familyStyle(
-                      AppFonts.dmSans,
+                      AppFonts.activeFontFamily,
                       fontSize: 12,
                       color: Colors.white70,
                     ),
@@ -896,7 +899,7 @@ class _UpdateProgressStatus extends StatelessWidget {
                       ? amount
                       : '$amount · ${(progress * 100).round()}%',
                   style: AppFonts.familyStyle(
-                    AppFonts.dmSans,
+                    AppFonts.activeFontFamily,
                     fontSize: 12,
                     color: Colors.white54,
                   ),
@@ -922,7 +925,7 @@ class _UpdateProgressStatus extends StatelessWidget {
             Text(
               l10n.updateVerifying,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 12,
                 color: Colors.white70,
               ),
@@ -946,7 +949,7 @@ class _UpdateProgressStatus extends StatelessWidget {
             Text(
               l10n.updateWaitingForInstaller,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 12,
                 color: Colors.white70,
               ),
@@ -961,7 +964,7 @@ class _UpdateProgressStatus extends StatelessWidget {
             Text(
               _errorText(l10n, update.error),
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 13,
                 color: Colors.redAccent,
               ),
@@ -973,7 +976,7 @@ class _UpdateProgressStatus extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppFonts.familyStyle(
-                  AppFonts.dmSans,
+                  AppFonts.activeFontFamily,
                   fontSize: 11,
                   color: Colors.white38,
                 ),

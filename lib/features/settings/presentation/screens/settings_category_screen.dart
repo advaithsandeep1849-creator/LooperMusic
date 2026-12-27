@@ -185,6 +185,7 @@ class SettingsCategoryScreen extends ConsumerWidget {
             const UiScaleTile(),
             const LetterSpacingTile(),
             const UseNewFontTile(),
+            const ImportFontTile(),
             sub(settings.useNewFont, const [
               FontFamilySelectionTile(),
               FontWeightSelectionTile(),
@@ -265,7 +266,8 @@ class SettingsCategoryScreen extends ConsumerWidget {
               playerStyle,
               part: false,
             ),
-            if (!sheet) const JellyPlayerTile(),
+            const PlayerSlideUpTile(),
+            const JellyPlayerTile(),
             if (settings.showPlayerLyricLine(playerStyle)) ...[
               demo(SettingsDemoKind.lyricLine, const PlayerLyricLineTile()),
               if (classic && settings.playerLyricLine)
@@ -424,7 +426,10 @@ class SettingsCategoryScreen extends ConsumerWidget {
       ];
     } else if (categoryId == 'connect') {
       sections = [
-        (title: 'Looper Connect', tiles: [ConnectSettingsSection(sheet: sheet)]),
+        (
+          title: 'Looper Connect',
+          tiles: [ConnectSettingsSection(sheet: sheet)],
+        ),
       ];
     } else if (categoryId == 'playback') {
       // "Miscellaneous".

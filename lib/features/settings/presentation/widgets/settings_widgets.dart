@@ -952,7 +952,7 @@ class SettingsNavRow extends StatelessWidget {
 /// doesn't set its own style (chips, dialogs, default list text).
 TextTheme _settingsText(TextTheme t) {
   TextStyle? z(TextStyle? s) =>
-      s?.copyWith(fontFamily: AppFonts.dmSans, letterSpacing: 0);
+      s?.copyWith(fontFamily: AppFonts.activeFontFamily);
   return t.copyWith(
     displayLarge: z(t.displayLarge),
     displayMedium: z(t.displayMedium),

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:looper_player/core/providers/providers.dart';
@@ -18,6 +18,7 @@ import 'connect_peer.dart';
 import 'connect_requests.dart';
 import 'presentation/connect_chat_sheet.dart';
 import 'presentation/connect_direct_screen.dart';
+import 'presentation/connect_ipv6_sheet.dart';
 import 'presentation/connect_pair_screen.dart';
 import 'connect_runtime.dart';
 import 'presentation/connect_pill.dart';
@@ -238,6 +239,12 @@ class ConnectLinkHandler with WidgetsBindingObserver {
           deviceId: device.deviceId,
         );
       }
+      ..onIpv6Problem = (hasAddress) {
+        final context = _navigator?.currentState?.overlay?.context;
+        if (context == null || !visible()) return false;
+        unawaited(showConnectIpv6Sheet(context, hasAddress: hasAddress));
+        return true;
+      }
       ..onModeChangedByPeer = (device, direction) {
         if (!visible()) return;
         ConnectPill.showMode(direction, device);
@@ -389,9 +396,7 @@ class ConnectLinkHandler with WidgetsBindingObserver {
         return;
       }
       unawaited(
-        navigator.push(
-          MaterialPageRoute<void>(builder: (_) => SheetBackdrop(child: screen)),
-        ),
+        navigator.push(drillRoute<void>(screen)),
       );
     }
 

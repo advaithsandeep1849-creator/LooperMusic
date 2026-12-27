@@ -469,6 +469,12 @@ extension _SettingsSearch on _SettingsViewState {
         category: '${l10n.catPlayerInterface} · ${l10n.themeGroupFonts}',
         widget: const UseNewFontTile(),
       ),
+      SettingsSearchItem(
+        title: l10n.importFont,
+        subtitle: l10n.importFontDesc,
+        category: '${l10n.catPlayerInterface} · ${l10n.themeGroupFonts}',
+        widget: const ImportFontTile(),
+      ),
       if (settings.useNewFont) ...[
         SettingsSearchItem(
           title: l10n.selectFontFamily,
@@ -528,6 +534,12 @@ extension _SettingsSearch on _SettingsViewState {
         subtitle: l10n.selectAppLanguage,
         category: '${l10n.catMisc} · ${l10n.sectionApp}',
         widget: const LanguageTile(),
+      ),
+      SettingsSearchItem(
+        title: l10n.playerSlideUp,
+        subtitle: l10n.playerSlideUpDesc,
+        category: '${l10n.nowPlaying} · ${l10n.sectionPlayer}',
+        widget: const PlayerSlideUpTile(),
       ),
       SettingsSearchItem(
         title: l10n.jellyPlayer,

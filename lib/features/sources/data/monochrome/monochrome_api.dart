@@ -51,6 +51,10 @@ class MonochromeApi {
   static const _probeBodyTimeout = Duration(milliseconds: 250);
   static const _probeTtl = Duration(minutes: 10);
   static const _rateLimitCooldown = Duration(minutes: 2);
+  // A 401 came back for the same songs on every play (27 in one log), and
+  // several songs in a row means the service is refusing us altogether.
+  static const _refusedTtl = Duration(minutes: 30);
+  static const _refusalsBeforeQuiet = 3;
 
   static const userAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
@@ -62,6 +66,7 @@ class MonochromeApi {
   };
 
   DateTime? _quietUntil;
+  int _refusals = 0;
   final _probeCache = <String, _CachedProbe>{};
 
   bool get isRateLimited =>
@@ -91,7 +96,7 @@ class MonochromeApi {
   Future<List<MonochromeTrack>> search(String query, {int limit = 10}) async {
     if (isRateLimited) {
       throw http.ClientException(
-        'Monochrome rate-limited, cooling down',
+        'Monochrome cooling down',
         searchUri(query, limit: limit),
       );
     }
@@ -123,7 +128,9 @@ class MonochromeApi {
   Future<ProbeResult> probeStream(String url, {http.Client? client}) async {
     final now = DateTime.now();
     final cached = _probeCache[url];
-    if (cached != null && now.difference(cached.at) < _probeTtl) {
+    if (cached != null &&
+        now.difference(cached.at) <
+            (cached.result.rejected ? _refusedTtl : _probeTtl)) {
       return cached.result;
     }
     const claimed = StreamFormat(codec: 'flac');
@@ -138,12 +145,21 @@ class MonochromeApi {
       }
       if (streamed.statusCode >= 400) {
         await streamed.stream.drain<void>().catchError((_) {});
-        return ProbeResult(
+        final refused = ProbeResult(
           format: claimed,
           rejected: true,
           rejectReason: 'HTTP ${streamed.statusCode}',
         );
+        if (streamed.statusCode == 401) {
+          _probeCache[url] = _CachedProbe(refused, now);
+          if (++_refusals >= _refusalsBeforeQuiet) {
+            _refusals = 0;
+            _quietUntil = now.add(_refusedTtl);
+          }
+        }
+        return refused;
       }
+      _refusals = 0;
 
       final seekable = streamed.statusCode == 206;
       int? totalBytes;

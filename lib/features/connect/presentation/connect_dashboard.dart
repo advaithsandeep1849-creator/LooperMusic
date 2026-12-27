@@ -1,3 +1,4 @@
+import 'package:looper_player/core/theme/app_fonts.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -116,8 +117,8 @@ class _ConnectDashboardState extends State<ConnectDashboard>
                 const SizedBox(height: 20),
                 Text(
                   widget.enabled ? 'On air.' : 'Standby.',
-                  style: const TextStyle(
-                    fontFamily: 'Space Grotesk',
+                  style: TextStyle(
+                    fontFamily: AppFonts.activeFontFamily,
                     color: _ink,
                     fontSize: 56,
                     height: 1,

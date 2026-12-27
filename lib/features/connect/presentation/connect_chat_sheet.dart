@@ -5,11 +5,15 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:looper_player/core/utils/motion.dart';
+import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
+import 'package:looper_player/ui/widgets/common/optimized_image.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -17,6 +21,7 @@ import '../connect_chat_notification.dart';
 import '../connect_profile.dart';
 import '../connect_room.dart';
 import '../connect_runtime.dart';
+import '../connect_song_link.dart';
 import 'connect_group_map.dart';
 import 'connect_ui.dart';
 
@@ -60,9 +65,21 @@ class _ConnectChatSheetState extends State<ConnectChatSheet> {
     onSent: _toNewest,
   );
 
+  /// Behind another app or with the screen off nobody reads, or is here.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => widget.room.isOnScreen = false,
+      onShow: () {
+        widget.room
+          ..isOnScreen = true
+          ..markRead();
+        ConnectChatNotification.hide();
+      },
+    );
     widget.room.isOnScreen = true;
     ConnectChatNotification.hide();
     unawaited(widget.room.load());
@@ -72,6 +89,7 @@ class _ConnectChatSheetState extends State<ConnectChatSheet> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     widget.room.isOnScreen = false;
     _scroll.dispose();
     super.dispose();
@@ -303,14 +321,25 @@ class _Members extends StatelessWidget {
       ConnectRuntime.instance,
       ConnectRuntime.instance.group,
       ConnectProfiles.instance,
+      room.here,
     ]),
     builder: (context, _) {
       final group = ConnectRuntime.instance.group;
+      final here = {for (final t in room.here.value) t.id};
       // Also those only linked with someone else in the group.
       final ids = {
         ...room.linked(),
         for (final m in group.members.skip(1)) m.id,
-      }.toList()..sort();
+        ...here,
+      }.toList();
+      // Those in the chat first, so theirs are the faces that show.
+      ids.sort((a, b) {
+        final first = (here.contains(b) ? 1 : 0) - (here.contains(a) ? 1 : 0);
+        return first != 0 ? first : a.compareTo(b);
+      });
+      String name(String id) => group.member(id) == null
+          ? room.nameOf(id, 'Looper')
+          : connectMemberName(group, id);
       final faces = <String?>[null, ...ids.take(3)];
       return Container(
         padding: const EdgeInsetsDirectional.fromSTEB(
@@ -329,9 +358,12 @@ class _Members extends StatelessWidget {
                   for (final (i, id) in faces.indexed)
                     PositionedDirectional(
                       start: _step * i,
-                      child: ConnectFace(
-                        deviceId: id,
-                        fallbackIcon: LucideIcons.smartphone,
+                      child: ConnectOnlineDot(
+                        online: here.contains(id),
+                        child: ConnectFace(
+                          deviceId: id,
+                          fallbackIcon: LucideIcons.smartphone,
+                        ),
                       ),
                     ),
                 ],
@@ -349,12 +381,11 @@ class _Members extends StatelessWidget {
                   Text(
                     ids.isEmpty
                         ? context.l10n.connectChatNobody
-                        : [
-                            for (final id in ids)
-                              group.member(id) == null
-                                  ? room.nameOf(id, 'Looper')
-                                  : connectMemberName(group, id),
-                          ].join(', '),
+                        : here.isEmpty
+                        ? ids.map(name).join(', ')
+                        : context.l10n.connectChatHere(
+                            ids.where(here.contains).map(name).join(', '),
+                          ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: connectSubtitleStyle.copyWith(height: 20 / 14),
@@ -1075,25 +1106,40 @@ class _MessageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mine = message.isMine;
     final quote = message.replyTo;
-    final big = quote == null && _isBigEmoji(message.text);
+    final lyrics = message.lyrics;
+    final big =
+        quote == null && lyrics == null && _isBigEmoji(message.text);
     final still = Motion.reducedOf(context);
-    const fill = ConnectColors.card;
+    final fill = lyrics == null ? ConnectColors.card : Color(lyrics.background);
+    // Readable on whatever colour the sender picked for the card.
+    final ink = fill.computeLuminance() > 0.4 ? Colors.black : Colors.white;
+    final faint = lyrics == null
+        ? ConnectColors.secondary
+        : ink.withValues(alpha: 0.6);
     final color = big
         ? (flashing ? ConnectColors.track : ConnectColors.sheet)
         : flashing
         ? Color.lerp(fill, Colors.white, 0.25)!
         : fill;
 
-    final text = Text(
-      message.text,
-      style: big
-          ? const TextStyle(fontSize: 44, height: 1.15)
-          : connectText(size: 16, tracking: -3, height: 1.3),
-    );
+    final link = lyrics == null ? findSongLink(message.text) : null;
+    final text = lyrics != null
+        ? _Lyrics(text: message.text, card: lyrics, ink: ink)
+        : link != null
+        ? _SongLink(text: message.text, link: link)
+        : Text(
+            message.text,
+            style: big
+                ? const TextStyle(fontSize: 44, height: 1.15)
+                : connectText(size: 16, tracking: -3, height: 1.3),
+          );
     final meta = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(_time(context, message.at), style: _small),
+        Text(
+          _time(context, message.at),
+          style: _small.copyWith(color: faint),
+        ),
         if (mine) ...[
           const SizedBox(width: AppSpacing.s4),
           AnimatedSwitcher(
@@ -1101,11 +1147,16 @@ class _MessageCard extends StatelessWidget {
             transitionBuilder: (child, animation) => still
                 ? FadeTransition(opacity: animation, child: child)
                 : ScaleTransition(scale: animation, child: child),
+            // One tick: it arrived. Two: it was seen.
             child: Icon(
-              message.isDelivered ? LucideIcons.checkCheck : LucideIcons.clock,
-              key: ValueKey(message.isDelivered),
+              message.isSeen
+                  ? LucideIcons.checkCheck
+                  : message.isDelivered
+                  ? LucideIcons.check
+                  : LucideIcons.clock,
+              key: ValueKey((message.isDelivered, message.isSeen)),
               size: 12,
-              color: ConnectColors.secondary,
+              color: faint,
             ),
           ),
         ],
@@ -1229,6 +1280,135 @@ class _MessageCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A message with a link to a song: the link becomes its artwork, title and
+/// artist once they are looked up. A tap plays it. Offline it stays a link.
+class _SongLink extends ConsumerWidget {
+  const _SongLink({required this.text, required this.link});
+
+  final String text;
+  final ({String videoId, String rest}) link;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final style = connectText(size: 16, tracking: -3, height: 1.3);
+    final song = ref.watch(songLinkProvider(link.videoId)).value;
+    if (song == null) return Text(text, style: style);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (link.rest.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+            child: Text(link.rest, style: style),
+          ),
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              AppHaptics.light();
+              ref.read(playbackProvider.notifier).setPlaylist([song.toSong()]);
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 52,
+                  child: OptimizedImage(
+                    imageUrl: song.thumbnail,
+                    width: 52,
+                    height: 52,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        song.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: connectText(size: 15, weight: 500, height: 1.3),
+                      ),
+                      if (song.artist case final artist?)
+                        Text(
+                          artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _small,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s12),
+                const Icon(LucideIcons.play, size: 18, color: Colors.white),
+                const SizedBox(width: AppSpacing.s4),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lines shared from a song, as on the card they were picked on: the song on
+/// top, the lines below in the sender's colour.
+class _Lyrics extends StatelessWidget {
+  const _Lyrics({required this.text, required this.card, required this.ink});
+
+  final String text;
+  final ConnectLyricsCard card;
+
+  /// For the song's name, on the card's colour.
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.music, size: 14, color: ink),
+          const SizedBox(width: AppSpacing.s8),
+          Flexible(
+            child: Text.rich(
+              TextSpan(
+                text: card.title,
+                style: connectText(size: 13, weight: 500, color: ink),
+                children: [
+                  if (card.artist.isNotEmpty)
+                    TextSpan(
+                      text: '  ${card.artist}',
+                      style: TextStyle(color: ink.withValues(alpha: 0.6)),
+                    ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s10),
+      Text(
+        text,
+        style: AppFonts.familyStyle(
+          AppFonts.activeFontFamily,
+          color: Color(card.ink),
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          height: 1.35,
+        ),
+      ),
+      const SizedBox(height: AppSpacing.s4),
+    ],
+  );
 }
 
 /// What can be done with the picked message.

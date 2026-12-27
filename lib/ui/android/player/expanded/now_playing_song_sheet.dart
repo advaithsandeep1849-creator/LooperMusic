@@ -1,3 +1,4 @@
+import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/ui/android/widgets/premium_section.dart';
@@ -152,7 +153,7 @@ class NowPlayingSongSheet extends StatelessWidget {
   );
 
   static TextStyle _text(double size, {double alpha = 1}) => TextStyle(
-    fontFamily: 'Space Grotesk',
+    fontFamily: AppFonts.activeFontFamily,
     fontWeight: FontWeight.w700,
     fontSize: size,
     height: 1.2,

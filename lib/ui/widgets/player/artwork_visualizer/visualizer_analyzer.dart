@@ -216,7 +216,8 @@ class VisualizerAnalyzer {
         last.sampleRate != pcm.sampleRate) {
       return total;
     }
-    final double elapsed = (pcm.timestamp - last.timestamp).inMicroseconds / 1e6;
+    final double elapsed =
+        (pcm.timestamp - last.timestamp).inMicroseconds / 1e6;
     final int guess = (elapsed * pcm.sampleRate).round();
     if (elapsed == 0) return 0; // read again, as after a reopening
     if (elapsed < 0 || guess >= 2 * total) return total;

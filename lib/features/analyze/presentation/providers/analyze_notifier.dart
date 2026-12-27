@@ -50,7 +50,8 @@ AnalyzeSnapshot analyzeSnapshot(Ref ref) {
     songs: allSongs,
     events: events,
     artists: allArtists,
-    totalLocalSongs: library.songs.length,
+    // Cached online songs sit in the list too; they aren't library files.
+    totalLocalSongs: library.songs.where((s) => !s.isRemote).length,
   );
 }
 

@@ -134,7 +134,10 @@ Future<({String name, String privacy})?> showCreateYouTubePlaylistDialog(
 }) {
   final l10n = context.l10n;
   final controller = TextEditingController(text: suggestedName)
-    ..selection = TextSelection(baseOffset: 0, extentOffset: suggestedName.length);
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: suggestedName.length,
+    );
   var privacy = 'PRIVATE';
   return showTaskDialog<({String name, String privacy})>(
     context: context,
@@ -164,12 +167,18 @@ Future<({String name, String privacy})?> showCreateYouTubePlaylistDialog(
               const SizedBox(height: AppSpacing.s12),
               SegmentedButton<String>(
                 segments: [
-                  ButtonSegment(value: 'PRIVATE', label: Text(l10n.privacyPrivate)),
+                  ButtonSegment(
+                    value: 'PRIVATE',
+                    label: Text(l10n.privacyPrivate),
+                  ),
                   ButtonSegment(
                     value: 'UNLISTED',
                     label: Text(l10n.privacyUnlisted),
                   ),
-                  ButtonSegment(value: 'PUBLIC', label: Text(l10n.privacyPublic)),
+                  ButtonSegment(
+                    value: 'PUBLIC',
+                    label: Text(l10n.privacyPublic),
+                  ),
                 ],
                 selected: {privacy},
                 onSelectionChanged: (v) => setLocal(() => privacy = v.first),
