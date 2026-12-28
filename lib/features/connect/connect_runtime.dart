@@ -55,6 +55,7 @@ class ConnectDeviceTarget {
     this.isConnected = false,
     this.meshHops = 0,
     this.isInternet = false,
+    this.isAway = false,
   });
 
   final TrustedDevice device;
@@ -68,7 +69,11 @@ class ConnectDeviceTarget {
   final int meshHops;
 
   bool get isRelayed => isConnected && meshHops > 0;
-  bool get isAvailable => peer != null || isConnected;
+  /// Was linked and has been gone too long to be a short drop. [peer] is kept
+  /// for dialling, but an address once seen doesn't mean it is still there.
+  final bool isAway;
+
+  bool get isAvailable => isConnected || (peer != null && !isAway);
 }
 
 class _ConnectPeerSession {
@@ -281,8 +286,7 @@ class ConnectRuntime extends ChangeNotifier {
   late final ConnectGroup group = ConnectGroup(
     send: (deviceId, message) => unawaited(
       _sendToDevice(deviceId, message).catchError(
-        (Object error) =>
-            LoggerHelper.write('Connect group not sent', error),
+        (Object error) => LoggerHelper.write('Connect group not sent', error),
       ),
     ),
     neighbours: () => [
@@ -577,14 +581,12 @@ class ConnectRuntime extends ChangeNotifier {
   /// The same with a device that is really there. A session is kept while its
   /// device is offline, so it can link again, but nothing is in use then: the
   /// buttons must not look active. A short drop doesn't count, or they blink.
-  bool get hasLiveSession => {
-    ..._syncedDirections.keys,
-    ?activeDevice?.deviceId,
-  }.any(
-    (id) =>
-        !requests.isRejoining(id) &&
-        (_isReachable(id) || _presence.isAround(id)),
-  );
+  bool get hasLiveSession =>
+      {..._syncedDirections.keys, ?activeDevice?.deviceId}.any(
+        (id) =>
+            !requests.isRejoining(id) &&
+            (_isReachable(id) || _presence.isAround(id)),
+      );
 
   /// True when at least one peer is currently listening or controlling us.
   bool get _hasActiveListeners =>
@@ -645,8 +647,7 @@ class ConnectRuntime extends ChangeNotifier {
           _mesh.activeRoutes(directPeerIds: _directPeerIds()).isNotEmpty);
 
   /// The active device's wall clock now (epoch ms), as best we can tell.
-  int get peerNowMs =>
-      DateTime.now().millisecondsSinceEpoch + _clock.offsetMs;
+  int get peerNowMs => DateTime.now().millisecondsSinceEpoch + _clock.offsetMs;
 
   /// How old a message stamped [sentAtMs] by the other device is. Slightly
   /// negative when the clock estimate is a few ms off; dropping those would
@@ -693,12 +694,7 @@ class ConnectRuntime extends ChangeNotifier {
   void Function(ConnectTrackMedia media)? onRemoteTrackMedia;
   void Function(bool enabled)? onListenTogetherChanged;
   void Function(bool enabled)? onZeroLatencyChanged;
-  void Function(
-    String trackKey,
-    int positionMs,
-    bool isPlaying,
-    int? sentAtMs,
-  )?
+  void Function(String trackKey, int positionMs, bool isPlaying, int? sentAtMs)?
   onRemotePositionSync;
 
   bool get isEnabled => pairing.isRunning;
@@ -715,6 +711,7 @@ class ConnectRuntime extends ChangeNotifier {
         connectLooperName(device.deviceName) ??
         device.deviceName;
   }
+
   List<ConnectDeviceTarget> get availableTargets => _availableTargets;
 
   void attachPlayback({
@@ -791,7 +788,9 @@ class ConnectRuntime extends ChangeNotifier {
   /// worked in between.
   Future<void> checkIpv6() async {
     // Only for internet-linked phones: nothing is contacted otherwise.
-    if (onIpv6Problem == null || _ipv6Checking || direct.saved.activeIds.isEmpty) {
+    if (onIpv6Problem == null ||
+        _ipv6Checking ||
+        direct.saved.activeIds.isEmpty) {
       return;
     }
     _ipv6Checking = true;
@@ -839,10 +838,9 @@ class ConnectRuntime extends ChangeNotifier {
     for (final id in ids) {
       if (!_alivePeers.contains(id)) continue;
       unawaited(
-        _sendToDirectPeer(
-          id,
-          const {'type': 'alive'},
-        ).catchError((Object _) {}),
+        _sendToDirectPeer(id, const {
+          'type': 'alive',
+        }).catchError((Object _) {}),
       );
     }
   }
@@ -952,8 +950,7 @@ class ConnectRuntime extends ChangeNotifier {
           tries: tries + 1,
           next: now.add(
             Duration(
-              seconds:
-                  (30 << math.min(tries, 3)) + math.Random().nextInt(15),
+              seconds: (30 << math.min(tries, 3)) + math.Random().nextInt(15),
             ),
           ),
         );
@@ -967,6 +964,10 @@ class ConnectRuntime extends ChangeNotifier {
 
   final Set<String> _reaching = {};
   final Set<String> _unreached = {};
+
+  /// Devices the chat calls disconnected, until they are linked or announce
+  /// themselves again.
+  final Set<String> _away = {};
 
   /// The user's "Reconnect" is running for this device.
   bool isReaching(String deviceId) => _reaching.contains(deviceId);
@@ -1140,7 +1141,9 @@ class ConnectRuntime extends ChangeNotifier {
     _adoptedSockets.removeWhere((s) => !s.isOpen && !identical(s, socket));
     final current = _peerSessions[rtcPeer.deviceId];
     if (current != null && identical(current.socket, socket)) return;
-    if (current != null && current.socket.isOpen && !current.socket.isInternet) {
+    if (current != null &&
+        current.socket.isOpen &&
+        !current.socket.isInternet) {
       // Already linked over Wi-Fi: that's faster, keep it.
       LoggerHelper.write(
         'Connect internet link closed: ${rtcPeer.name} is already on Wi-Fi',
@@ -1448,7 +1451,9 @@ class ConnectRuntime extends ChangeNotifier {
       }
       return;
     }
-    final nextTs = incomingTs > lastTs ? incomingTs : nextLogicalTimestamp(lastTs);
+    final nextTs = incomingTs > lastTs
+        ? incomingTs
+        : nextLogicalTimestamp(lastTs);
 
     final rawDir = message['direction'];
     // Sent again after a reconnect: nobody changed anything just now.
@@ -1583,7 +1588,11 @@ class ConnectRuntime extends ChangeNotifier {
         );
       }
     } catch (error, stack) {
-      LoggerHelper.write('Connect direction switch failed; rolling back', error, stack);
+      LoggerHelper.write(
+        'Connect direction switch failed; rolling back',
+        error,
+        stack,
+      );
       _directionUpdatedAtByPeer[sourceDeviceId] = lastTs;
       if (prevDir == null) {
         _syncedDirections.remove(sourceDeviceId);
@@ -1830,8 +1839,7 @@ class ConnectRuntime extends ChangeNotifier {
     notifyListeners();
     try {
       await _ensurePeerConnection(target);
-      final state =
-          localHandoffBuilder?.call() ?? localSnapshotBuilder?.call();
+      final state = localHandoffBuilder?.call() ?? localSnapshotBuilder?.call();
       if (state != null) {
         final waiter = Completer<void>();
         _handoffPushWaiter = waiter;
@@ -1859,7 +1867,8 @@ class ConnectRuntime extends ChangeNotifier {
       );
       notifyListeners();
     } catch (error) {
-      lastError = 'Could not move playback to ${target.device.deviceName}: $error';
+      lastError =
+          'Could not move playback to ${target.device.deviceName}: $error';
       rethrow;
     } finally {
       _pendingHandoffPushTo = null;
@@ -1958,7 +1967,8 @@ class ConnectRuntime extends ChangeNotifier {
       throw StateError('${target.device.deviceName} is not available nearby.');
     }
     final session = await _linkOverLan(target.device, peer);
-    if ((session == null || !session.socket.isOpen) && !_isReachable(deviceId)) {
+    if ((session == null || !session.socket.isOpen) &&
+        !_isReachable(deviceId)) {
       throw StateError('Could not reach ${target.device.deviceName}.');
     }
   }
@@ -2160,6 +2170,7 @@ class ConnectRuntime extends ChangeNotifier {
     _mesh.clear();
     _latestPeers.clear();
     _unreached.clear();
+    _away.clear();
     _legacyControllers.clear();
     _syncedDirections.clear();
     _syncedHostByPeer.clear();
@@ -2206,6 +2217,7 @@ class ConnectRuntime extends ChangeNotifier {
     final localId = (await identity.load()).deviceId;
     if (peer.deviceId == localId) return;
     _latestPeers[peer.deviceId] = peer;
+    _away.remove(peer.deviceId);
     final trusted = await _findTrustedDevice(peer.deviceId);
     if (trusted != null &&
         _shouldInitiate(localId, peer.deviceId) &&
@@ -2303,9 +2315,9 @@ class ConnectRuntime extends ChangeNotifier {
       peer: found ?? session?.peer ?? _latestPeers[id],
       isConnected: direct.contains(id) || hops != null,
       meshHops: hops ?? 0,
-      isInternet: session != null &&
-          session.socket.isInternet &&
-          session.socket.isOpen,
+      isAway: _away.contains(id),
+      isInternet:
+          session != null && session.socket.isInternet && session.socket.isOpen,
     );
   }
 
@@ -2387,6 +2399,17 @@ class ConnectRuntime extends ChangeNotifier {
         }
       }
       final gone = _presence.gone(now);
+      _away
+        ..addAll(gone)
+        ..removeAll([
+          for (final target in _availableTargets)
+            if (target.isConnected) target.device.deviceId,
+        ]);
+      if (gone.isNotEmpty) {
+        _availableTargets = [
+          for (final device in trusted) _targetFor(device, direct),
+        ];
+      }
       for (final target in _availableTargets) {
         if (gone.contains(target.device.deviceId)) {
           room.deviceEvent(
@@ -2557,10 +2580,7 @@ class ConnectRuntime extends ChangeNotifier {
     }
     _sendInitialStateToSession(session, localDeviceId);
     socket.add(
-      jsonEncode({
-        'type': 'request_snapshot',
-        'originDeviceId': localDeviceId,
-      }),
+      jsonEncode({'type': 'request_snapshot', 'originDeviceId': localDeviceId}),
     );
     unawaited(refreshAvailableTargets());
     notifyListeners();
@@ -2914,13 +2934,16 @@ class ConnectRuntime extends ChangeNotifier {
     if (type == 'alive') return; // Heard when it arrived.
     final localId = (await identity.load()).deviceId;
     final rawOrigin = message['originDeviceId'];
-    final originDeviceId =
-        rawOrigin is String && rawOrigin.isNotEmpty ? rawOrigin : viaDeviceId;
+    final originDeviceId = rawOrigin is String && rawOrigin.isNotEmpty
+        ? rawOrigin
+        : viaDeviceId;
 
     // Ignore looped packets reflected back to us or seen before.
     if (originDeviceId == localId) return;
     final rawMsgId = message['msgId'];
-    if (rawMsgId is String && rawMsgId.isNotEmpty && !_mesh.markSeen(rawMsgId)) {
+    if (rawMsgId is String &&
+        rawMsgId.isNotEmpty &&
+        !_mesh.markSeen(rawMsgId)) {
       return;
     }
 
@@ -2933,8 +2956,9 @@ class ConnectRuntime extends ChangeNotifier {
 
     final ttl = (message['ttl'] as num?)?.toInt() ?? 1;
     final rawTarget = message['targetDeviceId'];
-    final targetDeviceId =
-        rawTarget is String && rawTarget.isNotEmpty ? rawTarget : null;
+    final targetDeviceId = rawTarget is String && rawTarget.isNotEmpty
+        ? rawTarget
+        : null;
 
     // Targeted mesh relay: forward toward another paired device without
     // processing locally.
@@ -2945,10 +2969,7 @@ class ConnectRuntime extends ChangeNotifier {
           directPeerIds: _directPeerIds(),
         );
         if (nextHop != null && nextHop != viaDeviceId) {
-          await _sendToDirectPeer(nextHop, {
-            ...message,
-            'ttl': ttl - 1,
-          });
+          await _sendToDirectPeer(nextHop, {...message, 'ttl': ttl - 1});
         }
       }
       return;
@@ -3082,7 +3103,9 @@ class ConnectRuntime extends ChangeNotifier {
           message['profile'],
         );
         if (wantsPhoto && _photoRequested.add(sourceDeviceId)) {
-          await _sendToDevice(sourceDeviceId, {'type': 'profile_photo_request'});
+          await _sendToDevice(sourceDeviceId, {
+            'type': 'profile_photo_request',
+          });
           Timer(const Duration(seconds: 30), () {
             _photoRequested.remove(sourceDeviceId);
           });
@@ -3253,11 +3276,7 @@ class ConnectRuntime extends ChangeNotifier {
       final snapshot = ConnectPlaybackSnapshot.fromJson(message);
       if (activeDevice?.deviceId == sourceDeviceId) {
         await _applyRemoteSnapshot(message);
-        _syncRemoteTrackMedia(
-          sourceDeviceId,
-          snapshot,
-          session: activeSession,
-        );
+        _syncRemoteTrackMedia(sourceDeviceId, snapshot, session: activeSession);
       } else if (_canAutoAttach(snapshot, sourceDeviceId: sourceDeviceId)) {
         final device =
             activeSession?.device ?? await _findTrustedDevice(sourceDeviceId);
@@ -3566,10 +3585,7 @@ class ConnectRuntime extends ChangeNotifier {
         meshEnabled &&
         _mesh.nextHopFor(targetId, directPeerIds: _directPeerIds()) != null;
     final lanPeer = peer != null && peer.port > 0 ? peer : null;
-    if (lanPeer == null &&
-        existing == null &&
-        !inbound &&
-        !viaMesh) {
+    if (lanPeer == null && existing == null && !inbound && !viaMesh) {
       throw StateError('${target.device.deviceName} is not available nearby.');
     }
     if (activeDevice?.deviceId == targetId &&
@@ -3647,14 +3663,12 @@ class ConnectRuntime extends ChangeNotifier {
       throw StateError('The selected Looper Connect device is disconnected.');
     }
     if (!_isReachable(active.deviceId)) {
-      lastError = 'The selected Looper Connect device is offline; reconnecting.';
+      lastError =
+          'The selected Looper Connect device is offline; reconnecting.';
       notifyListeners();
       throw StateError('The selected Looper Connect device is disconnected.');
     }
-    await _sendToDevice(active.deviceId, {
-      ...arguments,
-      'type': command,
-    });
+    await _sendToDevice(active.deviceId, {...arguments, 'type': command});
   }
 
   /// Sends a lightweight playback progress tick. [positionMs] was read at
@@ -3682,10 +3696,7 @@ class ConnectRuntime extends ChangeNotifier {
 
   Future<void> broadcastPlaybackSnapshot(Map<String, Object?> snapshot) async {
     if (isRemoteUpdate || !isEnabled || !hasConnectedPeers) return;
-    await _broadcastMessage({
-      ...snapshot,
-      'type': 'state_snapshot',
-    });
+    await _broadcastMessage({...snapshot, 'type': 'state_snapshot'});
     final trackKey = _trackKeyFromSnapshot(snapshot);
     if (trackKey != null) {
       _broadcastTrackMedia(trackKey);
@@ -3702,10 +3713,10 @@ class ConnectRuntime extends ChangeNotifier {
   Future<void> _broadcastSnapshotToOthers(String exceptDeviceId) async {
     final snapshot = localSnapshotBuilder?.call();
     if (snapshot == null) return;
-    await _broadcastMessage(
-      {...snapshot, 'type': 'state_snapshot'},
-      exceptDeviceId: exceptDeviceId,
-    );
+    await _broadcastMessage({
+      ...snapshot,
+      'type': 'state_snapshot',
+    }, exceptDeviceId: exceptDeviceId);
     final trackKey = _trackKeyFromSnapshot(snapshot);
     if (trackKey != null) {
       final peerIds = _directPeerIds()..remove(exceptDeviceId);
@@ -3818,7 +3829,8 @@ class ConnectRuntime extends ChangeNotifier {
   void _updateClockSync() {
     final device = activeDevice;
     final supported = remoteSnapshot?.features.contains('clock') ?? false;
-    final wantSync = device != null && (playAlong || zeroLatencySync) && supported;
+    final wantSync =
+        device != null && (playAlong || zeroLatencySync) && supported;
     if (!wantSync) {
       _clockTimer?.cancel();
       _clockTimer = null;

@@ -578,6 +578,88 @@ class SettingsCategoryScreen extends ConsumerWidget {
         ? SettingsDescriptions.always(child: child)
         : SettingsDescriptions(child: child);
 
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s22,
+        AppSpacing.s12,
+        AppSpacing.s22,
+        AppSpacing.s8,
+      ),
+      child: SettingsHeader(
+        // Connect shows its name under its picture.
+        title: connect ? '' : title,
+        trailing: categoryId == 'about'
+            ? null
+            : connect
+            ? const ConnectPowerSwitch()
+            : const SettingsInfoButton(),
+        onBack: () {
+          AppHaptics.light();
+          // Go through appNavigationProvider (not a raw Navigator
+          // pop) so its logical history stays in sync with the
+          // physical route stack -- see showSettingsCategory's
+          // call site for why that matters for the back button.
+          ref.read(appNavigationProvider.notifier).goBack();
+        },
+      ),
+    );
+    final list = ListView(
+      // Connect's list runs under the header, so it starts
+      // below it: status bar, then the header's 68.
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.s22,
+        connect ? MediaQuery.paddingOf(context).top + 68 + 4 : AppSpacing.s4,
+        AppSpacing.s22,
+        AppSpacing.s4,
+      ),
+      physics: const LooperScrollPhysics(),
+      children: categoryId == 'about'
+          ? [
+              const SizedBox(height: AppSpacing.s20),
+              const AboutHeroCard(),
+              const SizedBox(height: AppSpacing.s13),
+              const IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(flex: 176, child: AboutMaintainersCard()),
+                    SizedBox(width: AppSpacing.s18),
+                    Expanded(flex: 164, child: AboutStarsCard()),
+                  ],
+                ),
+              ),
+              const AboutStarstruckCard(),
+              const SizedBox(height: AppSpacing.s14),
+              const AboutSocialsCard(),
+              const SizedBox(height: AppSpacing.s14),
+              const AboutKofiCard(),
+              if (ApkInstaller.supported) ...[
+                const SizedBox(height: AppSpacing.s14),
+                const CheckForUpdatesTile(card: true),
+              ],
+              const SizedBox(height: AppSpacing.s14),
+              AboutLicensesPrivacyCard(
+                content: [
+                  ...children.sublist(2),
+                  const Divider(
+                    height: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: kSettingsDivider,
+                  ),
+                  const OpenSourceLicensesTile(),
+                ],
+              ),
+              const SizedBox(height: 120),
+            ]
+          : sections.isNotEmpty
+          ? [
+              const SizedBox(height: AppSpacing.s12),
+              ..._groups(sections, collapsed),
+              const SizedBox(height: 120),
+            ]
+          : [_SettingsCard(children: children), const SizedBox(height: 120)],
+    );
+
     return descriptions(
       Theme(
         data: settingsTheme(Theme.of(context)),
@@ -588,105 +670,78 @@ class SettingsCategoryScreen extends ConsumerWidget {
           backgroundColor: Colors.black,
           body: _aboutBackground(
             categoryId == 'about',
-            SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.s22,
-                      AppSpacing.s12,
-                      AppSpacing.s22,
-                      AppSpacing.s8,
-                    ),
-                    child: SettingsHeader(
-                      // Connect shows its name under its picture.
-                      title: connect ? '' : title,
-                      trailing: categoryId == 'about'
-                          ? null
-                          : connect
-                          ? const ConnectPowerSwitch()
-                          : const SettingsInfoButton(),
-                      onBack: () {
-                        AppHaptics.light();
-                        // Go through appNavigationProvider (not a raw Navigator
-                        // pop) so its logical history stays in sync with the
-                        // physical route stack -- see showSettingsCategory's
-                        // call site for why that matters for the back button.
-                        ref.read(appNavigationProvider.notifier).goBack();
-                      },
+            connect
+                // The picture's web shows behind the status bar and header.
+                ? SafeArea(
+                    top: false,
+                    child: _UnderHeader(header: header, list: list),
+                  )
+                : SafeArea(
+                    child: Column(
+                      children: [
+                        header,
+                        Expanded(child: list),
+                      ],
                     ),
                   ),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.s22,
-                        vertical: AppSpacing.s4,
-                      ),
-                      physics: const LooperScrollPhysics(),
-                      children: categoryId == 'about'
-                          ? [
-                              const SizedBox(height: AppSpacing.s20),
-                              const AboutHeroCard(),
-                              const SizedBox(height: AppSpacing.s13),
-                              const IntrinsicHeight(
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 176,
-                                      child: AboutMaintainersCard(),
-                                    ),
-                                    SizedBox(width: AppSpacing.s18),
-                                    Expanded(
-                                      flex: 164,
-                                      child: AboutStarsCard(),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const AboutStarstruckCard(),
-                              const SizedBox(height: AppSpacing.s14),
-                              const AboutSocialsCard(),
-                              const SizedBox(height: AppSpacing.s14),
-                              const AboutKofiCard(),
-                              if (ApkInstaller.supported) ...[
-                                const SizedBox(height: AppSpacing.s14),
-                                const CheckForUpdatesTile(card: true),
-                              ],
-                              const SizedBox(height: AppSpacing.s14),
-                              AboutLicensesPrivacyCard(
-                                content: [
-                                  ...children.sublist(2),
-                                  const Divider(
-                                    height: 1,
-                                    indent: 20,
-                                    endIndent: 20,
-                                    color: kSettingsDivider,
-                                  ),
-                                  const OpenSourceLicensesTile(),
-                                ],
-                              ),
-                              const SizedBox(height: 120),
-                            ]
-                          : sections.isNotEmpty
-                          ? [
-                              const SizedBox(height: AppSpacing.s12),
-                              ..._groups(sections, collapsed),
-                              const SizedBox(height: 120),
-                            ]
-                          : [
-                              _SettingsCard(children: children),
-                              const SizedBox(height: 120),
-                            ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// [list] behind [header], which is clear at the top and turns black as the
+/// list scrolls under it.
+class _UnderHeader extends StatefulWidget {
+  const _UnderHeader({required this.header, required this.list});
+
+  final Widget header;
+  final Widget list;
+
+  @override
+  State<_UnderHeader> createState() => _UnderHeaderState();
+}
+
+class _UnderHeaderState extends State<_UnderHeader> {
+  final _shade = ValueNotifier(0.0);
+
+  @override
+  void dispose() {
+    _shade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      NotificationListener<ScrollUpdateNotification>(
+        onNotification: (scroll) {
+          if (scroll.depth == 0) {
+            _shade.value = (scroll.metrics.pixels / 40).clamp(0, 1);
+          }
+          return false;
+        },
+        child: widget.list,
+      ),
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        child: ValueListenableBuilder(
+          valueListenable: _shade,
+          builder: (context, shade, header) => ColoredBox(
+            color: Colors.black.withValues(alpha: shade),
+            child: header,
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+            child: widget.header,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// A sub-screen's sections as groups of cards (Figma 673 / Now Playing

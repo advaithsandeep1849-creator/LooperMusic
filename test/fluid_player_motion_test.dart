@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:looper_player/ui/android/shell/music_bar/fluid_player_motion.dart';
 
 void main() {
+  // Most of these describe the slide-up opening, which is off by default.
+  setUp(() => playerSlideUp.value = true);
+
   const Size phone = Size(400, 800);
   const FluidPlayerGeometry geometry = FluidPlayerGeometry(
     screenSize: phone,
@@ -36,7 +39,6 @@ void main() {
 
     test('slide-up off keeps the earlier opening', () {
       playerSlideUp.value = false;
-      addTearDown(() => playerSlideUp.value = true);
       expect(geometry.panelRect(0.5).left, closeTo(7.5, 1e-9));
       expect(FluidSectionMotion.utilityRow.opacity(0.3), 0);
       expect(FluidSectionMotion.distance, 48);
