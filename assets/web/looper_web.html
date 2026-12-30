@@ -224,12 +224,13 @@
 
       <div class="connect-box">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:12.5px">Looper Connect</strong>
+          <strong style="font-size:12.5px">Looper Connect (v4.0)</strong>
           <span id="modeBadge" class="pill">PC Speaker</span>
         </div>
-        <input id="hostInput" placeholder="Phone URL (192.168.x.x:port)">
+        <input id="hostInput" placeholder="Phone IP:Port or QR link">
         <input id="pinInput" placeholder="6-digit Connect PIN" maxlength="6" inputmode="numeric">
         <button id="connectBtn" class="btn primary" style="justify-content:center">Pair &amp; Connect</button>
+        <button id="pullPhoneBtn" class="btn" style="justify-content:center;display:none">Pull Queue to PC</button>
         <button id="toggleOutputBtn" class="btn" style="justify-content:center;display:none">Switch to Remote Phone</button>
       </div>
     </aside>
@@ -568,62 +569,174 @@
     }
   };
 
-  // Looper Connect WS
-  function normalizeOrigin(raw) {
-    let v = (raw || '').trim();
-    if (!v) return '';
-    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
-    return v.replace(/\/+$/, '');
+  // Stock 4.0.0 Looper Connect (Ed25519 + X25519 over /pair & /ws)
+  function b64Encode(bytes) {
+    let bin = '';
+    const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+    return btoa(bin);
   }
-  function connectToPhone(autoOrigin) {
-    const origin = normalizeOrigin(autoOrigin || el('hostInput').value);
-    const pin = el('pinInput').value.trim();
-    if (!origin) return;
-    state.phoneOrigin = origin;
-    localStorage.setItem('looper_web_host', origin);
-    const ws = new WebSocket(origin.replace(/^http/i, 'ws') + '/web-ws');
+  function b64Decode(str) {
+    const normStr = str.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = normStr.length % 4 ? normStr + '='.repeat(4 - (normStr.length % 4)) : normStr;
+    const bin = atob(pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function getOrCreateIdentity() {
+    let saved = JSON.parse(localStorage.getItem('looper_connect_identity') || 'null');
+    if (saved && saved.deviceId && saved.edPrivJwk && saved.edPubB64 && saved.xPubB64) {
+      const edPriv = await crypto.subtle.importKey('jwk', saved.edPrivJwk, { name: 'Ed25519' }, true, ['sign']);
+      return { ...saved, edPriv };
+    }
+    const edPair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+    const xPair = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
+    const edRaw = new Uint8Array(await crypto.subtle.exportKey('raw', edPair.publicKey));
+    const xRaw = new Uint8Array(await crypto.subtle.exportKey('raw', xPair.publicKey));
+    const edPrivJwk = await crypto.subtle.exportKey('jwk', edPair.privateKey);
+    const rnd = crypto.getRandomValues(new Uint8Array(12));
+    const deviceId = 'web-' + Array.from(rnd).map(b => b.toString(16).padStart(2, '0')).join('');
+    saved = { deviceId, edPrivJwk, edPubB64: b64Encode(edRaw), xPubB64: b64Encode(xRaw) };
+    localStorage.setItem('looper_connect_identity', JSON.stringify(saved));
+    return { ...saved, edPriv: edPair.privateKey };
+  }
+
+  function parseHostAndPin(rawHost, rawPin) {
+    let host = (rawHost || '').trim();
+    let pin = (rawPin || '').trim();
+    if (host.startsWith('looper://') || host.includes('?')) {
+      try {
+        const u = new URL(host.replace(/^looper:\/\//i, 'http://'));
+        const h = u.searchParams.get('host');
+        const p = u.searchParams.get('port');
+        const qPin = u.searchParams.get('pin');
+        if (h && p) host = `${h}:${p}`;
+        if (qPin && !pin) pin = qPin;
+      } catch {}
+    } else if (host.startsWith('{')) {
+      try {
+        const j = JSON.parse(host);
+        if (j.host && j.port) host = `${j.host}:${j.port}`;
+        if (j.pin && !pin) pin = String(j.pin);
+      } catch {}
+    }
+    host = host.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    return { host, pin };
+  }
+
+  async function pairThenConnect() {
+    const { host, pin } = parseHostAndPin(el('hostInput').value, el('pinInput').value);
+    if (!host) { el('connPill').textContent = 'Enter Phone IP:Port'; el('connPill').className = 'pill warn'; return; }
+    el('hostInput').value = host;
+    if (pin) el('pinInput').value = pin;
+    localStorage.setItem('looper_web_host', host);
+    state.phoneOrigin = 'http://' + host;
+
+    let id;
+    try {
+      id = await getOrCreateIdentity();
+    } catch (e) {
+      el('connPill').textContent = 'Use Chrome/Edge 113+ for Ed25519';
+      el('connPill').className = 'pill warn';
+      return;
+    }
+
+    if (pin) {
+      el('connPill').textContent = 'Pairing...';
+      el('connPill').className = 'pill warn';
+      try {
+        await new Promise((resolve, reject) => {
+          const pws = new WebSocket(`ws://${host}/pair`);
+          pws.onopen = () => pws.send(JSON.stringify({
+            type: 'hello',
+            deviceId: id.deviceId,
+            name: 'Looper PC Web',
+            platform: 'windows',
+            ed25519PublicKey: id.edPubB64,
+            x25519PublicKey: id.xPubB64,
+            pin,
+          }));
+          pws.onmessage = async ev => {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'challenge') {
+              const transcript = new TextEncoder().encode(JSON.stringify([
+                'looper-connect-pair-v1',
+                msg.nonce,
+                msg.deviceId,
+                id.deviceId,
+                msg.ed25519PublicKey,
+                id.edPubB64,
+                msg.x25519PublicKey,
+                id.xPubB64,
+              ]));
+              const sig = await crypto.subtle.sign('Ed25519', id.edPriv, transcript);
+              pws.send(JSON.stringify({ type: 'prove', deviceId: id.deviceId, signature: b64Encode(sig) }));
+            } else if (msg.type === 'paired') {
+              pws.close();
+              resolve();
+            }
+          };
+          pws.onerror = () => reject(new Error('Pair socket error'));
+          pws.onclose = ev => { if (!ev.wasClean && ev.reason) reject(new Error(ev.reason)); };
+        });
+      } catch (e) {
+        el('connPill').textContent = 'Pair failed: ' + (e.message || 'Check IP/PIN');
+        el('connPill').className = 'pill warn';
+        return;
+      }
+    }
+    openAuthenticatedWs(host, id);
+  }
+
+  function openAuthenticatedWs(host, id) {
     if (state.ws) try { state.ws.close(); } catch {}
+    const ws = new WebSocket(`ws://${host}/ws?deviceId=${encodeURIComponent(id.deviceId)}`);
     state.ws = ws;
     el('connPill').textContent = 'Connecting...';
     el('connPill').className = 'pill warn';
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', pin, sessionToken: state.sessionToken }));
-    ws.onmessage = ev => {
+
+    ws.onmessage = async ev => {
       const msg = JSON.parse(ev.data);
-      if (msg.type === 'auth_ok') {
+      if (msg.type === 'challenge') {
+        const clientMsg = new TextEncoder().encode(`looper-connect-ws-client-v1|${msg.nonce}|${id.deviceId}|${msg.deviceId}`);
+        const sig = await crypto.subtle.sign('Ed25519', id.edPriv, clientMsg);
+        ws.send(JSON.stringify({ type: 'auth', deviceId: id.deviceId, signature: b64Encode(sig) }));
+      } else if (msg.type === 'auth_ok') {
         state.connected = true;
-        state.sessionToken = msg.sessionToken;
-        localStorage.setItem('looper_web_token', msg.sessionToken);
-        el('connPill').textContent = `Connected: ${msg.deviceName || 'Phone'}`;
+        el('connPill').textContent = 'Connected to Phone';
         el('connPill').className = 'pill ok';
         el('toggleOutputBtn').style.display = 'inline-flex';
-        ws.send(JSON.stringify({ type: 'get_library' }));
-      } else if (msg.type === 'auth_error') {
-        state.connected = false;
-        state.sessionToken = '';
-        localStorage.removeItem('looper_web_token');
-        el('connPill').textContent = msg.error || 'Invalid PIN';
-        el('connPill').className = 'pill warn';
-      } else if (msg.type === 'library') {
-        state.phoneSongs = (msg.songs || []).map(s => ({
-          ...s, source: 'phone', key: `${norm(s.title)}|${norm(s.artist)}`,
-          artUrl: s.hasArt ? `${state.phoneOrigin}/web-api/artwork?token=${encodeURIComponent(state.sessionToken)}&path=${encodeURIComponent(s.path)}` : null,
-        }));
-        state.phonePlaylists = msg.playlists || [];
-        if (msg.snapshot) state.phoneSnapshot = msg.snapshot;
-        if (Array.isArray(msg.chat)) state.chat = msg.chat;
-        renderAll();
-      } else if (msg.type === 'stream_url' && msg.url) {
-        audio.src = state.phoneOrigin + msg.url;
-        audio.play().catch(() => {});
-        updatePlayBtn();
-      } else if (msg.type === 'lyrics') {
-        parseLyrics(msg.rawLrc || '', msg.plainLyrics || '');
-      } else if (msg.type === 'snapshot') {
-        state.phoneSnapshot = msg.snapshot;
+        el('pullPhoneBtn').style.display = 'inline-flex';
+        ws.send(JSON.stringify({ type: 'request_snapshot' }));
+      } else if (msg.type === 'state_snapshot' || msg.type === 'command_result') {
+        const snap = msg.snapshot || msg;
+        state.phoneSnapshot = snap;
+        ingestPhoneSnapshotTracks(snap);
         if (state.remoteMode) syncRemoteNowPlaying();
-      } else if (msg.type === 'chat_message') {
-        state.chat.push(msg.message);
+      } else if (msg.type === 'handoff') {
+        const snap = msg.snapshot || msg;
+        state.phoneSnapshot = snap;
+        ingestPhoneSnapshotTracks(snap, true);
+      } else if (msg.type === 'track_media' && msg.media) {
+        const m = msg.media;
+        if (m.lrcText || m.plainLyrics) parseLyrics(m.lrcText || '', m.plainLyrics || '');
+        if (m.artworkBase64) {
+          const url = `data:${m.artworkMime || 'image/jpeg'};base64,${m.artworkBase64}`;
+          el('nowArt').src = url; el('nowArt').style.display = 'block'; el('nowArtFallback').style.display = 'none';
+        }
+      } else if (msg.type === 'position_sync') {
+        if (state.phoneSnapshot) {
+          state.phoneSnapshot.positionMs = msg.positionMs;
+          state.phoneSnapshot.isPlaying = msg.isPlaying;
+          if (state.remoteMode) syncRemoteNowPlaying();
+        }
+      } else if (msg.type === 'chat_message' || msg.type === 'group_chat') {
+        state.chat.push(msg.message || msg);
         if (state.activePanel === 'chat') renderRightPanel();
+      } else if (msg.type === 'ping') {
+        ws.send(JSON.stringify({ type: 'pong' }));
       }
     };
     ws.onclose = () => {
@@ -632,12 +745,53 @@
       el('connPill').className = 'pill';
     };
   }
-  el('connectBtn').onclick = () => connectToPhone();
+
+  function ingestPhoneSnapshotTracks(snap, autoPlayOnPc = false) {
+    if (!snap) return;
+    const rawList = [];
+    if (Array.isArray(snap.queueSummary)) rawList.push(...snap.queueSummary);
+    else if (snap.track) rawList.push(snap.track);
+    if (!rawList.length) return;
+    const mapped = rawList.map((t, idx) => ({
+      id: `phone:${t.path || t.title}:${idx}`,
+      source: 'phone',
+      title: t.title || 'Unknown Track',
+      artist: t.artist || 'Unknown Artist',
+      album: t.album || '',
+      durationMs: t.durationMs || 0,
+      path: t.path || '',
+      lanUrl: t.lanUrl || null,
+      trackKey: t.trackKey || null,
+      isRemote: !!t.isRemote,
+      artUrl: null,
+      key: `${norm(t.title)}|${norm(t.artist)}`,
+    }));
+    // Merge into phoneSongs without duplicates
+    const byId = new Map(state.phoneSongs.map(s => [s.title + '|' + s.artist, s]));
+    for (const m of mapped) byId.set(m.title + '|' + m.artist, m);
+    state.phoneSongs = Array.from(byId.values());
+    renderAll();
+    if (autoPlayOnPc && mapped.length) {
+      const idx = Math.max(0, Math.min(mapped.length - 1, snap.queueIndex || 0));
+      playSong(mapped[idx], mapped);
+    }
+  }
+
+  el('connectBtn').onclick = () => pairThenConnect();
+  el('pullPhoneBtn').onclick = () => {
+    if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'handoff_request' }));
+  };
   el('toggleOutputBtn').onclick = () => {
     state.remoteMode = !state.remoteMode;
     el('modeBadge').textContent = state.remoteMode ? 'Phone Remote' : 'PC Speaker';
     el('toggleOutputBtn').textContent = state.remoteMode ? 'Switch to PC Speaker' : 'Switch to Remote Phone';
-    if (state.remoteMode) { audio.pause(); syncRemoteNowPlaying(); }
+    if (state.remoteMode) {
+      if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'claim_control' }));
+      audio.pause();
+      syncRemoteNowPlaying();
+    } else {
+      if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'release_control' }));
+    }
   };
 
   function findLocalPcMatch(song) {
@@ -658,8 +812,8 @@
     if (queueList) { state.queue = queueList; state.queueIndex = queueList.indexOf(song); }
     if (state.remoteMode && state.connected && song.source === 'phone') {
       state.ws.send(JSON.stringify({
-        type: 'control',
-        command: { type: 'play', track: { title: song.title, artist: song.artist, album: song.album, durationMs: song.durationMs, path: song.path, isRemote: !!song.isRemote } },
+        type: 'play',
+        track: { title: song.title, artist: song.artist, album: song.album, durationMs: song.durationMs, path: song.path, isRemote: !!song.isRemote },
       }));
       return;
     }
@@ -685,10 +839,15 @@
       audio.play().catch(() => {});
       const lrc = state.pcLrcMap.get(localMatch.baseKey);
       if (lrc) parseLyrics(lrc, '');
-    } else if (state.connected) {
+    } else if (song.lanUrl) {
       badge.textContent = 'Streaming from Phone'; badge.className = 'pill'; badge.style.display = 'inline-block';
-      state.ws.send(JSON.stringify({ type: 'request_stream', path: song.path }));
-      state.ws.send(JSON.stringify({ type: 'get_lyrics', path: song.path }));
+      audio.src = song.lanUrl;
+      audio.play().catch(() => {});
+      if (state.ws && state.connected && song.trackKey) {
+        state.ws.send(JSON.stringify({ type: 'request_track_media', trackKey: song.trackKey }));
+      }
+    } else if (state.connected) {
+      badge.textContent = 'No LAN stream URL (pull queue from phone)'; badge.className = 'pill warn'; badge.style.display = 'inline-block';
     }
     renderAll();
   }
@@ -707,7 +866,7 @@
       el('curTime').textContent = fmtTime((snap.positionMs || 0) / 1000);
     }
   }
-  function sendRemote(cmd) { if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'control', command: cmd })); }
+  function sendRemote(cmd) { if (state.ws && state.connected) state.ws.send(JSON.stringify(cmd)); }
   function nextSong() {
     if (state.remoteMode) return sendRemote({ type: 'next' });
     if (!state.queue.length) return;
@@ -1057,11 +1216,17 @@
         else el('reconnectFolderBtn').style.display = 'inline-flex';
       } catch { el('reconnectFolderBtn').style.display = 'inline-flex'; }
     }
-    if (location.protocol.startsWith('http')) {
-      el('hostInput').value = location.host;
-      if (state.sessionToken) connectToPhone(location.origin);
-    } else if (localStorage.getItem('looper_web_host')) {
-      el('hostInput').value = localStorage.getItem('looper_web_host');
+    const savedHost = location.protocol.startsWith('http')
+      ? location.host
+      : localStorage.getItem('looper_web_host');
+    if (savedHost) {
+      el('hostInput').value = savedHost;
+      if (localStorage.getItem('looper_connect_identity')) {
+        try {
+          const id = await getOrCreateIdentity();
+          openAuthenticatedWs(savedHost, id);
+        } catch {}
+      }
     }
     renderAll();
   })();
