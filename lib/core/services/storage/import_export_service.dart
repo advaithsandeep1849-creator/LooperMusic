@@ -21,6 +21,7 @@ import 'package:looper_player/features/microg/data/account_auth.dart';
 import 'package:looper_player/features/microg/domain/auth_session.dart';
 import 'package:looper_player/features/microg/presentation/providers/auth_provider.dart';
 import 'backup_crypto.dart';
+import 'package:looper_player/features/settings/domain/progress_bar_style.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/features/analyze/presentation/providers/analyze_notifier.dart';
 
@@ -113,6 +114,8 @@ class ImportExportService {
       final settingsJson = await DbService.isar.appSettings
           .where()
           .exportJson();
+      // The custom wave-bar kind lives in a small file, not in AppSettings.
+      final barKind = ProgressBarKindStore.current;
       final playEvents = await DbService.isar.playEvents.where().findAll();
       final playEventsJson = playEvents
           .map(
@@ -139,6 +142,7 @@ class ImportExportService {
         'customEqPresets': customEqPresets,
         'excludedFolders': excludedFolders,
         if (settingsJson.isNotEmpty) 'settings': _jsonSafe(settingsJson.first),
+        if (barKind != null) 'progressBarKind': barKind.name,
       };
 
       String jsonStr = const JsonEncoder.withIndent('  ').convert(backup);
@@ -296,7 +300,30 @@ class ImportExportService {
               {..._asStringMap(settings), 'id': 0},
             ]),
           );
-          ref.invalidate(settingsProvider);
+          // Reload from Isar and apply immediately: invalidating alone would
+          // rebuild from the launch-time preloaded copy and revert to it.
+          final restored = await ref
+              .read(settingsProvider.notifier)
+              .reloadFromStorage();
+          // Restore the custom wave-bar kind too. Backups without it (older
+          // or upstream builds) fall back to the restored Flat/Wave choice
+          // instead of keeping this device's custom style.
+          ProgressBarKind? kind;
+          final kindName = backup['progressBarKind'];
+          if (kindName is String) {
+            for (final k in ProgressBarKind.values) {
+              if (k.name == kindName) {
+                kind = k;
+                break;
+              }
+            }
+          }
+          await ProgressBarKindStore.save(
+            kind ??
+                (restored.disableSquiggle
+                    ? ProgressBarKind.flat
+                    : ProgressBarKind.wave),
+          );
           LoggerHelper.write('ImportExportService: Settings restored.');
           return 0;
         }, 0);

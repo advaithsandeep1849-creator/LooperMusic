@@ -153,12 +153,23 @@ class Settings extends _$Settings {
       AppDefaults.createDefaultEqualizerGains();
 
   Future<void> _loadSettings() async {
+    await reloadFromStorage();
+  }
+
+  /// Reads settings from Isar and makes them the live state. Used at startup
+  /// when nothing was preloaded, and after a backup restore replaces the
+  /// stored row: [preloaded] is refreshed too so a later rebuild does not
+  /// hand back the launch-time copy.
+  Future<AppSettings> reloadFromStorage() async {
     final loaded = await _loadAndMigrateSettings();
+    preloaded = loaded;
     state = loaded;
     await _applyHardwareAndFont(loaded);
     if (loaded.downloadArtwork && loaded.enableInternet) {
       ArtworkDownloaderService().downloadAllMissingArtworks();
     }
+    initialization = Future.value();
+    return loaded;
   }
 
   static Future<void> _applyHardwareAndFont(AppSettings s) async {
@@ -444,6 +455,7 @@ class Settings extends _$Settings {
     await DbService.isar.writeTxn(() async {
       await DbService.isar.appSettings.put(newState);
     });
+    preloaded = newState;
     state = newState;
   }
 
