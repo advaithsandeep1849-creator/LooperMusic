@@ -402,10 +402,20 @@
   }
 
   function decodeId3Text(bytes, enc) {
+    if (!bytes || !bytes.length) return '';
     if (enc === 1 || enc === 2) {
-      const le = bytes[0] === 0xFF && bytes[1] === 0xFE;
-      return new TextDecoder(le ? 'utf-16le' : (enc === 2 ? 'utf-16be' : 'utf-16le'))
-        .decode(bytes.subarray((bytes[0] === 0xFF || bytes[0] === 0xFE) ? 2 : 0));
+      let start = 0;
+      let codec = enc === 2 ? 'utf-16be' : 'utf-16le';
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        codec = 'utf-16le';
+        start = 2;
+      } else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        codec = 'utf-16be';
+        start = 2;
+      }
+      let slice = bytes.subarray(start);
+      if (slice.length % 2 === 1) slice = slice.subarray(0, slice.length - 1);
+      return new TextDecoder(codec).decode(slice);
     }
     return new TextDecoder(enc === 3 ? 'utf-8' : 'latin1').decode(bytes);
   }
@@ -423,8 +433,15 @@
       // ID3v2 (MP3)
       if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) {
         const ver = head[3];
+        const flags = head[5];
         const size = ((head[6] & 0x7f) << 21) | ((head[7] & 0x7f) << 14) | ((head[8] & 0x7f) << 7) | (head[9] & 0x7f);
         let off = 10;
+        if (flags & 0x40) {
+          const extSize = ver === 4
+            ? ((head[10] & 0x7f) << 21) | ((head[11] & 0x7f) << 14) | ((head[12] & 0x7f) << 7) | (head[13] & 0x7f)
+            : 4 + ((head[10] << 24) | (head[11] << 16) | (head[12] << 8) | head[13]);
+          off += Math.max(0, extSize);
+        }
         const end = Math.min(head.length, 10 + size);
         while (off + 10 <= end) {
           const id = String.fromCharCode(head[off], head[off+1], head[off+2], head[off+3]);
