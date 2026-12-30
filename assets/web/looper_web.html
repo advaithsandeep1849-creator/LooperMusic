@@ -11257,11 +11257,18 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       }
       function parseHostPin(rawHost, rawPin) {
         let host = (rawHost || '').trim(), pin = (rawPin || '').trim();
-        if (host.startsWith('looper://') || host.includes('?')) {
+        const m = host.match(/[?&]h=([0-9A-Fa-f.:]+)&p=(\d{1,5})(?:&pin=(\d{6}))?/);
+        if (m) {
+          host = `${m[1]}:${m[2]}`;
+          if (m[3] && !pin) pin = m[3];
+        } else if (host.startsWith('looper://') || host.includes('?')) {
           try {
             const u = new URL(host.replace(/^looper:\/\//i, 'http://'));
-            if (u.searchParams.get('host') && u.searchParams.get('port')) host = `${u.searchParams.get('host')}:${u.searchParams.get('port')}`;
-            if (u.searchParams.get('pin') && !pin) pin = u.searchParams.get('pin');
+            const h = u.searchParams.get('h') || u.searchParams.get('host');
+            const p = u.searchParams.get('p') || u.searchParams.get('port');
+            const qPin = u.searchParams.get('pin');
+            if (h && p) host = `${h}:${p}`;
+            if (qPin && !pin) pin = qPin;
           } catch { }
         } else if (host.startsWith('{')) {
           try {
@@ -11275,14 +11282,22 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
       async function pairAndConnect(rawHost, rawPin) {
         const { host, pin } = parseHostPin(rawHost, rawPin);
-        if (!host) return;
+        if (!host || !host.includes(':')) {
+          state.connMsg = 'Could not find Phone IP:Port. Make sure phone & PC are on same Wi-Fi/Hotspot/USB Tethering.';
+          el('connDot').textContent = 'No IP:Port'; el('connDot').className = 'badge warn';
+          if (state.nav === 'connect') render();
+          return;
+        }
         localStorage.setItem('looper_web_host', host);
+        state.connMsg = `Connecting to ${host}...`;
         let id;
         try { id = await getOrCreateIdentity(); }
-        catch { el('connDot').textContent = 'Need Chrome/Edge 113+'; el('connDot').className = 'badge warn'; return; }
+        catch { state.connMsg = 'Ed25519 requires Chrome or Edge 113+.'; el('connDot').textContent = 'Need Chrome/Edge 113+'; el('connDot').className = 'badge warn'; if (state.nav === 'connect') render(); return; }
 
         if (pin) {
           el('connDot').textContent = 'Pairing'; el('connDot').className = 'badge warn';
+          state.connMsg = `Pairing with ${host} (PIN ${pin})...`;
+          if (state.nav === 'connect') render();
           try {
             await new Promise((resolve, reject) => {
               const pws = new WebSocket(`ws://${host}/pair`);
@@ -11297,10 +11312,15 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
                   pws.send(JSON.stringify({ type: 'prove', deviceId: id.deviceId, signature: b64Enc(await crypto.subtle.sign('Ed25519', id.edPriv, t)) }));
                 } else if (m.type === 'paired') { pws.close(); resolve(); }
               };
-              pws.onerror = () => reject(new Error('Socket error'));
+              pws.onerror = () => reject(new Error(`Cannot reach ws://${host}/pair (check same Wi-Fi / Hotspot / USB Tethering)`));
               pws.onclose = ev => { if (!ev.wasClean && ev.reason) reject(new Error(ev.reason)); };
             });
-          } catch (e) { el('connDot').textContent = 'Pair Err'; el('connDot').className = 'badge warn'; return; }
+          } catch (e) {
+            state.connMsg = 'Pair failed: ' + (e.message || 'Check IP/PIN');
+            el('connDot').textContent = 'Pair Err'; el('connDot').className = 'badge warn';
+            if (state.nav === 'connect') render();
+            return;
+          }
         }
         openWs(host, id);
       }
@@ -11679,6 +11699,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
               <button id="cPairBtn" class="pill-btn primary" style="flex:1;justify-content:center">Pair &amp; Connect</button>
               <button id="cScanQrBtn" class="pill-btn" style="justify-content:center">Scan Phone QR</button>
             </div>
+            <div id="connStatusMsg" class="sub">${esc(state.connMsg || '')}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button id="cPullBtn" class="pill-btn" ${state.connected ? '' : 'disabled'}>Pull Queue to PC</button>
               <button id="cModeBtn" class="pill-btn" ${state.connected ? '' : 'disabled'}>${state.remoteMode ? 'Switch to PC Speaker' : 'Switch to Remote Phone'}</button>
@@ -11731,101 +11752,101 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
       });
       el('searchInput').oninput = e => { state.query = e.target.value; render(); };
 
-  // Webcam QR Scanner + Image/Paste fallback
-  let qrStream = null, qrTimer = null;
-  function stopQrScan() {
-    if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
-    if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
-    el('qrVideo').srcObject = null;
-    el('qrModal').classList.remove('open');
-  }
-  el('closeQrBtn').onclick = stopQrScan;
-  // Pure-JS QR decoder (jsQR) for both live webcam and uploaded/pasted QR images
-  function decodeQrFromCanvas(source, w, h) {
-    if (typeof jsQR !== 'function' || !w || !h) return null;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const cx = c.getContext('2d', { willReadFrequently: true });
-    cx.drawImage(source, 0, 0, w, h);
-    const img = cx.getImageData(0, 0, w, h);
-    const res = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
-    return res ? res.data : null;
-  }
-  async function decodeQrImageBlob(blob) {
-    try {
-      const bmp = await createImageBitmap(blob);
-      const raw = decodeQrFromCanvas(bmp, bmp.width, bmp.height);
-      if (raw) {
-        stopQrScan();
-        pairAndConnect(raw, '');
-      } else {
-        el('qrStatus').textContent = 'No QR code found in that image.';
+      // Webcam QR Scanner + Image/Paste fallback
+      let qrStream = null, qrTimer = null;
+      function stopQrScan() {
+        if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+        if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+        el('qrVideo').srcObject = null;
+        el('qrModal').classList.remove('open');
       }
-    } catch (e) {
-      el('qrStatus').textContent = 'QR decode failed: ' + e.message;
-    }
-  }
-  el('pickQrImgBtn').onclick = () => el('qrImgInput').click();
-  el('qrImgInput').onchange = e => { if (e.target.files?.[0]) decodeQrImageBlob(e.target.files[0]); };
-  window.addEventListener('paste', e => {
-    if (!el('qrModal').classList.contains('open')) return;
-    const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'));
-    if (item) decodeQrImageBlob(item.getAsFile());
-  });
-  async function startQrScan() {
-    el('qrModal').classList.add('open');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      el('qrStatus').textContent = 'Browser blocks live webcam on file:// URLs. Upload or paste (Ctrl+V) a QR screenshot below.';
-      return;
-    }
-    el('qrStatus').textContent = 'Starting camera...';
-    try {
-      qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      const vid = el('qrVideo');
-      vid.srcObject = qrStream;
-      await vid.play();
-      el('qrStatus').textContent = 'Hold your phone Connect QR code in front of the camera...';
-      qrTimer = setInterval(() => {
-        if (!qrStream || vid.readyState < 2 || !vid.videoWidth) return;
-        const raw = decodeQrFromCanvas(vid, vid.videoWidth, vid.videoHeight);
-        if (raw) {
-          stopQrScan();
-          pairAndConnect(raw, '');
+      el('closeQrBtn').onclick = stopQrScan;
+      // Pure-JS QR decoder (jsQR) for both live webcam and uploaded/pasted QR images
+      function decodeQrFromCanvas(source, w, h) {
+        if (typeof jsQR !== 'function' || !w || !h) return null;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(source, 0, 0, w, h);
+        const img = cx.getImageData(0, 0, w, h);
+        const res = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+        return res ? res.data : null;
+      }
+      async function decodeQrImageBlob(blob) {
+        try {
+          const bmp = await createImageBitmap(blob);
+          const raw = decodeQrFromCanvas(bmp, bmp.width, bmp.height);
+          if (raw) {
+            stopQrScan();
+            pairAndConnect(raw, '');
+          } else {
+            el('qrStatus').textContent = 'No QR code found in that image.';
+          }
+        } catch (e) {
+          el('qrStatus').textContent = 'QR decode failed: ' + e.message;
         }
-      }, 220);
-    } catch (e) {
-      el('qrStatus').textContent = 'Camera blocked/unavailable (' + e.message + '). Upload or paste (Ctrl+V) a QR image below.';
-    }
-  }
-
-  // AI Mix (BYOK)
-  el('aiMixBtn').onclick = () => { el('aiKeyInput').value = localStorage.getItem('looper_ai_key') || ''; el('aiModal').classList.add('open'); };
-  el('closeAiBtn').onclick = () => el('aiModal').classList.remove('open');
-  el('runAiBtn').onclick = async () => {
-    const prov = el('aiProvider').value, key = el('aiKeyInput').value.trim(), promptTxt = el('aiPromptInput').value.trim(), pool = allSongs();
-    if (!key || !promptTxt || !pool.length) { el('aiStatus').textContent = 'Enter key, prompt, and load songs first.'; return; }
-    localStorage.setItem('looper_ai_key', key); el('aiStatus').textContent = 'Generating mix...';
-    const sys = `Pick 12 track indices matching "${promptTxt}". Reply ONLY JSON array of integers.\n` + pool.slice(0, 120).map((s, i) => `${i}: ${s.title} - ${s.artist}`).join('\n');
-    try {
-      let reply = '';
-      if (prov === 'gemini') {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: sys }] }] }),
-        });
-        reply = (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '';
-      } else {
-        const url = prov === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
-        const r = await fetch(url, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-          body: JSON.stringify({ model: prov === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini', messages: [{ role: 'user', content: sys }] }),
-        });
-        reply = (await r.json()).choices?.[0]?.message?.content || '';
       }
-      const m = reply.match(/\[[\d,\s]+\]/), picked = (m ? JSON.parse(m[0]) : []).map(i => pool[i]).filter(Boolean);
-      if (picked.length) { el('aiModal').classList.remove('open'); playSong(picked[0], picked); }
-      else el('aiStatus').textContent = 'Could not parse AI response.';
-    } catch (e) { el('aiStatus').textContent = 'AI error: ' + e.message; }
-  };
+      el('pickQrImgBtn').onclick = () => el('qrImgInput').click();
+      el('qrImgInput').onchange = e => { if (e.target.files?.[0]) decodeQrImageBlob(e.target.files[0]); };
+      window.addEventListener('paste', e => {
+        if (!el('qrModal').classList.contains('open')) return;
+        const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'));
+        if (item) decodeQrImageBlob(item.getAsFile());
+      });
+      async function startQrScan() {
+        el('qrModal').classList.add('open');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el('qrStatus').textContent = 'Browser blocks live webcam on file:// URLs. Upload or paste (Ctrl+V) a QR screenshot below.';
+          return;
+        }
+        el('qrStatus').textContent = 'Starting camera...';
+        try {
+          qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          const vid = el('qrVideo');
+          vid.srcObject = qrStream;
+          await vid.play();
+          el('qrStatus').textContent = 'Hold your phone Connect QR code in front of the camera...';
+          qrTimer = setInterval(() => {
+            if (!qrStream || vid.readyState < 2 || !vid.videoWidth) return;
+            const raw = decodeQrFromCanvas(vid, vid.videoWidth, vid.videoHeight);
+            if (raw) {
+              stopQrScan();
+              pairAndConnect(raw, '');
+            }
+          }, 220);
+        } catch (e) {
+          el('qrStatus').textContent = 'Camera blocked/unavailable (' + e.message + '). Upload or paste (Ctrl+V) a QR image below.';
+        }
+      }
+
+      // AI Mix (BYOK)
+      el('aiMixBtn').onclick = () => { el('aiKeyInput').value = localStorage.getItem('looper_ai_key') || ''; el('aiModal').classList.add('open'); };
+      el('closeAiBtn').onclick = () => el('aiModal').classList.remove('open');
+      el('runAiBtn').onclick = async () => {
+        const prov = el('aiProvider').value, key = el('aiKeyInput').value.trim(), promptTxt = el('aiPromptInput').value.trim(), pool = allSongs();
+        if (!key || !promptTxt || !pool.length) { el('aiStatus').textContent = 'Enter key, prompt, and load songs first.'; return; }
+        localStorage.setItem('looper_ai_key', key); el('aiStatus').textContent = 'Generating mix...';
+        const sys = `Pick 12 track indices matching "${promptTxt}". Reply ONLY JSON array of integers.\n` + pool.slice(0, 120).map((s, i) => `${i}: ${s.title} - ${s.artist}`).join('\n');
+        try {
+          let reply = '';
+          if (prov === 'gemini') {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: sys }] }] }),
+            });
+            reply = (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '';
+          } else {
+            const url = prov === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+            const r = await fetch(url, {
+              method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+              body: JSON.stringify({ model: prov === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini', messages: [{ role: 'user', content: sys }] }),
+            });
+            reply = (await r.json()).choices?.[0]?.message?.content || '';
+          }
+          const m = reply.match(/\[[\d,\s]+\]/), picked = (m ? JSON.parse(m[0]) : []).map(i => pool[i]).filter(Boolean);
+          if (picked.length) { el('aiModal').classList.remove('open'); playSong(picked[0], picked); }
+          else el('aiStatus').textContent = 'Could not parse AI response.';
+        } catch (e) { el('aiStatus').textContent = 'AI error: ' + e.message; }
+      };
 
       window.addEventListener('keydown', e => {
         if (e.target.tagName === 'INPUT') return;
