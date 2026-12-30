@@ -40,6 +40,7 @@ import 'package:looper_player/features/sources/data/source_registry.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/connect/connect_profile.dart';
 import 'package:looper_player/features/connect/connect_link.dart';
+import 'package:looper_player/features/settings/domain/progress_bar_style.dart';
 
 void main(List<String> args) async {
   // Startup timing: how long each boot stage takes, and the time to the
@@ -163,6 +164,9 @@ void main(List<String> args) async {
     timed('plugins', nativePluginsInit),
     timed('permissions', permissionCheck),
     timed('store', storeInit),
+    // Custom wave-bar kind (Colour/Glow/Prism) lives in a small file; load
+    // it before settings resolve ProgressBarStyle.fromSettings.
+    timed('barKind', ProgressBarKindStore.init()),
     if (AppAmbitReporter.mustStartBeforeUi) reporterInit,
   ]);
   if (bootError == null) {
