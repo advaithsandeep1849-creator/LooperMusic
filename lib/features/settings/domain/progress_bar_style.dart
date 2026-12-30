@@ -40,7 +40,8 @@ class ProgressBarKindStore {
 }
 
 /// How the thumb (the handle at the current position) is drawn.
-enum ProgressThumbStyle { pill, round, none }
+/// [native] sits at the end so saved indices 0/1/2 never shift.
+enum ProgressThumbStyle { pill, round, none, native }
 
 /// Visual design of the progress bar when the Wave / Wave styles toggle is on.
 /// [classic] keeps the original squiggly/native bar per player layout.
@@ -52,6 +53,39 @@ enum ProgressBarDesign {
   morse,
   stretchPill,
   bowedString,
+  // Drawn from the song and its beat (seek_art.dart). New ones go at the
+  // end: the index is what's saved.
+  marble,
+  constellation,
+  tide,
+  chapters,
+  skyline,
+  zip,
+  slinky,
+  meadow,
+}
+
+/// Grouping used by the redesigned progress bar picker sheet.
+enum ProgressBarGroup { songDrawn, motion, classic }
+
+extension ProgressBarDesignGroup on ProgressBarDesign {
+  ProgressBarGroup get group => switch (this) {
+    ProgressBarDesign.classic => ProgressBarGroup.classic,
+    ProgressBarDesign.waveform ||
+    ProgressBarDesign.rhythmWave ||
+    ProgressBarDesign.scallop ||
+    ProgressBarDesign.morse ||
+    ProgressBarDesign.stretchPill ||
+    ProgressBarDesign.bowedString => ProgressBarGroup.motion,
+    ProgressBarDesign.marble ||
+    ProgressBarDesign.constellation ||
+    ProgressBarDesign.tide ||
+    ProgressBarDesign.chapters ||
+    ProgressBarDesign.skyline ||
+    ProgressBarDesign.zip ||
+    ProgressBarDesign.slinky ||
+    ProgressBarDesign.meadow => ProgressBarGroup.songDrawn,
+  };
 }
 
 /// Every user-tunable look of the Android player's seek bar (the expanded
@@ -101,13 +135,19 @@ class ProgressBarStyle {
   final bool freezeWhenPaused;
   final bool growThumbOnDrag;
 
+  /// Master reactive effects switch and per-effect toggles across all styles.
+  final bool effectsOn;
+  final bool beatFx;
+  final bool dragFx;
+  final bool ambientFx;
+
   const ProgressBarStyle({
     this.kind = ProgressBarKind.wave,
     this.thickness = defaultThickness,
     this.waveHeight = defaultWaveHeight,
     this.waveLength = defaultWaveLength,
     this.waveSpeed = defaultWaveSpeed,
-    this.thumbStyle = ProgressThumbStyle.pill,
+    this.thumbStyle = ProgressThumbStyle.native,
     this.design = ProgressBarDesign.classic,
     this.thumbWidth = defaultThumbWidth,
     this.thumbHeight = defaultThumbHeight,
@@ -116,6 +156,10 @@ class ProgressBarStyle {
     this.waveFromStart = false,
     this.freezeWhenPaused = false,
     this.growThumbOnDrag = true,
+    this.effectsOn = AppDefaults.progressEffectsOn,
+    this.beatFx = AppDefaults.progressBeatFx,
+    this.dragFx = AppDefaults.progressDragFx,
+    this.ambientFx = AppDefaults.progressAmbientFx,
   });
 
   static const double defaultThickness = AppDefaults.progressBarThickness;
@@ -143,6 +187,13 @@ class ProgressBarStyle {
   /// The value passed to the squiggle track, which draws sin(x / it).
   double get squiggleWavelength => waveLength / (2 * math.pi);
 
+  /// Normalized scales applied by custom & song-drawn seek bars so all
+  /// Classic sliders visibly tune every style.
+  double get strokeScale => (thickness / defaultThickness).clamp(0.55, 1.9);
+  double get ampScale => (waveHeight / defaultWaveHeight).clamp(0.25, 1.45);
+  double get freqScale => (defaultWaveLength / waveLength).clamp(0.55, 2.2);
+  double get speedScale => (waveSpeed / defaultWaveSpeed).clamp(0.0, 4.0);
+
   /// Whether one of the custom wave-style designs is active (requires [wave]
   /// to be enabled).
   bool get hasCustomDesign => wave && design != ProgressBarDesign.classic;
@@ -150,7 +201,7 @@ class ProgressBarStyle {
   factory ProgressBarStyle.fromSettings(AppSettings s) {
     double pick(double? v, double def, double min, double max) =>
         v == null || v.isNaN ? def : v.clamp(min, max).toDouble();
-    final int style = s.progressThumbStyle ?? 0;
+    final int? rawThumb = s.progressThumbStyle;
     final storedKind = ProgressBarKindStore.current;
     final ProgressBarKind kind = storedKind != null
         ? (storedKind == ProgressBarKind.colourWave ||
@@ -186,9 +237,11 @@ class ProgressBarStyle {
         minWaveSpeed,
         maxWaveSpeed,
       ),
-      thumbStyle: style >= 0 && style < ProgressThumbStyle.values.length
-          ? ProgressThumbStyle.values[style]
-          : ProgressThumbStyle.pill,
+      thumbStyle: rawThumb == null
+          ? ProgressThumbStyle.native
+          : (rawThumb >= 0 && rawThumb < ProgressThumbStyle.values.length
+                ? ProgressThumbStyle.values[rawThumb]
+                : ProgressThumbStyle.native),
       design: designIndex >= 0 && designIndex < ProgressBarDesign.values.length
           ? ProgressBarDesign.values[designIndex]
           : ProgressBarDesign.classic,
@@ -219,6 +272,10 @@ class ProgressBarStyle {
       waveFromStart: s.progressWaveFromStart,
       freezeWhenPaused: s.progressFreezeWhenPaused,
       growThumbOnDrag: s.progressGrowThumbOnDrag,
+      effectsOn: s.progressEffectsOn ?? AppDefaults.progressEffectsOn,
+      beatFx: s.progressBeatFx ?? AppDefaults.progressBeatFx,
+      dragFx: s.progressDragFx ?? AppDefaults.progressDragFx,
+      ambientFx: s.progressAmbientFx ?? AppDefaults.progressAmbientFx,
     );
   }
 
@@ -239,7 +296,11 @@ class ProgressBarStyle {
       ..progressInactiveOpacity = inactiveOpacity
       ..progressWaveFromStart = waveFromStart
       ..progressFreezeWhenPaused = freezeWhenPaused
-      ..progressGrowThumbOnDrag = growThumbOnDrag;
+      ..progressGrowThumbOnDrag = growThumbOnDrag
+      ..progressEffectsOn = effectsOn
+      ..progressBeatFx = beatFx
+      ..progressDragFx = dragFx
+      ..progressAmbientFx = ambientFx;
   }
 
   ProgressBarStyle copyWith({
@@ -258,6 +319,10 @@ class ProgressBarStyle {
     bool? waveFromStart,
     bool? freezeWhenPaused,
     bool? growThumbOnDrag,
+    bool? effectsOn,
+    bool? beatFx,
+    bool? dragFx,
+    bool? ambientFx,
   }) => ProgressBarStyle(
     kind: kind ??
         (wave != null
@@ -276,6 +341,10 @@ class ProgressBarStyle {
     waveFromStart: waveFromStart ?? this.waveFromStart,
     freezeWhenPaused: freezeWhenPaused ?? this.freezeWhenPaused,
     growThumbOnDrag: growThumbOnDrag ?? this.growThumbOnDrag,
+    effectsOn: effectsOn ?? this.effectsOn,
+    beatFx: beatFx ?? this.beatFx,
+    dragFx: dragFx ?? this.dragFx,
+    ambientFx: ambientFx ?? this.ambientFx,
   );
 
   @override
@@ -294,7 +363,11 @@ class ProgressBarStyle {
       other.inactiveOpacity == inactiveOpacity &&
       other.waveFromStart == waveFromStart &&
       other.freezeWhenPaused == freezeWhenPaused &&
-      other.growThumbOnDrag == growThumbOnDrag;
+      other.growThumbOnDrag == growThumbOnDrag &&
+      other.effectsOn == effectsOn &&
+      other.beatFx == beatFx &&
+      other.dragFx == dragFx &&
+      other.ambientFx == ambientFx;
 
   @override
   int get hashCode => Object.hash(
@@ -312,5 +385,9 @@ class ProgressBarStyle {
     waveFromStart,
     freezeWhenPaused,
     growThumbOnDrag,
+    effectsOn,
+    beatFx,
+    dragFx,
+    ambientFx,
   );
 }

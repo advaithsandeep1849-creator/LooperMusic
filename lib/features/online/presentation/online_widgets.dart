@@ -896,7 +896,7 @@ class _MultiRowTrackItem extends ConsumerWidget {
         return cur.title == song.title && cur.artist == song.artist;
       }),
     );
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     final accent = ref.watch(settingsProvider.select((s) => s.accent));
 
     final String subtitle = () {
@@ -1680,22 +1680,27 @@ class OnlineFeedSliver extends ConsumerWidget {
               ),
             ),
           ),
-        if (home.loading && home.shelves.isNotEmpty)
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-                vertical: AppSpacing.s4,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.xxs)),
-                child: LinearProgressIndicator(
-                  minHeight: 2.5,
-                  backgroundColor: Colors.transparent,
-                ),
-              ),
-            ),
+        // Fixed 3px slot so showing/hiding the refresh bar never shifts the
+        // shelves vertically during launch or refresh.
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 3,
+            child: (home.loading && home.shelves.isNotEmpty)
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(AppRadius.xxs),
+                      ),
+                      child: LinearProgressIndicator(
+                        minHeight: 3,
+                        backgroundColor: Colors.transparent,
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
+        ),
         if (!taste.seen && taste.artists.isEmpty)
           SliverToBoxAdapter(child: _PersonalizeCard(l10n: l10n)),
         if (home.error != null && home.shelves.isEmpty)

@@ -31,13 +31,15 @@ class AnalyzeTopArtistsSection extends ConsumerWidget {
     AppHaptics.light();
     final onlineSongs =
         ref.read(playedOnlineSongsProvider).value ?? const <Song>[];
-    final List<Song> allSongs = [
-      ...ref.read(libraryProvider).songs,
-      ...onlineSongs,
-    ];
-    final songs = allSongs
-        .where((s) => (s.artist ?? 'Unknown Artist') == stat.name)
-        .toList();
+    final library = ref.read(libraryProvider);
+    final known = {for (final a in library.artists) a.name: a};
+    // By path: a cached online song is in both lists.
+    final songs = {
+      for (final s in [...library.songs, ...onlineSongs])
+        if (AnalyzeSnapshot.artistOf(s.artist, known).toLowerCase() ==
+            stat.name.toLowerCase())
+          s.path: s,
+    }.values.toList();
     final url = stat.imageUrl;
     final isNetwork = url != null && url.startsWith('http');
     ref

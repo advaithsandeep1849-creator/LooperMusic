@@ -46,16 +46,17 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Future<void> _syncAccountData({bool force = false}) async {
     final artists = await AccountDataSync.sync(force: force);
-    ref.read(accountDataRevisionProvider.notifier).bump();
     if (artists.isNotEmpty) {
       await ref
           .read(tasteProvider.notifier)
           .mergeAccountTaste(artists: artists);
     }
-    // History, likes and albums feed the profile too, artists or not.
-    TasteProfileStore.invalidate();
-    // invalidate() notifies no one; a forced build bumps the revision Home listens to.
-    unawaited(TasteProfileStore.getOrBuild(force: true));
+    if (force || AccountDataSync.lastSyncChanged) {
+      // History, likes and albums feed the profile too, artists or not.
+      TasteProfileStore.invalidate();
+      // invalidate() notifies no one; a forced build bumps the revision Home listens to.
+      unawaited(TasteProfileStore.getOrBuild(force: true));
+    }
   }
 
   /// Engine A: pick a GmsCore account and get a one-time web sign-in link

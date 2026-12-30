@@ -13,7 +13,7 @@ class _MenuSection extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       decoration: BoxDecoration(
-        color: AppColors.grey18,
+        color: AppColors.sheetCard,
         borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
       child: Material(
@@ -284,26 +284,38 @@ class _MenuChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduced = Motion.reducedOf(context);
+    final duration = reduced ? Duration.zero : AppDurations.short4;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? Colors.white : Colors.white.withValues(alpha: 0.08),
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.xxl),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onSelected,
-          child: Container(
+          child: AnimatedContainer(
+            duration: duration,
+            curve: AppCurves.inOut,
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
             alignment: Alignment.center,
-            child: Text(
-              label,
+            decoration: BoxDecoration(
+              color: selected
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(AppRadius.xxl),
+            ),
+            child: AnimatedDefaultTextStyle(
+              duration: duration,
+              curve: AppCurves.inOut,
               style: AppFonts.jostStyle(
                 color: selected ? Colors.black : Colors.white,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 fontSize: 14,
               ),
+              child: Text(label),
             ),
           ),
         ),
@@ -379,26 +391,44 @@ class _LyricsOffsetControl extends StatelessWidget {
                   fontSize: 13,
                 ),
               ),
-              if (!isDefault)
-                GestureDetector(
-                  onTap: () {
-                    AppHaptics.selection();
-                    onChanged(defaultMs);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.s6),
-                    child: Text(
-                      l10n.lyricsTimingReset,
-                      style: AppFonts.jostStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        decoration: TextDecoration.underline,
-                        decorationColor: Colors.white54,
-                      ),
-                    ),
-                  ),
-                ),
+              AnimatedSize(
+                duration: Motion.reducedOf(context)
+                    ? Duration.zero
+                    : AppDurations.short4,
+                curve: AppCurves.standard,
+                alignment: Alignment.topLeft,
+                child: !isDefault
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.s4),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            onTap: () {
+                              AppHaptics.selection();
+                              onChanged(defaultMs);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.s4,
+                                vertical: AppSpacing.s4,
+                              ),
+                              child: Text(
+                                l10n.lyricsTimingReset,
+                                style: AppFonts.jostStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: Colors.white54,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ],
           ),
         ),
@@ -415,14 +445,22 @@ class _LyricsOffsetControl extends StatelessWidget {
               stepButton(LucideIcons.minus, l10n.lyricsTimingLater, -_step),
               SizedBox(
                 width: 62,
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: AppFonts.jostStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                child: AnimatedSwitcher(
+                  duration: Motion.reducedOf(context)
+                      ? Duration.zero
+                      : AppDurations.short3,
+                  transitionBuilder: (child, anim) =>
+                      FadeTransition(opacity: anim, child: child),
+                  child: Text(
+                    label,
+                    key: ValueKey(label),
+                    textAlign: TextAlign.center,
+                    style: AppFonts.jostStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),

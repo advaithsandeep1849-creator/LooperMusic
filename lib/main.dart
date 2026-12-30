@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:looper_player/features/online/data/online_downloader.dart';
 import 'package:flutter/material.dart';
+import 'package:looper_player/ui/widgets/common/notice_messenger.dart';
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,7 @@ import 'package:looper_player/core/providers/providers.dart';
 import 'core/services/storage/db_service.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'core/theme/app_fonts.dart';
+import 'core/theme/imported_fonts.dart';
 import 'core/services/appambit_reporter.dart';
 import 'ui/home_screen/home_screen.dart';
 
@@ -36,14 +38,8 @@ import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/features/sources/data/source_registry.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
-
-final dbInitializerProvider = FutureProvider<void>((ref) async {
-  LoggerHelper.write('dbInitializerProvider: Initializing db and settings...');
-  await DbService.init();
-  await ref.read(settingsProvider.notifier).initialization;
-  await SourceRegistry.instance.load();
-  LoggerHelper.write('dbInitializerProvider: Initialization finished.');
-});
+import 'package:looper_player/features/connect/connect_profile.dart';
+import 'package:looper_player/features/connect/connect_link.dart';
 
 void main(List<String> args) async {
   // Startup timing: how long each boot stage takes, and the time to the
@@ -160,6 +156,8 @@ void main(List<String> args) async {
 
   // Wait for all boot-up stages concurrently
   await Future.wait([
+    // Before settings, which resolve the saved family against these.
+    timed('fonts', ImportedFonts.load()),
     timed('logs', logsInit),
     timed('db', dbInit),
     timed('plugins', nativePluginsInit),
@@ -208,6 +206,10 @@ void main(List<String> args) async {
 
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     final firstFrame = startup.elapsedMilliseconds;
+    if (bootError == null) {
+      // Looper Connect itself starts once the library is in (HomeScreen).
+      ConnectLinkHandler.start(rootNavigatorKey);
+    }
     // Wait for the reporter so its own time is in the line too.
     await reporterInit;
     LoggerHelper.write(
@@ -248,6 +250,23 @@ class MyApp extends ConsumerWidget {
             brightness: Brightness.dark,
           );
 
+    // What paired Looper Connect devices show for this user: the Account
+    // name, photo and avatar style (in the theme color when dynamic).
+    if (settings != null) {
+      final accent = colorScheme.primary.toARGB32();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(
+          ConnectProfiles.instance.setLocal(
+            name: settings.userName,
+            avatar: settings.selectedAvatarAsset,
+            avatarDynamicColor: settings.avatarDynamicColor,
+            accentArgb: accent,
+            photoPath: settings.userPhotoPath,
+          ),
+        );
+      });
+    }
+
     final bool useNewFont = settings?.useNewFont ?? false;
     final String customFontFamily = settings?.customFontFamily ?? '';
     final int customFontWeightDelta = settings?.customFontWeightDelta ?? 0;
@@ -258,8 +277,8 @@ class MyApp extends ConsumerWidget {
     final String language = settings?.language ?? '';
 
     final String fontFamily = useNewFont
-        ? (customFontFamily.isEmpty ? 'Stack Sans Text' : customFontFamily)
-        : 'Stack Sans Text';
+        ? AppFonts.resolve(customFontFamily)
+        : AppFonts.dmSans;
 
     final fontFallback = AppFonts.scriptFallbackFor(fontFamily);
     final textTheme = AppFonts.adjustTextTheme(
@@ -280,7 +299,7 @@ class MyApp extends ConsumerWidget {
           ActivityNavObserver('root'),
           SheetBackdrop.observer,
         ],
-        scaffoldMessengerKey: scaffoldMessengerKey,
+        navigatorKey: rootNavigatorKey,
         debugShowCheckedModeBanner: false,
         title: 'Looper Music',
         color: Colors.transparent,
@@ -328,9 +347,13 @@ class MyApp extends ConsumerWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => DesktopUiScale(
-          scale: settings?.desktopUiScale ?? 1.0,
-          child: child!,
+        // Shows every snackbar of the app as a small sheet.
+        builder: (context, child) => NoticeMessenger(
+          key: scaffoldMessengerKey,
+          child: DesktopUiScale(
+            scale: settings?.desktopUiScale ?? 1.0,
+            child: child!,
+          ),
         ),
         home: SheetBackdrop(child: buildHome()),
       );

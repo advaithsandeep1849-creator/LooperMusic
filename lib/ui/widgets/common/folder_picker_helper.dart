@@ -1,3 +1,5 @@
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -20,18 +22,21 @@ class FolderPickerHelper {
   static void _showScanResultSnackBar(BuildContext context, int count) {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    messenger.clearSnackBars();
     if (count == 0) {
-      messenger.showSnackBar(
+      messenger.showHapticSnackBar(
+        AppHaptics.warning,
         SnackBar(
           content: Text(l10n.noSupportedSongsFoundFolder),
+          behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 3),
         ),
       );
     } else {
-      messenger.showSnackBar(
+      messenger.showHapticSnackBar(
+        AppHaptics.success,
         SnackBar(
           content: Text(currentL10n().addedSongsCount(count)),
+          behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 3),
           backgroundColor: Colors.green.shade800,
         ),
@@ -140,10 +145,11 @@ class FolderPickerHelper {
           path = await SafFolderService.pickFolder();
         } on PlatformException catch (e) {
           if (e.code == 'UNSUPPORTED_PROVIDER' && context.mounted) {
-            ScaffoldMessenger.of(context).clearSnackBars();
-            ScaffoldMessenger.of(context).showSnackBar(
+            ScaffoldMessenger.of(context).showHapticSnackBar(
+              AppHaptics.error,
               SnackBar(
                 content: Text(context.l10n.chooseInternalStorageFolder),
+                behavior: SnackBarBehavior.floating,
                 duration: const Duration(seconds: 4),
               ),
             );
@@ -165,6 +171,7 @@ class FolderPickerHelper {
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
+              behavior: SnackBarBehavior.floating,
               duration: const Duration(
                 seconds: 4,
               ), // Explicit auto-hide duration

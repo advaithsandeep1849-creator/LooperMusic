@@ -1,3 +1,6 @@
+import 'package:looper_player/core/motion/tab_jelly.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:looper_player/ui/widgets/common/info_circle_button.dart';
 import 'package:looper_player/ui/widgets/sheets/sheet_drag_handle.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +31,15 @@ void showApkUpdateSheet(BuildContext context) {
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.8),
     isScrollControlled: true,
-    builder: (context) => const ApkUpdateSheet(),
+    builder: (sheetContext) {
+      final routeAnim = ModalRoute.of(sheetContext)?.animation;
+      const sheet = ApkUpdateSheet();
+      return SheetJelly(
+        child: routeAnim != null
+            ? FrozenByAnimations(animations: [routeAnim], child: sheet)
+            : sheet,
+      );
+    },
   );
 }
 
@@ -43,65 +54,171 @@ String cleanVersion(String? tag) {
   return match != null ? match.group(0)! : tag;
 }
 
-/// Extracts bullet points and clean changes from release notes.
-String parseChangelog(String rawNotes) {
-  if (rawNotes.trim().isEmpty) {
-    return 'General improvements and bug fixes.';
-  }
+enum ChangelogKind { heading, bullet, text }
 
+typedef ChangelogLine = ({ChangelogKind kind, String text});
+
+const List<ChangelogLine> _defaultChangelog = [
+  (kind: ChangelogKind.text, text: 'General improvements and bug fixes.'),
+];
+
+/// Picks the "What's New" lines out of the release notes, keeping what each
+/// line is. Inline Markdown stays in the text for [changelogSpans].
+///
+/// ponytail: covers the Markdown our release notes use; nested lists come out
+/// flat. Use a Markdown package if the notes ever need more.
+List<ChangelogLine> parseChangelog(String rawNotes) {
   // Look for "## What's New" or similar section if present
   final whatsNewMatch = RegExp(
     r'##\s*What(?:\x27|’)?s\s*New([\s\S]*?)(?=\r?\n##\s+[^#]|$)',
     caseSensitive: false,
   ).firstMatch(rawNotes);
 
-  final textToParse = whatsNewMatch != null
-      ? whatsNewMatch.group(1)!
-      : rawNotes;
-  final lines = textToParse.split('\n');
-  final items = <String>[];
+  final items = <ChangelogLine>[];
+  void dropEmptyHeading() {
+    if (items.isNotEmpty && items.last.kind == ChangelogKind.heading) {
+      items.removeLast();
+    }
+  }
 
-  for (var line in lines) {
+  for (var line in (whatsNewMatch?.group(1) ?? rawNotes).split('\n')) {
     line = line.trim();
-    if (line.isEmpty) continue;
+    final lower = line.toLowerCase();
 
-    // Skip Markdown images, tables, html tags, and footer notes
-    if (line.startsWith('![') ||
+    // Skip the page title, images, tables, html tags, rules and footer notes
+    if (line.isEmpty ||
+        line.startsWith('# ') ||
+        line.startsWith('![') ||
         line.startsWith('<') ||
         line.startsWith('|') ||
-        line.startsWith('* **') ||
-        line.toLowerCase().contains('full changelog') ||
-        line.toLowerCase().contains('verify downloads')) {
+        RegExp(r'^[-*_]{3,}$').hasMatch(line) ||
+        lower.contains('full changelog') ||
+        lower.contains('verify downloads')) {
       continue;
     }
 
-    // Skip section headers like ### New, ### Improved, ### Fixed
-    if (line.startsWith('#')) continue;
+    final heading = RegExp(r'^#{2,6}\s+(.+)$').firstMatch(line);
+    if (heading != null) {
+      dropEmptyHeading();
+      items.add((kind: ChangelogKind.heading, text: heading.group(1)!));
+      continue;
+    }
 
-    // Remove bullet prefixes: "- ", "* ", "• ", or numbered bullets
-    line = line
-        .replaceFirst(RegExp(r'^(?:[-*•]\s*|\d+\.\s*|[-*•]\s*\d+\.\s*)'), '')
-        .trim();
+    // The space is required: "**Bold** text" is not a bullet.
+    final bullet = RegExp(r'^(?:[-*•]|\d+\.)\s+(.+)$').firstMatch(line);
+    items.add(
+      bullet != null
+          ? (kind: ChangelogKind.bullet, text: bullet.group(1)!)
+          : (kind: ChangelogKind.text, text: line),
+    );
+  }
+  dropEmptyHeading();
 
-    if (line.isNotEmpty) {
-      items.add(line);
+  return items.isEmpty ? _defaultChangelog : items;
+}
+
+final _inlineMarkdown = RegExp(
+  r'\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\([^)]*\)|\*([^*\s][^*]*)\*',
+);
+
+/// Inline Markdown as spans: bold, italic, code, and links as their label.
+List<InlineSpan> changelogSpans(String text) {
+  final spans = <InlineSpan>[];
+  var end = 0;
+  for (final m in _inlineMarkdown.allMatches(text)) {
+    if (m.start > end) spans.add(TextSpan(text: text.substring(end, m.start)));
+    end = m.end;
+    if (m.group(1) case final bold?) {
+      spans.add(
+        TextSpan(
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+          children: changelogSpans(bold),
+        ),
+      );
+    } else if (m.group(2) case final code?) {
+      spans.add(
+        TextSpan(
+          text: code,
+          style: TextStyle(fontFamily: AppFonts.activeFontFamily),
+        ),
+      );
+    } else if (m.group(3) case final label?) {
+      spans.add(TextSpan(children: changelogSpans(label)));
+    } else {
+      spans.add(
+        TextSpan(
+          style: const TextStyle(fontStyle: FontStyle.italic),
+          children: changelogSpans(m.group(4)!),
+        ),
+      );
     }
   }
+  if (end < text.length) spans.add(TextSpan(text: text.substring(end)));
+  return spans;
+}
 
-  if (items.isEmpty) {
-    final cleanLines = rawNotes
-        .replaceAll(RegExp(r'<[^>]*>'), '')
-        .split('\n')
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty && !l.startsWith('#') && !l.startsWith('|'))
-        .toList();
-    if (cleanLines.isNotEmpty) {
-      return cleanLines.take(8).join('\n');
-    }
-    return 'General improvements and bug fixes.';
+class _Changelog extends StatelessWidget {
+  const _Changelog(this.lines);
+
+  final List<ChangelogLine> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = AppFonts.familyStyle(
+      AppFonts.activeFontFamily,
+      fontSize: 15,
+      fontWeight: FontWeight.normal,
+      height: 1.4,
+      color: Colors.white.withValues(alpha: 0.8),
+      letterSpacing: -0.32,
+    );
+    final heading = body.copyWith(
+      fontSize: 16,
+      fontWeight: FontWeight.bold,
+      color: Colors.white,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, line) in lines.indexed)
+          Padding(
+            padding: EdgeInsets.only(
+              top: i > 0 && line.kind == ChangelogKind.heading
+                  ? AppSpacing.s12
+                  : 0,
+              bottom: AppSpacing.s8,
+            ),
+            child: switch (line.kind) {
+              ChangelogKind.heading => Text.rich(
+                TextSpan(children: changelogSpans(line.text)),
+                style: heading,
+              ),
+              ChangelogKind.text => Text.rich(
+                TextSpan(children: changelogSpans(line.text)),
+                style: body,
+              ),
+              ChangelogKind.bullet => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('•', style: body),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: changelogSpans(line.text)),
+                      style: body,
+                    ),
+                  ),
+                ],
+              ),
+            },
+          ),
+      ],
+    );
   }
-
-  return items.join('\n');
 }
 
 class ApkUpdateSheet extends ConsumerWidget {
@@ -134,9 +251,7 @@ class ApkUpdateSheet extends ConsumerWidget {
         ? cleanVersion(release?.tag)
         : displayVersion;
 
-    final changelogText = release != null && release.notes.isNotEmpty
-        ? parseChangelog(release.notes)
-        : 'General improvements and bug fixes.';
+    final changelog = parseChangelog(release?.notes ?? '');
 
     final isLandscape = Responsive.isLandscape(MediaQuery.sizeOf(context));
 
@@ -180,7 +295,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                               ? l10n.updateAlreadyLatest
                               : l10n.updateAvailable,
                           style: AppFonts.familyStyle(
-                            AppFonts.stackSansText,
+                            AppFonts.activeFontFamily,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: Colors.white.withValues(alpha: 0.25),
@@ -194,7 +309,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                               TextSpan(
                                 text: 'v',
                                 style: AppFonts.familyStyle(
-                                  AppFonts.stackSansText,
+                                  AppFonts.activeFontFamily,
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -203,7 +318,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                               TextSpan(
                                 text: displayVersion,
                                 style: AppFonts.familyStyle(
-                                  AppFonts.stackSansText,
+                                  AppFonts.activeFontFamily,
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -261,7 +376,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                   Text(
                     l10n.updateWhatChangedOn(changelogVersion),
                     style: AppFonts.familyStyle(
-                      AppFonts.dmSans,
+                      AppFonts.activeFontFamily,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: Colors.white.withValues(alpha: 0.3),
@@ -280,17 +395,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                     ),
                     child: SingleChildScrollView(
                       physics: const LooperScrollPhysics(),
-                      child: Text(
-                        changelogText,
-                        style: AppFonts.familyStyle(
-                          AppFonts.stackSansText,
-                          fontSize: 15,
-                          fontWeight: FontWeight.normal,
-                          height: 1.6,
-                          color: Colors.white.withValues(alpha: 0.8),
-                          letterSpacing: -0.32,
-                        ),
-                      ),
+                      child: _Changelog(changelog),
                     ),
                   ),
                 ],
@@ -367,7 +472,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                             child: Text(
                               l10n.updateOpenInWeb,
                               style: AppFonts.familyStyle(
-                                AppFonts.stackSansText,
+                                AppFonts.activeFontFamily,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white.withValues(alpha: 0.6),
@@ -397,7 +502,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                             child: Text(
                               l10n.updateNoThanks,
                               style: AppFonts.familyStyle(
-                                AppFonts.stackSansText,
+                                AppFonts.activeFontFamily,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white.withValues(alpha: 0.6),
@@ -451,7 +556,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             Text(
               '${l10n.updateDownloading} (${l10n.cancel})',
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -476,7 +581,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             Text(
               l10n.updateVerifying,
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -501,7 +606,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             Text(
               l10n.updateWaitingForInstaller,
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
@@ -514,7 +619,7 @@ class ApkUpdateSheet extends ConsumerWidget {
         return Text(
           l10n.retry,
           style: AppFonts.familyStyle(
-            AppFonts.stackSansText,
+            AppFonts.activeFontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -528,7 +633,7 @@ class ApkUpdateSheet extends ConsumerWidget {
         return Text(
           l10n.updateInstallHere,
           style: AppFonts.familyStyle(
-            AppFonts.stackSansText,
+            AppFonts.activeFontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -584,7 +689,7 @@ class ApkUpdateSheet extends ConsumerWidget {
     bool isUpToDate,
     AppLocalizations l10n,
   ) {
-    showDialog(
+    showTaskDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -600,7 +705,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                 child: Text(
                   'Release Details',
                   style: AppFonts.familyStyle(
-                    AppFonts.stackSansText,
+                    AppFonts.activeFontFamily,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -626,7 +731,7 @@ class ApkUpdateSheet extends ConsumerWidget {
                   Text(
                     'SHA-256 Checksum',
                     style: AppFonts.familyStyle(
-                      AppFonts.dmSans,
+                      AppFonts.activeFontFamily,
                       fontSize: 12,
                       color: Colors.white54,
                     ),
@@ -646,8 +751,8 @@ class ApkUpdateSheet extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             asset.sha256!,
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
+                            style: TextStyle(
+                              fontFamily: AppFonts.activeFontFamily,
                               fontSize: 11,
                               color: Colors.white70,
                             ),
@@ -665,9 +770,11 @@ class ApkUpdateSheet extends ConsumerWidget {
                             Clipboard.setData(
                               ClipboardData(text: asset.sha256!),
                             );
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(context).showHapticSnackBar(
+                              AppHaptics.success,
                               const SnackBar(
                                 content: Text('Checksum copied to clipboard'),
+                                behavior: SnackBarBehavior.floating,
                                 duration: Duration(seconds: 2),
                               ),
                             );
@@ -721,7 +828,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             child: Text(
               label,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 13,
                 color: Colors.white38,
               ),
@@ -731,7 +838,7 @@ class ApkUpdateSheet extends ConsumerWidget {
             child: Text(
               value,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 13,
                 color: Colors.white,
                 fontWeight: FontWeight.w500,
@@ -781,7 +888,7 @@ class _UpdateProgressStatus extends StatelessWidget {
                   child: Text(
                     l10n.updateDownloading,
                     style: AppFonts.familyStyle(
-                      AppFonts.dmSans,
+                      AppFonts.activeFontFamily,
                       fontSize: 12,
                       color: Colors.white70,
                     ),
@@ -792,7 +899,7 @@ class _UpdateProgressStatus extends StatelessWidget {
                       ? amount
                       : '$amount · ${(progress * 100).round()}%',
                   style: AppFonts.familyStyle(
-                    AppFonts.dmSans,
+                    AppFonts.activeFontFamily,
                     fontSize: 12,
                     color: Colors.white54,
                   ),
@@ -818,7 +925,7 @@ class _UpdateProgressStatus extends StatelessWidget {
             Text(
               l10n.updateVerifying,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 12,
                 color: Colors.white70,
               ),
@@ -842,7 +949,7 @@ class _UpdateProgressStatus extends StatelessWidget {
             Text(
               l10n.updateWaitingForInstaller,
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 12,
                 color: Colors.white70,
               ),
@@ -857,7 +964,7 @@ class _UpdateProgressStatus extends StatelessWidget {
             Text(
               _errorText(l10n, update.error),
               style: AppFonts.familyStyle(
-                AppFonts.dmSans,
+                AppFonts.activeFontFamily,
                 fontSize: 13,
                 color: Colors.redAccent,
               ),
@@ -869,7 +976,7 @@ class _UpdateProgressStatus extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppFonts.familyStyle(
-                  AppFonts.dmSans,
+                  AppFonts.activeFontFamily,
                   fontSize: 11,
                   color: Colors.white38,
                 ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:looper_player/ui/widgets/common/notice_messenger.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -224,7 +225,7 @@ class UpdateService {
     required String message,
     required String actionLabel,
     required VoidCallback onAction,
-    Duration duration = const Duration(seconds: 10),
+    Duration duration = kNoticeStays,
   }) {
     final state = scaffoldMessengerKey.currentState;
     if (state == null) return null;

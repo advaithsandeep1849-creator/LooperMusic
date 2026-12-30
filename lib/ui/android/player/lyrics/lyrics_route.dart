@@ -2,9 +2,11 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/ui/widgets/common/scrolling_text.dart';
 import 'package:looper_player/ui/widgets/common/song_playback_overlay.dart';
+import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 
 import 'android_lyrics_screen.dart';
 
@@ -21,7 +23,7 @@ Route<void> lyricsRoute() {
       transitionDuration: AppDurations.short3,
       reverseTransitionDuration: AppDurations.short3,
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const AndroidLyricsScreen(),
+          const SheetBackdrop(child: AndroidLyricsScreen()),
       transitionsBuilder: (context, animation, secondaryAnimation, child) =>
           FadeTransition(opacity: animation, child: child),
     );
@@ -30,7 +32,7 @@ Route<void> lyricsRoute() {
     transitionDuration: AppDurations.medium4,
     reverseTransitionDuration: AppDurations.medium3,
     pageBuilder: (context, animation, secondaryAnimation) =>
-        const AndroidLyricsScreen(),
+        const SheetBackdrop(child: AndroidLyricsScreen()),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       return FadeTransition(
         opacity: CurvedAnimation(
@@ -70,7 +72,8 @@ class LyricsEntrance extends StatelessWidget {
           child: child,
         ),
       ),
-      child: child,
+      // Driven by t (not route) so the snapshot is only taken once opacity > 0.
+      child: FrozenByAnimations(animations: [t], child: child),
     );
   }
 }

@@ -38,7 +38,7 @@ class SongArtwork extends ConsumerWidget {
           playbackProvider.select((s) => s.currentSong?.path == song.path),
         );
     final isPlaying =
-        isCurrent && ref.watch(playbackProvider.select((s) => s.isPlaying));
+        isCurrent && ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     return ClipRRect(
       borderRadius: borderRadius,
       child: SizedBox.square(
@@ -46,8 +46,8 @@ class SongArtwork extends ConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            OptimizedImage(
-              imagePath: song.artPath,
+            SongArtworkImage(
+              song: song,
               width: size,
               height: size,
               placeholder: placeholder,
@@ -62,6 +62,50 @@ class SongArtwork extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Artwork for the current song, preferring Connect's received thumbnail when
+/// the track is a remote placeholder with no local audio/art file.
+class SongArtworkImage extends ConsumerWidget {
+  const SongArtworkImage({
+    super.key,
+    required this.song,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.placeholder,
+    this.cacheWidth,
+    this.cacheHeight,
+  });
+
+  final Song song;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final Widget? placeholder;
+  final int? cacheWidth;
+  final int? cacheHeight;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final remoteBytes = ref.watch(
+      playbackProvider.select(
+        (state) => state.currentSong?.path == song.path
+            ? state.remoteArtworkBytes
+            : null,
+      ),
+    );
+    return OptimizedImage(
+      imagePath: song.artPath,
+      bytes: remoteBytes?.isNotEmpty == true ? remoteBytes : null,
+      width: width,
+      height: height,
+      fit: fit,
+      placeholder: placeholder,
+      cacheWidth: cacheWidth,
+      cacheHeight: cacheHeight,
     );
   }
 }

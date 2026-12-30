@@ -1,3 +1,5 @@
+import 'package:looper_player/ui/widgets/common/player_cover.dart';
+import 'package:looper_player/ui/android/player/close_without_song.dart';
 import 'package:looper_player/ui/widgets/player/artwork_visualizer/artwork_visualizer.dart';
 import 'package:looper_player/ui/android/player/expanded/visualizer_full_screen.dart';
 import 'package:looper_player/ui/android/player/expanded/now_playing_gestures_tutorial_sheet.dart';
@@ -19,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:isar_community/isar.dart';
+import 'package:looper_player/core/services/player_full_screen.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 import 'package:looper_player/core/providers/navigation_provider.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
@@ -33,6 +36,7 @@ import 'package:looper_player/core/utils/music_bar_motion_log.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
 import 'package:looper_player/ui/android/widgets/queue_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/player/premium_progress_bar.dart';
+import 'package:looper_player/ui/widgets/player/seek_buffering.dart';
 
 import '../../widgets/premium_section.dart';
 import '../lyrics/android_lyrics_screen.dart';
@@ -48,6 +52,7 @@ import 'package:looper_player/ui/widgets/player/quality_badge.dart';
 import '../../shell/music_bar/fluid_player_motion.dart';
 
 import 'package:looper_player/ui/widgets/common/scrolling_text.dart';
+import 'package:looper_player/ui/widgets/common/song_artwork.dart';
 import 'package:looper_player/features/playback/data/audio_analyzer.dart';
 import 'package:looper_player/features/playback/data/device_audio_info.dart';
 import 'package:looper_player/core/providers/player_expand_provider.dart';
@@ -63,11 +68,13 @@ import 'player_style_picker.dart';
 
 import 'package:looper_player/features/artwork/data/animated_artwork_service.dart';
 import 'package:looper_player/features/artwork/domain/animated_artwork_models.dart';
+import 'package:looper_player/features/artwork/presentation/widgets/animated_artwork_widget.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/services/screen_awake.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/features/connect/presentation/connect_device_picker.dart';
 export 'position_reporter.dart';
 export 'player_backgrounds.dart';
 
@@ -79,7 +86,10 @@ Future<AudioAnalysis?> currentSongAnalysis(Ref ref) async {
   final currentSongPath = ref.watch(
     playbackProvider.select((s) => s.currentSong?.path),
   );
-  if (currentSongPath == null) return null;
+  final isRemoteControl = ref.watch(
+    playbackProvider.select((s) => s.isRemoteControl),
+  );
+  if (currentSongPath == null || isRemoteControl) return null;
 
   // An online song's source is only known once it has resolved.
   void onSource() => ref.invalidateSelf();
@@ -167,6 +177,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
   @override
   void dispose() {
     ScreenAwake.set(this, false);
+    PlayerFullScreen.set(this, false);
     _tutorialTimer?.cancel();
     _routeAnimation?.removeListener(_onRouteAnimationTick);
     _dismissController.dispose();
@@ -248,13 +259,23 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     final song = ref.watch(playbackProvider.select((s) => s.currentSong));
     final l10n = AppLocalizations.of(context)!;
 
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     final isExpandedOpen =
         widget.previewStyle == null && TickerMode.valuesOf(context).enabled;
     ScreenAwake.set(this, isExpandedOpen && isPlaying && song != null);
+    PlayerFullScreen.set(
+      this,
+      isExpandedOpen && song != null,
+      ref.read(playerExpandProgressProvider),
+    );
     _maybeScheduleGesturesTutorial(isExpandedOpen && song != null);
 
     if (song == null) {
+      // The sliding player is part of the music bar, which closes it.
+      if (widget.previewStyle == null &&
+          !ref.watch(settingsProvider.select((s) => s.enableSlideGesture))) {
+        closePageWithoutSong(context, ref);
+      }
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
         body: Center(
@@ -446,85 +467,97 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                 ],
               ),
             ),
-            Consumer(
-              builder: (context, ref, child) {
-                final isSleepActive = ref.watch(
-                  playbackProvider.select((s) => s.isSleepTimerActive),
-                );
-                final durationRemaining = ref.watch(
-                  playbackProvider.select((s) => s.sleepTimerDurationRemaining),
-                );
-                final durationInitial = ref.watch(
-                  playbackProvider.select((s) => s.sleepTimerDurationInitial),
-                );
-                final songsRemaining = ref.watch(
-                  playbackProvider.select((s) => s.sleepTimerSongsRemaining),
-                );
-                final songsInitial = ref.watch(
-                  playbackProvider.select((s) => s.sleepTimerSongsInitial),
-                );
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ConnectDevicePickerButton(iconOnly: true),
+                Consumer(
+                  builder: (context, ref, child) {
+                    final isSleepActive = ref.watch(
+                      playbackProvider.select((s) => s.isSleepTimerActive),
+                    );
+                    final durationRemaining = ref.watch(
+                      playbackProvider.select(
+                        (s) => s.sleepTimerDurationRemaining,
+                      ),
+                    );
+                    final durationInitial = ref.watch(
+                      playbackProvider.select(
+                        (s) => s.sleepTimerDurationInitial,
+                      ),
+                    );
+                    final songsRemaining = ref.watch(
+                      playbackProvider.select(
+                        (s) => s.sleepTimerSongsRemaining,
+                      ),
+                    );
+                    final songsInitial = ref.watch(
+                      playbackProvider.select((s) => s.sleepTimerSongsInitial),
+                    );
 
-                Widget iconChild;
-                if (isSleepActive) {
-                  double progress = 1.0;
-                  String label = '';
-                  if (durationRemaining != null) {
-                    if (durationInitial != null &&
-                        durationInitial.inMilliseconds > 0) {
-                      progress =
-                          (durationRemaining.inMilliseconds /
-                                  durationInitial.inMilliseconds)
-                              .clamp(0.0, 1.0);
-                    }
-                    final minutes = durationRemaining.inMinutes;
-                    if (minutes >= 1) {
-                      label = '${minutes}m';
+                    Widget iconChild;
+                    if (isSleepActive) {
+                      double progress = 1.0;
+                      String label = '';
+                      if (durationRemaining != null) {
+                        if (durationInitial != null &&
+                            durationInitial.inMilliseconds > 0) {
+                          progress =
+                              (durationRemaining.inMilliseconds /
+                                      durationInitial.inMilliseconds)
+                                  .clamp(0.0, 1.0);
+                        }
+                        final minutes = durationRemaining.inMinutes;
+                        if (minutes >= 1) {
+                          label = '${minutes}m';
+                        } else {
+                          final seconds = durationRemaining.inSeconds;
+                          label = '${seconds}s';
+                        }
+                      } else if (songsRemaining != null) {
+                        if (songsInitial != null && songsInitial > 0) {
+                          progress = (songsRemaining / songsInitial).clamp(
+                            0.0,
+                            1.0,
+                          );
+                        }
+                        label = '$songsRemaining';
+                      }
+
+                      iconChild = SleepTimerClock(
+                        progress: progress,
+                        label: label,
+                        color: Theme.of(context).colorScheme.primary,
+                      );
                     } else {
-                      final seconds = durationRemaining.inSeconds;
-                      label = '${seconds}s';
-                    }
-                  } else if (songsRemaining != null) {
-                    if (songsInitial != null && songsInitial > 0) {
-                      progress = (songsRemaining / songsInitial).clamp(
-                        0.0,
-                        1.0,
+                      iconChild = SvgPicture.asset(
+                        AppIcons.more,
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                        width: AppIcons.morebuttonsize.s,
+                        height: AppIcons.morebuttonsize.s,
                       );
                     }
-                    label = '$songsRemaining';
-                  }
 
-                  iconChild = SleepTimerClock(
-                    progress: progress,
-                    label: label,
-                    color: Theme.of(context).colorScheme.primary,
-                  );
-                } else {
-                  iconChild = SvgPicture.asset(
-                    AppIcons.more,
-                    colorFilter: const ColorFilter.mode(
-                      Colors.white,
-                      BlendMode.srcIn,
-                    ),
-                    width: AppIcons.morebuttonsize.s,
-                    height: AppIcons.morebuttonsize.s,
-                  );
-                }
+                    return PremiumSection(
+                      height: 48,
+                      width: 48,
+                      useBlur: true,
+                      useExpanded: false,
+                      showShadow: false,
+                      forceNoBlur: true,
+                      backgroundColor: Colors.transparent,
+                      showBorder: false,
+                      onTap: () => _showMoreOptionsBottomSheet(context, ref),
+                      borderRadius: BorderRadius.circular(AppRadius.x5l),
 
-                return PremiumSection(
-                  height: 48,
-                  width: 48,
-                  useBlur: true,
-                  useExpanded: false,
-                  showShadow: false,
-                  forceNoBlur: true,
-                  backgroundColor: Colors.transparent,
-                  showBorder: false,
-                  onTap: () => _showMoreOptionsBottomSheet(context, ref),
-                  borderRadius: BorderRadius.circular(AppRadius.x5l),
-
-                  child: iconChild,
-                );
-              },
+                      child: iconChild,
+                    );
+                  },
+                ),
+              ],
             ),
           ],
         ),
@@ -784,7 +817,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                 playbackProvider.select((s) => s.duration),
               );
               final isPlaying = ref.watch(
-                playbackProvider.select((s) => s.isPlaying),
+                playbackProvider.select((s) => s.isPlayingHere),
               );
               final buffer = ref.watch(
                 playbackProvider.select((s) => s.buffer),
@@ -866,11 +899,10 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
             Consumer(
               builder: (context, ref, child) {
                 final isPlaying = ref.watch(
-                  playbackProvider.select((s) => s.isPlaying),
+                  playbackProvider.select((s) => s.isPlayingHere),
                 );
-                final isBuffering = ref.watch(
-                  playbackProvider.select((s) => s.isBuffering),
-                );
+                final isBuffering = widget.previewStyle != null &&
+                    ref.watch(playbackProvider.select((s) => s.isBuffering));
                 return PremiumSection(
                   heroTag: 'player_play_pause_btn',
                   borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -1266,6 +1298,52 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
 
     // Immersive portrait top: art from the screen top to the title row,
     // with the top bar, lyric line and title over it.
+    Widget buildImmersiveArtwork() {
+      final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+      final placeholder = ColoredBox(
+        color: Colors.white10,
+        child: Center(
+          child: Icon(
+            Icons.music_note_rounded,
+            color: Colors.white24,
+            size: 80.s,
+          ),
+        ),
+      );
+      final staticArt = SizedBox.expand(
+        child: PlayerCover(
+          song: song,
+          cacheWidth: (screenSize.width * dpr).round(),
+          placeholder: placeholder,
+        ),
+      );
+      final motion = ref
+          .watch(animatedArtworkForSongProvider(song))
+          .asData
+          ?.value;
+      final motionSource = motion != null && motion.hasMotion
+          ? motion.bestTallMedia ?? motion.bestSquareMedia
+          : null;
+      return KeyedSubtree(
+        key: ValueKey(song.id),
+        child: ImmersiveHeroArt.decorate(
+          ClipRect(
+            child: AnimatedScale(
+              scale: 1,
+              duration: AppDurations.long1,
+              curve: AppCurves.standard,
+              child: AnimatedArtworkWidget(
+                mediaSource: motionSource,
+                staticFallback: staticArt,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          fadeHeight: 160 * k,
+        ),
+      );
+    }
+
     Widget buildImmersiveTop() => Stack(
       fit: StackFit.expand,
       children: [
@@ -1310,17 +1388,9 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
                     ? Hero(
                         tag: 'album_art',
                         flightShuttleBuilder: artworkFlightShuttle,
-                        child: ImmersiveHeroArt(
-                          key: ValueKey(song.id),
-                          song: song,
-                          fadeHeight: 160 * k,
-                        ),
+                        child: buildImmersiveArtwork(),
                       )
-                    : ImmersiveHeroArt(
-                        key: ValueKey(song.id),
-                        song: song,
-                        fadeHeight: 160 * k,
-                      ),
+                    : buildImmersiveArtwork(),
               ),
               ),
             ),
@@ -1698,7 +1768,9 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
     // The Fluid Player lives inside the main screen's route and stays mounted
     // while collapsed; AndroidMainScreen's own PopScope already collapses it
     // on back, so registering a second handler here would only double-fire.
-    if (enableSlide || widget.previewStyle != null) return mainContent;
+    if (widget.previewStyle != null) return mainContent;
+    final liveContent = SeekBufferingScope(child: mainContent);
+    if (enableSlide) return liveContent;
 
     return PopScope(
       canPop: false,
@@ -1713,7 +1785,7 @@ class _AndroidExpandedPlayerState extends ConsumerState<AndroidExpandedPlayer>
           Navigator.of(context).pop();
         }
       },
-      child: mainContent,
+      child: liveContent,
     );
   }
 }

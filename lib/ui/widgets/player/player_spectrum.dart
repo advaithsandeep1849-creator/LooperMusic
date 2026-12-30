@@ -10,10 +10,16 @@ import 'package:mpv_audio_kit/mpv_audio_kit.dart';
 /// only runs it while something listens to `player.stream.fft` (a broadcast
 /// stream), so several listeners share one pipeline.
 abstract final class PlayerSpectrum {
+  /// Full-range `-70..0 dB` with a `40 Hz` floor (excludes DC bin 0) and
+  /// 2048-pt FFT so loud masters don't pin the animated gradient's bass at 1.0.
   static const SpectrumSettings settings = SpectrumSettings(
-    fftSize: 1024,
+    fftSize: 2048,
     bandCount: 16,
+    bandLowHz: 40,
+    bandHighHz: 16000,
     overlapFactor: 1,
+    minDb: -70,
+    maxDb: 0,
     emitInterval: Duration(milliseconds: 25),
   );
 

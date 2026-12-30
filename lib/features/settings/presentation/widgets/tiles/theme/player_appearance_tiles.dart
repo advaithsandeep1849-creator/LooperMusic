@@ -7,7 +7,9 @@ class WaveStylesTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final enabled = ref.watch(settingsProvider.select((s) => !s.disableSquiggle));
+    final enabled = ref.watch(
+      settingsProvider.select((s) => !s.disableSquiggle),
+    );
     final l10n = AppLocalizations.of(context)!;
     return SettingsSwitchTile(
       secondary: const Icon(LucideIcons.audioWaveform),
@@ -44,6 +46,14 @@ class ProgressBarStyleTile extends ConsumerWidget {
       ProgressBarDesign.morse => l10n.progressDesignMorse,
       ProgressBarDesign.stretchPill => l10n.progressDesignStretchPill,
       ProgressBarDesign.bowedString => l10n.progressDesignBowedString,
+      ProgressBarDesign.marble => l10n.progressDesignMarble,
+      ProgressBarDesign.constellation => l10n.progressDesignConstellation,
+      ProgressBarDesign.tide => l10n.progressDesignTide,
+      ProgressBarDesign.chapters => l10n.progressDesignChapters,
+      ProgressBarDesign.skyline => l10n.progressDesignSkyline,
+      ProgressBarDesign.zip => l10n.progressDesignZip,
+      ProgressBarDesign.slinky => l10n.progressDesignSlinky,
+      ProgressBarDesign.meadow => l10n.progressDesignMeadow,
     };
     return ListTile(
       title: Text(l10n.progressBarStyle, style: _tileTitleStyle()),
@@ -90,11 +100,13 @@ class ArtworkVisualizerToggleTile extends ConsumerWidget {
       ),
       value: enabled,
       onChanged: (value) {
-        ref.read(settingsProvider.notifier).updateArtworkVisualizer(
-          value
-              ? ArtworkVisualizerType.styleVariant1
-              : ArtworkVisualizerType.none,
-        );
+        ref
+            .read(settingsProvider.notifier)
+            .updateArtworkVisualizer(
+              value
+                  ? ArtworkVisualizerType.styleVariant1
+                  : ArtworkVisualizerType.none,
+            );
       },
     );
   }
@@ -342,6 +354,32 @@ class ShowAlbumInQuickPicksTile extends ConsumerWidget {
       value: settings.showAlbumInQuickPicks,
       onChanged: (value) {
         ref.read(settingsProvider.notifier).updateShowAlbumInQuickPicks(value);
+      },
+    );
+  }
+}
+
+/// Puts the dragged quality badge (Vista, Immersive) back in its corner.
+class ResetBadgePositionTile extends StatelessWidget {
+  const ResetBadgePositionTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListTile(
+      title: Text(l10n.resetBadgePosition, style: _tileTitleStyle()),
+      subtitle: settingsDesc(
+        context,
+        Text(l10n.resetBadgePositionDesc, style: _tileSubtitleStyle()),
+      ),
+      trailing: const Icon(
+        LucideIcons.rotateCcw,
+        color: Colors.white,
+        size: 20,
+      ),
+      onTap: () {
+        AppHaptics.medium();
+        setQualityBadgeSpot(null);
       },
     );
   }

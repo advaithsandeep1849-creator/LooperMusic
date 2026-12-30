@@ -16,6 +16,12 @@ class AccountAuth {
 
   bool get signedIn => state.value.status == AuthStatus.signedIn;
 
+  bool _restoringState = false;
+
+  /// True only while [restore] is applying the saved session from disk, so
+  /// listeners can tell a cold-start restore apart from a new sign-in.
+  bool get isRestoring => _restoringState;
+
   AuthSession? _session;
   Future<void>? _restoring;
 
@@ -25,7 +31,12 @@ class AccountAuth {
     if (saved == null || _session != null) return;
     if (state.value.status != AuthStatus.signedOut) return;
     _session = saved;
-    state.value = AuthState(AuthStatus.signedIn, session: saved);
+    _restoringState = true;
+    try {
+      state.value = AuthState(AuthStatus.signedIn, session: saved);
+    } finally {
+      _restoringState = false;
+    }
   }();
 
   /// Headers that sign a music.youtube.com call; empty when signed out.

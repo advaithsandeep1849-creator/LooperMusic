@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 /// Mirrors the existing LyricsCache pattern: one file per key under the
 /// app's documents directory, best-effort read/write.
 class LocalJsonStore {
+  static const connectNotificationSkips = 'connect_notification_skips';
   static Directory? _dir;
   static final Map<String, dynamic> _memoryCache = {};
 
@@ -36,6 +37,10 @@ class LocalJsonStore {
       'online_home_loaded_at',
       'online_home_feed_v1',
       'online_artists_for_you_v1',
+      'online_taste',
+      'jelly_player',
+      'quality_badge_spot',
+      connectNotificationSkips,
     ],
   ]) async {
     try {

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/features/settings/domain/nav_tab_order.dart';
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
@@ -28,7 +27,8 @@ class NavbarOrderSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(settingsProvider);
-    final classic = NavbarStyle.fromSetting(settings.navbarStyle) == NavbarStyle.classic;
+    final classic =
+        NavbarStyle.fromSetting(settings.navbarStyle) == NavbarStyle.classic;
     final visibleTabs = resolveNavTabs(settings.navTabOrder, classic: classic);
 
     return ReorderMenuSheet(
@@ -36,12 +36,11 @@ class NavbarOrderSheet extends ConsumerWidget {
       subtitle: l10n.reorderNavbarTabsHint,
       resetLabel: l10n.reset,
       onReset: () {
-        ref
-            .read(settingsProvider.notifier)
-            .updateNavTabOrder([...AppDefaults.defaultNavTabsOrder]);
+        ref.read(settingsProvider.notifier).updateNavTabOrder([
+          ...AppDefaults.defaultNavTabsOrder,
+        ]);
       },
       onReorder: (oldIndex, newIndex) {
-        AppHaptics.light();
         if (oldIndex < newIndex) newIndex -= 1;
         final draft = [for (final t in visibleTabs) navTabId(t)];
         final moved = draft.removeAt(oldIndex);

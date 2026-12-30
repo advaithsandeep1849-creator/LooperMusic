@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#D4D4D4</color>
+    <color name="ic_launcher_classic_note_background">#09130B</color>
+    <color name="ic_launcher_classic_vinyl_background">#FFFFFF</color>
+    <color name="ic_launcher_classic_dark_background">#202020</color>
+    <color name="ic_launcher_classic_white_background">#FFFFFF</color>
     <color name="ic_launcher_dark_headphones_background">#1A1A1A</color>
     <color name="ic_launcher_dark_peek_background">#1A1A1A</color>
     <color name="ic_launcher_dark_play_background">#191919</color>

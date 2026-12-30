@@ -188,9 +188,12 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
   /// SIM/network country (Android), used by Auto region before the locale.
   static String? deviceCountry;
 
+  bool _loadedSync = false;
+
   @override
   OnlineSettings build() {
     final cached = LocalJsonStore.readSync(_key);
+    _loadedSync = cached is Map;
     if (cached is Map) {
       current = OnlineSettings.fromJson(cached);
     }
@@ -206,8 +209,10 @@ class OnlineSettingsNotifier extends Notifier<OnlineSettings> {
         );
       } catch (_) {}
     }
-    final raw = await LocalJsonStore.read(_key);
-    if (raw is Map) state = current = OnlineSettings.fromJson(raw);
+    if (!_loadedSync) {
+      final raw = await LocalJsonStore.read(_key);
+      if (raw is Map) state = current = OnlineSettings.fromJson(raw);
+    }
     final s = current;
     // Once per launch: what online music sends YouTube and over what
     // network, so a user's log alone shows locale or VPN causes.

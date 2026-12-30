@@ -1,3 +1,6 @@
+import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'dart:async';
 import 'dart:io';
@@ -37,8 +40,11 @@ class WelcomeBypassed extends _$WelcomeBypassed {
     final forceWelcome = ref.watch(forceWelcomeProvider);
     if (forceWelcome) return false;
 
-    final hasCompletedSetup = LocalJsonStore.readSync(_setupCompletedKey) == true;
-    final isInitialized = ref.watch(libraryProvider.select((s) => s.isInitialized));
+    final hasCompletedSetup =
+        LocalJsonStore.readSync(_setupCompletedKey) == true;
+    final isInitialized = ref.watch(
+      libraryProvider.select((s) => s.isInitialized),
+    );
     // Online-only users (no local music) finished setup too.
     if (ref.watch(onlineSettingsProvider.select((s) => s.enabled))) {
       return true;
@@ -547,57 +553,67 @@ const _languages = [
 void _showLanguageSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: kSetupCard,
+    useRootNavigator: true,
+    backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
-    builder: (context) => Consumer(
-      builder: (context, ref, _) {
-        final current = ref.watch(settingsProvider.select((s) => s.language));
-        final l10n = AppLocalizations.of(context)!;
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s12,
-              AppSpacing.s20,
-              AppSpacing.s12,
-              AppSpacing.s24,
-            ),
-            children: [
-              Padding(
+    builder: (context) {
+      return Consumer(
+        builder: (context, ref, _) {
+          final current = ref.watch(settingsProvider.select((s) => s.language));
+          final l10n = AppLocalizations.of(context)!;
+          return AppBottomSheetContainer(
+            padding: EdgeInsets.zero,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+              ),
+              child: ListView(
+                shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.s12,
                   0,
                   AppSpacing.s12,
-                  AppSpacing.s12,
+                  AppSpacing.s24,
                 ),
-                child: Text(
-                  l10n.language,
-                  style: setupBody(size: 20, color: Colors.white),
-                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s12,
+                      0,
+                      AppSpacing.s12,
+                      AppSpacing.s12,
+                    ),
+                    child: Text(
+                      l10n.language,
+                      style: setupBody(size: 20, color: Colors.white),
+                    ),
+                  ),
+                  for (final (code, name) in _languages)
+                    ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                      title: Text(
+                        name ?? l10n.systemDefault,
+                        style: setupBody(size: 16, color: Colors.white),
+                      ),
+                      trailing: SetupCheck(on: code == current),
+                      onTap: () {
+                        AppHaptics.selection();
+                        Navigator.pop(context);
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => ref
+                              .read(settingsProvider.notifier)
+                              .updateLanguage(code),
+                        );
+                      },
+                    ),
+                ],
               ),
-              for (final (code, name) in _languages)
-                ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  ),
-                  title: Text(
-                    name ?? l10n.systemDefault,
-                    style: setupBody(size: 16, color: Colors.white),
-                  ),
-                  trailing: SetupCheck(on: code == current),
-                  onTap: () {
-                    ref.read(settingsProvider.notifier).updateLanguage(code);
-                    Navigator.pop(context);
-                  },
-                ),
-            ],
-          ),
-        );
-      },
-    ),
+            ),
+          );
+        },
+      );
+    },
   );
 }

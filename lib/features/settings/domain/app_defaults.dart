@@ -63,9 +63,9 @@ abstract final class AppDefaults {
   /// Default bottom navigation bar items order (Android).
   static const List<String> defaultNavTabsOrder = [
     'home',
-    'search',
     'songs',
     'library',
+    'search',
   ];
 
   static const bool swipeToSwitchTabs = false;
@@ -244,7 +244,7 @@ abstract final class AppDefaults {
   // ===========================================================================
   static const bool dynamicLyrics = false;
   static const bool blurredArtworkForLyrics = true;
-  static const bool dynamicColorActiveLyrics = true;
+  static const bool dynamicColorActiveLyrics = false;
   static const double activeLyricsIntensity = 0.7;
   static const double defaultInactiveLyricsOpacity = 0.35;
   static const bool lyricsNoLineGrouping = false;
@@ -275,6 +275,10 @@ abstract final class AppDefaults {
   static const bool progressWaveFromStart = false;
   static const bool progressFreezeWhenPaused = false;
   static const bool progressGrowThumbOnDrag = true;
+  static const bool progressEffectsOn = true;
+  static const bool progressBeatFx = true;
+  static const bool progressDragFx = true;
+  static const bool progressAmbientFx = true;
   static const bool disableSquiggle = false;
   static const bool disableAnimatedDuration = false;
 

@@ -567,7 +567,9 @@ class SettingsSwitch extends StatelessWidget {
               color: Colors.white.withValues(alpha: value ? 0.5 : 0.1),
               borderRadius: BorderRadius.circular(AppRadius.xl),
             ),
-            child: Container(
+            child: AnimatedContainer(
+              duration: Duration(milliseconds: reduced ? 0 : 180),
+              curve: AppCurves.standard,
               width: 18,
               height: 18,
               decoration: BoxDecoration(
@@ -654,7 +656,7 @@ const kSettingsCard = AppColors.grey10;
 const kSettingsDivider = AppColors.white6;
 
 /// Sub-screen cards and their hairlines (Figma 673 / Now Playing setting).
-const kSettingsSubCard = AppColors.grey18;
+const kSettingsSubCard = AppColors.sheetCard;
 const kSettingsSubDivider = Color(0x05FFFFFF);
 
 /// Card fill lifted off `#11110E` when Pure Black is off, keeping the same
@@ -762,6 +764,7 @@ abstract final class SettingsIcons {
   static const gear = '$_d/gear.svg';
   static const headerGear = '$_d/header_gear.svg';
   static const userCircle = '$_d/user_circle.svg';
+  static const connect = '$_d/connect.svg';
   static const edit = '$_d/edit.svg';
   static const forward = '$_d/forward.svg';
   static const palette = '$_d/palette.svg';
@@ -949,7 +952,7 @@ class SettingsNavRow extends StatelessWidget {
 /// doesn't set its own style (chips, dialogs, default list text).
 TextTheme _settingsText(TextTheme t) {
   TextStyle? z(TextStyle? s) =>
-      s?.copyWith(fontFamily: AppFonts.dmSans, letterSpacing: 0);
+      s?.copyWith(fontFamily: AppFonts.activeFontFamily);
   return t.copyWith(
     displayLarge: z(t.displayLarge),
     displayMedium: z(t.displayMedium),
@@ -1039,7 +1042,12 @@ class SettingsDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) => DropdownButton<T>(
     value: value,
     items: items,
-    onChanged: onChanged,
+    onChanged: onChanged == null
+        ? null
+        : (v) {
+            AppHaptics.selection();
+            onChanged!(v);
+          },
     underline: const SizedBox.shrink(),
     dropdownColor: kSettingsSubCard,
     borderRadius: BorderRadius.circular(AppRadius.xl),

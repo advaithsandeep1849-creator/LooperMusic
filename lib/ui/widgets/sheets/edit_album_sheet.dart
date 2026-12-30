@@ -1,4 +1,6 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
@@ -103,7 +105,8 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
         );
         if (!mounted) return;
         setState(() => _pickedArtPath = newPath ?? '');
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showHapticSnackBar(
+          AppHaptics.success,
           SnackBar(
             content: Text(l10n.artworkResetToDefault),
             backgroundColor: Colors.green.shade800,
@@ -111,7 +114,8 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
           ),
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showHapticSnackBar(
+          AppHaptics.warning,
           SnackBar(
             content: Text(l10n.noEmbeddedArtworkFound),
             backgroundColor: Colors.orange.shade800,
@@ -141,7 +145,8 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
       final l10n = AppLocalizations.of(context)!;
       setState(() => _isSaving = false);
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showHapticSnackBar(
+        success ? AppHaptics.success : AppHaptics.error,
         SnackBar(
           content: Text(
             success ? l10n.albumInfoUpdated : l10n.failedToSaveChanges,
@@ -164,7 +169,6 @@ class _EditAlbumSheetState extends ConsumerState<EditAlbumSheet> {
       icon: LucideIcons.disc,
       title: l10n.editAlbumInfo,
       initialChildSize: 0.68,
-      minChildSize: 0.4,
       maxChildSize: 0.9,
       isSaving: _isSaving,
       onSave: _save,

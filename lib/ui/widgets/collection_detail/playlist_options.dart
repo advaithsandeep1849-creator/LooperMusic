@@ -14,22 +14,22 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
       isScrollControlled: true,
       builder: (context) {
         final l10n = AppLocalizations.of(context)!;
-        final isWide = Responsive.isLandscape(MediaQuery.sizeOf(context));
 
         Widget surface({
           required double height,
           required VoidCallback onTap,
           required Widget child,
           BoxBorder? border,
-        }) => Material(
-          color: Colors.white.withValues(alpha: 0.05),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.ml),
-            side: border is Border ? border.top : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
+        }) => BouncyTap(
+          pressedScale: 0.97,
+          onTap: onTap,
+          child: Material(
+            color: AppColors.sheetCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.ml),
+              side: border is Border ? border.top : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
             child: SizedBox(height: height, child: child),
           ),
         );
@@ -54,8 +54,8 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Stack Sans Text',
+                      style: TextStyle(
+                        fontFamily: AppFonts.activeFontFamily,
                         fontWeight: FontWeight.w500,
                         fontSize: 12,
                         letterSpacing: -0.24,
@@ -86,8 +86,8 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Stack Sans Text',
+                  style: TextStyle(
+                    fontFamily: AppFonts.activeFontFamily,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                     letterSpacing: -0.28,
@@ -99,11 +99,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
           ),
         );
 
-        Widget body = Container(
-          decoration: const BoxDecoration(
-            color: AppColors.grey08,
-            borderRadius: AppRadius.sheetTop,
-          ),
+        return SheetSurface(
           child: SafeArea(
             top: false,
             child: Column(
@@ -135,8 +131,8 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                               playlist.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Space Grotesk',
+                              style: TextStyle(
+                                fontFamily: AppFonts.activeFontFamily,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 18,
                                 height: 23 / 18,
@@ -149,7 +145,7 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontFamily: 'Space Grotesk',
+                                fontFamily: AppFonts.activeFontFamily,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 18,
                                 height: 23 / 18,
@@ -303,17 +299,6 @@ extension _CollectionPlaylistOptions on CollectionDetailView {
             ),
           ),
         );
-
-        if (isWide) {
-          body = Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: body,
-            ),
-          );
-        }
-
-        return body;
       },
     );
   }

@@ -10,7 +10,26 @@ class _SearchIdle extends ConsumerStatefulWidget {
 }
 
 class _SearchIdleState extends ConsumerState<_SearchIdle> {
+  static const _clearedKey = AccountDataSync.searchClearedCacheKey;
   final Set<String> _dismissedAccountTerms = {};
+
+  @override
+  void initState() {
+    super.initState();
+    LocalJsonStore.read(_clearedKey).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  /// Empties the whole card: this phone's searches, and hides the account's.
+  void _clearAll(List<OnlineSuggestion> account) {
+    ref.read(recentSearchesProvider.notifier).clear();
+    if (account.isEmpty) return;
+    LocalJsonStore.write(_clearedKey, [
+      for (final s in account) s.text.toLowerCase(),
+    ]);
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,8 +40,12 @@ class _SearchIdleState extends ConsumerState<_SearchIdle> {
         ? (ref.watch(onlineAccountSearchRecentsProvider).value ??
               const <OnlineSuggestion>[])
         : const <OnlineSuggestion>[];
+    final stored = LocalJsonStore.readSync(_clearedKey);
+    final cleared = {
+      if (stored is List) ...stored.whereType<String>(),
+    };
     final visibleAccountRecents = [
-      for (final s in accountRecents)
+      for (final s in newerThanCleared(accountRecents, (s) => s.text, cleared))
         if (!_dismissedAccountTerms.contains(s.text) &&
             !recent.any((r) => r.toLowerCase() == s.text.toLowerCase()))
           s,
@@ -55,13 +78,10 @@ class _SearchIdleState extends ConsumerState<_SearchIdle> {
               0,
               AppSpacing.s14,
             ),
-            trailing: recent.isNotEmpty
-                ? _Pill(
-                    label: l10n.clear,
-                    onTap: () =>
-                        ref.read(recentSearchesProvider.notifier).clear(),
-                  )
-                : null,
+            trailing: _Pill(
+              label: l10n.clear,
+              onTap: () => _clearAll(accountRecents),
+            ),
           ),
           AnalyzeCard(
             padding: const EdgeInsets.all(AppSpacing.s10),

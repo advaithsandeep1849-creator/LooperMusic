@@ -7,6 +7,7 @@ import 'package:looper_player/features/playback/presentation/providers/playback/
 import 'package:looper_player/features/settings/presentation/providers/settings_notifier.dart';
 import 'package:looper_player/l10n/app_localizations.dart';
 import 'package:looper_player/ui/android/player/expanded/android_expanded_player.dart';
+import 'package:looper_player/ui/android/player/lyrics/android_lyrics_screen.dart';
 import 'package:looper_player/ui/android/shell/music_bar/premium_music_bar.dart';
 
 import 'package:looper_player/ui/widgets/common/optimized_image.dart';
@@ -19,6 +20,13 @@ class _FakeSettings extends Settings {
   AppSettings build() => AppSettings()
     ..enableSlideGesture = true
     ..playerStyle = playerStyle;
+}
+
+class _NoSlideSettings extends _FakeSettings {
+  @override
+  AppSettings build() => super.build()
+    ..enableSlideGesture = false
+    ..lyricsGestureTutorialSeen = true;
 }
 
 class _FakePlayback extends Playback {
@@ -58,6 +66,94 @@ Song _testSong(String id, String title) => Song()
   ..duration = 180;
 
 void main() {
+  testWidgets('song cleared under the open player closes it (no black screen)', (
+    tester,
+  ) async {
+    final playback = _FakePlayback(
+      PlaybackState(currentSong: _testSong('1', 'Song 1')),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(_FakeSettings.new),
+          playbackProvider.overrideWith(() => playback),
+          currentSongAnalysisProvider.overrideWith((ref) => null),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData.dark(),
+          home: const Scaffold(
+            body: Stack(children: [PremiumMusicBar(key: ValueKey('bar'))]),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final bar = find.byKey(const ValueKey('bar'));
+    final progress = ProviderScope.containerOf(
+      tester.element(bar),
+    ).read(playerExpandProgressProvider);
+    (tester.state(bar) as dynamic).expandForTesting();
+    expect(progress.value, 1.0);
+    playback.state = PlaybackState();
+    await tester.pump();
+    await tester.pump();
+    expect(progress.value, 0.0);
+  });
+
+  testWidgets('song cleared closes the player and lyrics pages', (tester) async {
+    for (final page in <Widget>[
+      const AndroidExpandedPlayer(),
+      const AndroidLyricsScreen(),
+    ]) {
+      final playback = _FakePlayback(
+        PlaybackState(currentSong: _testSong('1', 'Song 1')),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            settingsProvider.overrideWith(_NoSlideSettings.new),
+            playbackProvider.overrideWith(() => playback),
+            currentSongAnalysisProvider.overrideWith((ref) => null),
+          ],
+          child: MaterialApp(
+            key: UniqueKey(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: ThemeData.dark(),
+            home: const Scaffold(body: Text('home')),
+          ),
+        ),
+      );
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => page));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      // A sheet over it goes too.
+      showModalBottomSheet<void>(
+        context: navigator.context,
+        builder: (_) => const Text('sheet'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(navigator.canPop(), isTrue);
+      expect(find.text('home'), findsNothing);
+
+      playback.state = PlaybackState();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(navigator.canPop(), isFalse, reason: '$page');
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text('sheet'), findsNothing);
+      // Lets the page's own timers end.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    }
+  });
+
   testWidgets('horizontal drag on mini bar does not expand the player', (tester) async {
     final s1 = _testSong('1', 'Song 1');
     final s2 = _testSong('2', 'Song 2');

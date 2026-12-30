@@ -163,17 +163,26 @@ class Settings extends _$Settings {
 
   static Future<void> _applyHardwareAndFont(AppSettings s) async {
     ScreenAwake.setEnabled(s.keepScreenAwake ?? true);
-    if (Platform.isAndroid) {
-      try {
-        if (s.forceHighRefreshRate ?? true) {
-          await FlutterDisplayMode.setHighRefreshRate();
-        } else {
-          await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
-        }
-      } catch (_) {}
-    }
+    await _applyRefreshRate(s.forceHighRefreshRate ?? true);
     _applyActiveFont(s);
   }
+
+  static Future<void> _applyRefreshRate(bool high) async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (high) {
+        await FlutterDisplayMode.setHighRefreshRate();
+      } else {
+        await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
+      }
+    } catch (_) {}
+  }
+
+  /// The refresh rate belongs to the Android window. The engine outlives it
+  /// (playback goes on), so a reopened app has a new window that was never
+  /// asked for 120 Hz: ask again on every return.
+  Future<void> reapplyRefreshRate() =>
+      _applyRefreshRate(state.forceHighRefreshRate ?? true);
 
   static Future<AppSettings> _loadAndMigrateSettings() async {
     final settings = await DbService.isar.appSettings.get(0);
@@ -205,6 +214,12 @@ class Settings extends _$Settings {
         }
         settings.keepBackgroundGradient = AppDefaults.keepBackgroundGradient;
         settings.homeRedesignV1 = true;
+        needsSave = true;
+      }
+      // The Fluid Player switch is gone: it's always on, also for whoever had
+      // turned it off.
+      if (!settings.enableSlideGesture) {
+        settings.enableSlideGesture = true;
         needsSave = true;
       }
       // Only run legacy defaults migration ONCE if settingsV3 is not yet set
@@ -283,14 +298,6 @@ class Settings extends _$Settings {
           await DbService.isar.songs.putAll(retimed);
         });
         settings.lyricsOffsetPerSongMigrated = true;
-        needsSave = true;
-      }
-      if (!settings.stackSansDefaultMigrated) {
-        final font = settings.customFontFamily;
-        if (font.isEmpty || font == 'Space Grotesk') {
-          settings.customFontFamily = AppFonts.stackSansText;
-        }
-        settings.stackSansDefaultMigrated = true;
         needsSave = true;
       }
       if (!settings.activeLyricsIntensityDefaultMigrated) {
@@ -413,10 +420,8 @@ class Settings extends _$Settings {
 
   static void _applyActiveFont(AppSettings activeState) {
     AppFonts.activeFontFamily = activeState.useNewFont
-        ? (activeState.customFontFamily.isEmpty
-              ? AppDefaults.customFontFamily
-              : activeState.customFontFamily)
-        : 'Stack Sans Text';
+        ? AppFonts.resolve(activeState.customFontFamily)
+        : AppFonts.dmSans;
     AppFonts.appFontWeightDelta = activeState.useNewFont
         ? activeState.customFontWeightDelta
         : 0;
@@ -487,6 +492,10 @@ class Settings extends _$Settings {
       ..progressWaveFromStart = s.progressWaveFromStart
       ..progressFreezeWhenPaused = s.progressFreezeWhenPaused
       ..progressGrowThumbOnDrag = s.progressGrowThumbOnDrag
+      ..progressEffectsOn = s.progressEffectsOn
+      ..progressBeatFx = s.progressBeatFx
+      ..progressDragFx = s.progressDragFx
+      ..progressAmbientFx = s.progressAmbientFx
       ..artworkVisualizer = s.artworkVisualizer
       ..artworkVisualizerIntensity = s.artworkVisualizerIntensity
       ..artworkVisualizerColors = s.artworkVisualizerColors
@@ -500,9 +509,7 @@ class Settings extends _$Settings {
       ..musicBarStylePref = s.musicBarStylePref
       ..navbarStylePref = s.navbarStylePref
       ..navTabOrder = List<String>.from(
-        s.navTabOrder.isEmpty
-            ? AppDefaults.defaultNavTabsOrder
-            : s.navTabOrder,
+        s.navTabOrder.isEmpty ? AppDefaults.defaultNavTabsOrder : s.navTabOrder,
       )
       ..swipeToSwitchTabs = s.swipeToSwitchTabs
       ..infiniteTabSwipe = s.infiniteTabSwipe
@@ -832,9 +839,6 @@ class Settings extends _$Settings {
       ..dynamicAccentColor = value || s.dynamicAccentColor,
   );
 
-  Future<void> updateEnableSlideGesture(bool value) =>
-      _update((s) => s..enableSlideGesture = value);
-
   Future<void> updateStopOnTaskRemoved(bool value) =>
       _update((s) => s..stopOnTaskRemoved = value);
 
@@ -855,6 +859,60 @@ class Settings extends _$Settings {
 
   Future<void> updateSearchPlaysOnlySong(bool value) =>
       _update((s) => s..searchPlaysOnlySong = value);
+
+  /// Playback & audio settings Looper Connect can keep the same on paired
+  /// devices. Left out: what depends on the device's own hardware (exclusive
+  /// output, cache sizes, headphone correction).
+  static Map<String, Object?> syncedPlaybackValues(AppSettings s) => {
+    'audioFocus': s.audioFocus,
+    'resumeAfterCall': s.resumeAfterCall,
+    'resumeOnBluetoothConnect': s.resumeOnBluetoothConnect,
+    'resumeOnStart': s.resumeOnStart,
+    'stopOnTaskRemoved': s.stopOnTaskRemoved,
+    'fadePlayPauseStop': s.fadePlayPauseStop,
+    'playPauseStopFadeLength': s.playPauseStopFadeLength,
+    'shuffle': s.shuffle,
+    'persistQueue': s.persistQueue,
+    'searchPlaysOnlySong': s.searchPlaysOnlySong,
+    'keepSongProgress': s.keepSongProgress,
+    'equalizerEnabled': s.equalizerEnabled,
+    'globalEqualizerGains': s.globalEqualizerGains,
+  };
+
+  /// Applies values from [syncedPlaybackValues] of another device.
+  Future<void> applySyncedPlaybackValues(Map<String, Object?> values) async {
+    await _update((s) {
+      T pick<T>(String key, T old) => values[key] is T ? values[key] as T : old;
+      final gains = values['globalEqualizerGains'];
+      return s
+        ..audioFocus = pick('audioFocus', s.audioFocus)
+        ..resumeAfterCall = pick('resumeAfterCall', s.resumeAfterCall)
+        ..resumeOnBluetoothConnect = pick(
+          'resumeOnBluetoothConnect',
+          s.resumeOnBluetoothConnect,
+        )
+        ..resumeOnStart = pick('resumeOnStart', s.resumeOnStart)
+        ..stopOnTaskRemoved = pick('stopOnTaskRemoved', s.stopOnTaskRemoved)
+        ..fadePlayPauseStop = pick('fadePlayPauseStop', s.fadePlayPauseStop)
+        ..playPauseStopFadeLength = pick(
+          'playPauseStopFadeLength',
+          s.playPauseStopFadeLength,
+        ).clamp(0, 10000)
+        ..shuffle = pick('shuffle', s.shuffle)
+        ..searchPlaysOnlySong = pick(
+          'searchPlaysOnlySong',
+          s.searchPlaysOnlySong,
+        )
+        ..keepSongProgress = pick('keepSongProgress', s.keepSongProgress)
+        ..equalizerEnabled = pick('equalizerEnabled', s.equalizerEnabled)
+        ..globalEqualizerGains = gains is List
+            ? [for (final gain in gains) (gain as num).toDouble()]
+            : s.globalEqualizerGains;
+    });
+    // Turning it off also clears the saved queue.
+    final persistQueue = values['persistQueue'];
+    if (persistQueue is bool) await updatePersistQueue(persistQueue);
+  }
 
   Future<void> updatePersistQueue(bool value) => _update((s) {
     s.persistQueue = value;
@@ -921,7 +979,11 @@ class Settings extends _$Settings {
       ..progressInactiveOpacity = null
       ..progressWaveFromStart = false
       ..progressFreezeWhenPaused = false
-      ..progressGrowThumbOnDrag = false,
+      ..progressGrowThumbOnDrag = AppDefaults.progressGrowThumbOnDrag
+      ..progressEffectsOn = null
+      ..progressBeatFx = null
+      ..progressDragFx = null
+      ..progressAmbientFx = null,
   );
 
   Future<void> updateArtworkVisualizer(ArtworkVisualizerType type) =>
@@ -1303,15 +1365,7 @@ class Settings extends _$Settings {
   }
 
   Future<void> updateForceHighRefreshRate(bool value) async {
-    if (Platform.isAndroid) {
-      try {
-        if (value) {
-          await FlutterDisplayMode.setHighRefreshRate();
-        } else {
-          await FlutterDisplayMode.setPreferredMode(DisplayMode.auto);
-        }
-      } catch (_) {}
-    }
+    await _applyRefreshRate(value);
     await _update((s) => s..forceHighRefreshRate = value);
   }
 

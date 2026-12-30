@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/features/online/data/taste_profile_store.dart';
@@ -55,6 +56,13 @@ class TasteNotifier extends Notifier<Taste> {
 
   @override
   Taste build() {
+    final cached = LocalJsonStore.readSync(_key);
+    if (cached is Map) {
+      final parsed = Taste.fromJson(cached);
+      current = parsed;
+      _loading ??= Future.value();
+      return parsed;
+    }
     loaded().then((t) {
       if (!identical(state, t)) state = t;
     });
@@ -130,13 +138,31 @@ class TasteNotifier extends Notifier<Taste> {
       mergedArtists[a.name.toLowerCase()] = a;
     }
     final mergedGenres = <String>{if (!replace) ...state.genres, ...genres};
+    final nextArtists = mergedArtists.values.toList();
+    if (state.seen &&
+        _sameArtists(state.artists, nextArtists) &&
+        setEquals(state.genres.toSet(), mergedGenres)) {
+      return;
+    }
     await _set(
       Taste(
-        artists: mergedArtists.values.toList(),
+        artists: nextArtists,
         genres: mergedGenres.toList(),
         seen: true,
       ),
     );
+  }
+
+  static bool _sameArtists(List<TasteArtist> a, List<TasteArtist> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].name != b[i].name ||
+          a[i].browseId != b[i].browseId ||
+          a[i].thumbnail != b[i].thumbnail) {
+        return false;
+      }
+    }
+    return true;
   }
 }
 

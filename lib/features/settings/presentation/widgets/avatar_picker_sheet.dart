@@ -98,6 +98,7 @@ class _AvatarPickerSheetContent extends ConsumerWidget {
             activeThumbColor: accentColor,
             value: dynamicColor,
             onChanged: (value) {
+              AppHaptics.selection();
               ref
                   .read(settingsProvider.notifier)
                   .updateAvatarDynamicColor(value);
@@ -130,7 +131,7 @@ class _AvatarOption extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.xxl),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.04),
+          color: AppColors.sheetCard,
           borderRadius: BorderRadius.circular(AppRadius.xxl),
           border: Border.all(
             color: isSelected

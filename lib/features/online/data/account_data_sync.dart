@@ -14,11 +14,45 @@ abstract final class AccountDataSync {
   static const accountAlbumsCacheKey = 'online_account_albums_v1';
   static const accountFavoritesCacheKey = 'online_account_favorites_v1';
   static const accountHistoryCacheKey = 'online_account_history_v1';
+  static const searchClearedCacheKey = 'online_account_search_cleared_v1';
 
   /// Bumped whenever account caches change (full sync or optimistic local edit).
   static final revision = ValueNotifier<int>(0);
 
   static bool _syncing = false;
+
+  /// Whether the most recent [sync] changed any cached account list.
+  static bool lastSyncChanged = false;
+
+  static bool _jsonEqual(dynamic a, dynamic b) {
+    if (identical(a, b) || a == b) return true;
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_jsonEqual(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    if (a is Map && b is Map) {
+      if (a.length != b.length) return false;
+      for (final entry in a.entries) {
+        if (!b.containsKey(entry.key) ||
+            !_jsonEqual(entry.value, b[entry.key])) {
+          return false;
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
+  static Future<bool> _writeIfChanged(String key, List<dynamic> data) async {
+    if (data.isEmpty) return false;
+    final prev = await LocalJsonStore.read(key);
+    if (_jsonEqual(prev, data)) return false;
+    await LocalJsonStore.write(key, data);
+    return true;
+  }
 
   /// Fetches real user account data from YouTube Music when signed in:
   /// - Subscribed / followed artists (`FEmusic_library_corpus_artists`)
@@ -88,34 +122,37 @@ abstract final class AccountDataSync {
       final favoritesShelf = results[3];
       final historyShelf = results[4];
 
-      // Cache account collections
-      if (playlistsShelf.collections.isNotEmpty) {
-        await LocalJsonStore.write(accountPlaylistsCacheKey, [
-          for (final c in playlistsShelf.collections) c.toJson(),
-        ]);
+      // Cache account collections only when changed so cold launches don't
+      // trigger redundant provider reloads and UI flashes.
+      var changed = false;
+      if (await _writeIfChanged(accountPlaylistsCacheKey, [
+        for (final c in playlistsShelf.collections) c.toJson(),
+      ])) {
+        changed = true;
       }
-      if (artistsShelf.collections.isNotEmpty) {
-        await LocalJsonStore.write(accountArtistsCacheKey, [
-          for (final c in artistsShelf.collections) c.toJson(),
-        ]);
+      if (await _writeIfChanged(accountArtistsCacheKey, [
+        for (final c in artistsShelf.collections) c.toJson(),
+      ])) {
+        changed = true;
       }
-      if (albumsShelf.collections.isNotEmpty) {
-        await LocalJsonStore.write(accountAlbumsCacheKey, [
-          for (final c in albumsShelf.collections) c.toJson(),
-        ]);
+      if (await _writeIfChanged(accountAlbumsCacheKey, [
+        for (final c in albumsShelf.collections) c.toJson(),
+      ])) {
+        changed = true;
       }
-      if (favoritesShelf.songs.isNotEmpty) {
-        await LocalJsonStore.write(accountFavoritesCacheKey, [
-          for (final s in favoritesShelf.songs) s.toJson(),
-        ]);
+      if (await _writeIfChanged(accountFavoritesCacheKey, [
+        for (final s in favoritesShelf.songs) s.toJson(),
+      ])) {
+        changed = true;
       }
-      if (historyShelf.songs.isNotEmpty) {
-        await LocalJsonStore.write(accountHistoryCacheKey, [
-          for (final s in historyShelf.songs) s.toJson(),
-        ]);
+      if (await _writeIfChanged(accountHistoryCacheKey, [
+        for (final s in historyShelf.songs) s.toJson(),
+      ])) {
+        changed = true;
       }
 
-      revision.value++;
+      lastSyncChanged = changed;
+      if (changed) revision.value++;
 
       if (artistsShelf.collections.isNotEmpty) {
         return [
@@ -314,6 +351,7 @@ abstract final class AccountDataSync {
     await LocalJsonStore.delete(accountAlbumsCacheKey);
     await LocalJsonStore.delete(accountFavoritesCacheKey);
     await LocalJsonStore.delete(accountHistoryCacheKey);
+    await LocalJsonStore.delete(searchClearedCacheKey);
     revision.value++;
   }
 }

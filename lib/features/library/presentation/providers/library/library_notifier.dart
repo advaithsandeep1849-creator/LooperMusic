@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:looper_player/features/connect/connect_lan_cache.dart';
 import 'package:looper_player/features/library/data/scanner/scanner.dart';
 import 'package:looper_player/features/library/domain/song_full_plays.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
@@ -50,6 +51,7 @@ class Library extends _$Library {
 
   @override
   LibraryState build() {
+    unawaited(ConnectLanCache.instance.restoreLibrary());
     ref.onDispose(_pauseWatches);
     listenSelf((_, next) {
       if (next.isInitialized && !_songsReady.isCompleted) {
@@ -547,6 +549,7 @@ class Library extends _$Library {
       // "/Music" would also match "/MusicVideos/x.mp3" (over-matching,
       // not under-matching, but still wrong).
       final songsToDelete = allSongs.where((song) {
+        if (ConnectLanCache.keyForPath(song.path) != null) return false;
         // Online songs have no folder; deleting them would lose favorites
         // and playlist entries.
         if (song.isRemote) return false;
@@ -1432,9 +1435,13 @@ int songsNeedingEnrichment(Ref ref) {
 class ExcludedFolders extends _$ExcludedFolders {
   static const _storeKey = 'excluded_folders';
 
+  /// Every change waits for this: changing the still-empty list first would
+  /// save it over the folders excluded earlier.
+  late Future<void> _loaded;
+
   @override
   List<String> build() {
-    _load();
+    _loaded = _load();
     return [];
   }
 
@@ -1447,6 +1454,7 @@ class ExcludedFolders extends _$ExcludedFolders {
   Future<void> _persist() => LocalJsonStore.write(_storeKey, state);
 
   Future<void> add(String folder) async {
+    await _loaded;
     if (state.contains(folder)) return;
     state = [...state, folder];
     await _persist();
@@ -1473,6 +1481,7 @@ class ExcludedFolders extends _$ExcludedFolders {
   /// always works, instead of the folder staying silently excluded forever
   /// because [remove]'s own scan would recurse right back into this call).
   Future<void> removeQuietly(String folder) async {
+    await _loaded;
     if (!state.contains(folder)) return;
     state = state.where((f) => f != folder).toList();
     await _persist();
@@ -1499,6 +1508,7 @@ class ExcludedFolders extends _$ExcludedFolders {
   /// rescanning itself - used by backup restore, which already triggers one
   /// rescan of its own after every section is merged.
   Future<void> mergeFrom(List<String> imported) async {
+    await _loaded;
     final merged = {...state, ...imported}.toList();
     if (merged.length == state.length) return;
     state = merged;

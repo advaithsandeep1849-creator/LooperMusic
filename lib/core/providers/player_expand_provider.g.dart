@@ -89,7 +89,7 @@ final class PlayerArtworkRectProvider
   }
 }
 
-String _$playerArtworkRectHash() => r'cd65735dec0f76d3e442a9ef15216535d3db4650';
+String _$playerArtworkRectHash() => r'258c7ec608f87a90df168a90b46f90377d63e8d7';
 
 abstract class _$PlayerArtworkRect extends $Notifier<Rect?> {
   Rect? build();

@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
+import 'package:looper_player/features/connect/connect_playback_protocol.dart';
+import 'package:looper_player/features/connect/connect_runtime.dart';
 import 'package:looper_player/features/library/domain/song_full_plays.dart';
 import 'package:looper_player/features/library/presentation/providers/library/library_notifier.dart';
 import 'package:looper_player/features/online/data/account_data_sync.dart';
@@ -12,6 +14,12 @@ import 'package:looper_player/features/online/data/parsers.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
 
 enum PagedQueryKind { favorites, history, downloads }
+
+/// A stand-in "date added" for an account like: older than anything saved on
+/// this phone, newer likes later. [fromOldest] counts from the oldest like, so
+/// a new like doesn't shift the others.
+DateTime accountLikeDate(int fromOldest) =>
+    DateTime.fromMillisecondsSinceEpoch(fromOldest * 1000);
 
 /// Which songs Favorites / History show, like the playlist screen's chips.
 enum SongSource { all, onDevice, youtube }
@@ -28,6 +36,13 @@ class PagedSongs {
   final int page;
   final SongSource source;
 
+  /// Only what was played together with this paired device; null for all.
+  final String? deviceId;
+
+  /// Songs left out of that: only the other device has them, and it isn't
+  /// linked to stream them from.
+  final int unplayable;
+
   const PagedSongs({
     required this.items,
     required this.total,
@@ -35,6 +50,8 @@ class PagedSongs {
     this.totalMs = 0,
     this.page = 0,
     this.source = SongSource.all,
+    this.deviceId,
+    this.unplayable = 0,
   });
 
   int get pageCount => (total / PagedSongsNotifier.pageSize).ceil();
@@ -47,6 +64,8 @@ class PagedSongs {
         totalMs: totalMs,
         page: page,
         source: source,
+        deviceId: deviceId,
+        unplayable: unplayable,
       );
 }
 
@@ -68,6 +87,7 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
   List<String> _downloadDirs = const [];
   SongSource _source = SongSource.all;
   int _page = 0;
+  String? _deviceId;
 
   bool get _paged => kind != PagedQueryKind.downloads;
 
@@ -200,11 +220,76 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     final seen = {
       for (var i = 0; i < titles.length; i++) key(titles[i], artists[i]),
     };
+    final favorites = kind == PagedQueryKind.favorites;
     return [
-      for (final s in online)
+      for (final (i, s) in online.indexed)
         if (seen.add(key(s.title, s.artist)))
-          s.toSong()..isFavorite = kind == PagedQueryKind.favorites,
+          s.toSong()
+            ..isFavorite = favorites
+            // Playing one saves it with this date, so it must say where the
+            // like sits, not "just now" (which jumped it to the top).
+            ..dateAdded = favorites
+                ? accountLikeDate(online.length - i)
+                : DateTime.now(),
     ];
+  }
+
+  /// Favorites are one list, this phone's and the account's sorted together:
+  /// a song keeps its row when playing it moves it into the library.
+  Future<List<Song>> _mergedFavorites(List<Song> extra, {String? search}) async {
+    final all = [
+      ...await _filterQuery(search: search).findAll(),
+      ...extra,
+    ];
+    _sortSongsInMemory(all);
+    return all;
+  }
+
+  /// What was played together with [deviceId], as songs this phone can play:
+  /// its own copy, the online song, or the other device's file while that
+  /// is shared.
+  Future<({List<Song> songs, int unplayable})> _deviceSongs(
+    String deviceId,
+  ) async {
+    final tracks = ConnectRuntime.instance.history.songsOf(deviceId);
+    if (tracks.isEmpty) return (songs: const <Song>[], unplayable: 0);
+    final library = await ConnectLibraryIndex.of(
+      await DbService.isar.songs.where().findAll(),
+    );
+    final linked = ConnectRuntime.instance.availableTargets.any(
+      (t) => t.device.deviceId == deviceId && t.isConnected,
+    );
+    Song elsewhere(ConnectTrackDescriptor track) {
+      final song = track.toPlaceholderSong();
+      if (linked &&
+          song.path.startsWith('connect-missing://') &&
+          ConnectTrackDescriptor.lanUrls.containsKey(track.trackKey)) {
+        song.path = '${ConnectTrackDescriptor.lanPathPrefix}${track.trackKey}';
+      }
+      return song;
+    }
+
+    final songs = [
+      for (final track in tracks) library.find(track) ?? elsewhere(track),
+    ];
+    final playable = [
+      for (final song in songs)
+        if (!song.path.startsWith('connect-missing://')) song,
+    ];
+    return (songs: playable, unplayable: songs.length - playable.length);
+  }
+
+  void _onDeviceHistory() {
+    final id = _deviceId;
+    if (id == null || _disposed) return;
+    // Unpaired: its chip is gone, so show this phone's history again.
+    if (!ConnectRuntime.instance.availableTargets.any(
+      (t) => t.device.deviceId == id,
+    )) {
+      _deviceId = null;
+      _page = 0;
+    }
+    unawaited(refresh());
   }
 
   /// The current page (Favorites / History) or the first [limit] rows
@@ -212,6 +297,20 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
   Future<PagedSongs> _load({int limit = pageSize}) async {
     if (kind == PagedQueryKind.downloads) {
       _downloadDirs = (await DownloadFolders.all()).toList();
+    }
+    final deviceId = _deviceId;
+    if (deviceId != null) {
+      final (:songs, :unplayable) = await _deviceSongs(deviceId);
+      _page = _page.clamp(0, math.max(0, (songs.length - 1) ~/ pageSize));
+      return PagedSongs(
+        items: songs.skip(_page * pageSize).take(pageSize).toList(),
+        total: songs.length,
+        totalMs: songs.fold(0, (sum, s) => sum + (s.duration ?? 0)),
+        page: _page,
+        source: _source,
+        deviceId: deviceId,
+        unplayable: unplayable,
+      );
     }
     final localTotal = await _filterQuery().count();
     final extra = await _onlineExtras();
@@ -238,6 +337,17 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
     }
     _page = _page.clamp(0, math.max(0, (total - 1) ~/ pageSize));
     final start = _page * pageSize;
+    if (kind == PagedQueryKind.favorites && extra.isNotEmpty) {
+      return PagedSongs(
+        items: (await _mergedFavorites(
+          extra,
+        )).skip(start).take(pageSize).toList(),
+        total: total,
+        totalMs: totalMs,
+        page: _page,
+        source: _source,
+      );
+    }
     List<Song> local;
     if (needsFullSort) {
       final allLocal = await _sortedQuery().findAll();
@@ -275,7 +385,13 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
       _disposed = true;
       _sub?.cancel();
       _debounce?.cancel();
+      if (kind == PagedQueryKind.history) {
+        ConnectRuntime.instance.history.removeListener(_onDeviceHistory);
+      }
     });
+    if (kind == PagedQueryKind.history) {
+      ConnectRuntime.instance.history.addListener(_onDeviceHistory);
+    }
 
     _sub = DbService.isar.songs.watchLazy().listen((_) {
       _debounce?.cancel();
@@ -327,10 +443,15 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
 
   Future<void> refresh() async {
     final loaded = state.value?.items.length ?? pageSize;
-    final page = _page, source = _source;
+    final page = _page, source = _source, device = _deviceId;
     final next = await _load(limit: math.max(pageSize, loaded));
     // A newer page / filter change already replaced this result.
-    if (_disposed || page != _page || source != _source) return;
+    if (_disposed ||
+        page != _page ||
+        source != _source ||
+        device != _deviceId) {
+      return;
+    }
     state = AsyncData(next);
   }
 
@@ -340,14 +461,31 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
   }
 
   Future<void> setSource(SongSource source) async {
-    if (source == _source) return;
+    if (source == _source && _deviceId == null) return;
     _source = source;
+    _deviceId = null;
     _page = 0;
+    await refresh();
+  }
+
+  /// Shows what was played together with a paired device.
+  Future<void> setDevice(String deviceId) async {
+    if (deviceId == _deviceId) return;
+    _deviceId = deviceId;
+    _page = 0;
+    await ConnectRuntime.instance.history.load();
     await refresh();
   }
 
   /// Every song of the current filter, for the play queue.
   Future<List<Song>> fetchAll({String? search}) async {
+    final deviceId = _deviceId;
+    // Search filters these itself, like the online extras.
+    if (deviceId != null) return (await _deviceSongs(deviceId)).songs;
+    if (kind == PagedQueryKind.favorites) {
+      final extra = await _onlineExtras();
+      if (extra.isNotEmpty) return _mergedFavorites(extra, search: search);
+    }
     final local = await _sortedQuery(search: search).findAll();
     if (_usesLibrarySort &&
         ref.read(libraryProvider).sortStrategy == SongSortStrategy.fullPlays) {

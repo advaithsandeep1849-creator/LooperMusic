@@ -1,3 +1,5 @@
+import 'package:looper_player/core/services/player_full_screen.dart';
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:looper_player/ui/android/player/expanded/visualizer_full_screen.dart';
 import 'package:looper_player/features/settings/domain/artwork_visualizer_style.dart';
 import 'package:looper_player/features/settings/presentation/widgets/artwork_visualizer_sheet.dart';
@@ -8,6 +10,8 @@ import 'package:looper_player/ui/widgets/sheets/sheet_backdrop.dart';
 import 'package:looper_player/ui/widgets/common/queue_add_icon.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/utils/responsive.dart';
+import 'package:looper_player/features/connect/connect_runtime.dart';
+import 'package:looper_player/features/connect/connect_song_link.dart';
 import 'package:looper_player/features/online/data/not_interested_store.dart';
 import 'package:looper_player/features/online/data/taste_profile_engine.dart'
     show SongFeedback;
@@ -170,6 +174,30 @@ Future<void> _rateSong(
           if (unheart) await library.toggleFavorite(song);
         },
       ),
+    ),
+  );
+}
+
+/// "Send to chat" is for online songs, while a device with the chat is there.
+bool _canSendToChat(Song song) =>
+    song.videoId != null && ConnectRuntime.instance.room.linked().isNotEmpty;
+
+/// Closes the menu and sends [song] to the Connect chat.
+Future<void> _sendToChat(
+  BuildContext context,
+  BuildContext parentContext,
+  Song song,
+) async {
+  AppHaptics.light();
+  final l10n = AppLocalizations.of(parentContext)!;
+  final messenger = ScaffoldMessenger.of(parentContext);
+  Navigator.pop(context);
+  final sent = await shareSongInChat(song);
+  if (!messenger.mounted) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(sent ? l10n.connectChatSent : l10n.connectChatNobody),
+      behavior: SnackBarBehavior.floating,
     ),
   );
 }
@@ -339,20 +367,9 @@ class _SongOptionsSheetContent extends ConsumerWidget {
         ),
       ),
     );
-    final useBlur = settings.sheetShouldBlur;
-    final isPureBlack = settings.darkTheme;
     final accentColor = settings.accent;
 
-    // Blur wins over Pure Black, as in AppBottomSheetContainer.
-    final sheetBg = useBlur
-        ? Colors.black.withValues(alpha: 0.6)
-        : (isPureBlack ? Colors.black : AppColors.grey1E);
-
-    Widget sheetContent = Container(
-      decoration: BoxDecoration(
-        color: sheetBg,
-        borderRadius: AppRadius.sheetTop,
-      ),
+    return SheetSurface(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -593,6 +610,14 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                           Navigator.pop(context);
                         },
                       ),
+                      if (_canSendToChat(song))
+                        MenuOptionTile(
+                          label: l10n.connectChatSendTo,
+                          icon: LucideIcons.messageCircle,
+                          iconColor: accentColor,
+                          onTap: () =>
+                              _sendToChat(context, parentContext, song),
+                        ),
                       if (song.isOnline && song.videoId != null)
                         FutureBuilder<Song?>(
                           future: OnlinePlayback.localTwin(song),
@@ -636,8 +661,8 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                         MenuOptionTile(
                           label: f.label,
                           icon: f.icon,
-                          iconColor: NotInterestedStore.kindOf(song.path) ==
-                                  f.kind
+                          iconColor:
+                              NotInterestedStore.kindOf(song.path) == f.kind
                               ? Colors.white
                               : Colors.white70,
                           onTap: () =>
@@ -649,9 +674,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                         Builder(
                           builder: (context) {
                             final histMatch =
-                                (ref
-                                            .read(onlineAccountHistoryProvider)
-                                            .value ??
+                                (ref.read(onlineAccountHistoryProvider).value ??
                                         const [])
                                     .where(
                                       (h) =>
@@ -734,7 +757,7 @@ class _SongOptionsSheetContent extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(AppRadius.xxl),
                       padding: EdgeInsets.zero,
                       useExpanded: false,
-                      backgroundColor: sheetBg,
+                      backgroundColor: AppColors.sheet,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: List.generate(options.length * 2 - 1, (
@@ -762,18 +785,6 @@ class _SongOptionsSheetContent extends ConsumerWidget {
         ],
       ),
     );
-
-    if (useBlur) {
-      final blurSigma = settings.sheetBlurSigma;
-      return RepaintBoundary(
-        child: ClipRRect(
-          borderRadius: AppRadius.sheetTop,
-          child: SheetBackdropBlur(sigma: blurSigma, child: sheetContent),
-        ),
-      );
-    }
-
-    return sheetContent;
   }
 }
 
@@ -794,7 +805,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
   static const _icons = 'assets/icons/player_styles';
 
   static TextStyle _label(double size) => TextStyle(
-    fontFamily: 'Stack Sans Text',
+    fontFamily: AppFonts.activeFontFamily,
     fontWeight: FontWeight.w500,
     fontSize: size,
     letterSpacing: -0.02 * size,
@@ -816,15 +827,16 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     required VoidCallback onTap,
     required Widget child,
     BoxBorder? border,
-  }) => Material(
-    color: Colors.white.withValues(alpha: 0.05),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.ml),
-      side: border is Border ? border.top : BorderSide.none,
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
+  }) => BouncyTap(
+    pressedScale: 0.97,
+    onTap: onTap,
+    child: Material(
+      color: AppColors.sheetCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.ml),
+        side: border is Border ? border.top : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: SizedBox(height: height, child: child),
     ),
   );
@@ -928,7 +940,10 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                 ),
                 isDownloaded ? l10n.downloaded : l10n.download,
                 isDownloaded
-                    ? () {}
+                    ? () {
+                        AppHaptics.tick();
+                        snack(l10n.downloaded);
+                      }
                     : () {
                         AppHaptics.light();
                         ref
@@ -997,6 +1012,12 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         playback.shareSong(song);
         Navigator.pop(context);
       }),
+      if (_canSendToChat(song))
+        _rowTile(
+          const Icon(LucideIcons.messageCircle, size: 18, color: Colors.white),
+          l10n.connectChatSendTo,
+          () => _sendToChat(context, parentContext, song),
+        ),
       if (showPlayerStyleOption) ...[
         _rowTile(
           const Icon(LucideIcons.layoutTemplate, size: 18, color: Colors.white),
@@ -1005,6 +1026,23 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
             AppHaptics.light();
             Navigator.pop(context);
             openPlayerStylePicker(parentContext);
+          },
+        ),
+        _rowTile(
+          Icon(
+            PlayerFullScreen.enabled.value
+                ? LucideIcons.shrink
+                : LucideIcons.expand,
+            size: 18,
+            color: Colors.white,
+          ),
+          PlayerFullScreen.enabled.value
+              ? l10n.playerFullScreenExit
+              : l10n.playerFullScreen,
+          () {
+            AppHaptics.light();
+            Navigator.pop(context);
+            PlayerFullScreen.toggle();
           },
         ),
         if (visualizerOn) ...[
@@ -1069,11 +1107,25 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         _rowTile(
           const Icon(LucideIcons.listX, size: 18, color: Colors.white),
           l10n.removeFromPlaylist,
-          () async {
+          () {
             AppHaptics.medium();
-            await PlaylistService.removeSongFromPlaylist(playlist!, song);
-            if (context.mounted) Navigator.pop(context);
-            snack(l10n.removedFromPlaylist);
+            final targetPlaylist = playlist!;
+            final messenger = ScaffoldMessenger.of(parentContext);
+            Navigator.pop(context);
+            unawaited(() async {
+              await PlaylistService.removeSongFromPlaylist(
+                targetPlaylist,
+                song,
+              );
+              if (!messenger.mounted) return;
+              messenger.showHapticSnackBar(
+                AppHaptics.success,
+                SnackBar(
+                  content: Text(l10n.removedFromPlaylist),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }());
           },
         ),
       if (showEqualizerAndTechnicalInfoOptions && local)
@@ -1116,14 +1168,24 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
           _rowTile(
             const Icon(LucideIcons.history, size: 18, color: Colors.white),
             l10n.removeFromYouTubeHistory,
-            () async {
+            () {
               AppHaptics.light();
-              await YtmActivity.sendFeedback(
-                histMatch.feedbackToken!,
-                removedHistoryVideoId: song.videoId,
-              );
-              if (context.mounted) Navigator.pop(context);
-              snack(l10n.removedFromYouTubeHistory);
+              final messenger = ScaffoldMessenger.of(parentContext);
+              Navigator.pop(context);
+              unawaited(() async {
+                await YtmActivity.sendFeedback(
+                  histMatch.feedbackToken!,
+                  removedHistoryVideoId: song.videoId,
+                );
+                if (!messenger.mounted) return;
+                messenger.showHapticSnackBar(
+                  AppHaptics.success,
+                  SnackBar(
+                    content: Text(l10n.removedFromYouTubeHistory),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }());
             },
           ),
       if (song.isOnline &&
@@ -1132,26 +1194,34 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
         _rowTile(
           const Icon(LucideIcons.userX, size: 18, color: Colors.white),
           l10n.blockArtist(song.artist!),
-          () async {
+          () {
             final artist = song.artist!.trim();
             AppHaptics.light();
-            await NotInterestedStore.blockArtist(artist);
-            ref.invalidate(onlineHomeProvider);
-            if (context.mounted) Navigator.pop(context);
-            if (!parentContext.mounted) return;
-            ScaffoldMessenger.of(parentContext).showSnackBar(
-              SnackBar(
-                content: Text(l10n.artistBlocked),
-                behavior: SnackBarBehavior.floating,
-                action: SnackBarAction(
-                  label: l10n.undo,
-                  onPressed: () async {
-                    await NotInterestedStore.unblockArtist(artist);
-                    ref.invalidate(onlineHomeProvider);
-                  },
-                ),
-              ),
+            final messenger = ScaffoldMessenger.of(parentContext);
+            final container = ProviderScope.containerOf(
+              parentContext,
+              listen: false,
             );
+            Navigator.pop(context);
+            unawaited(() async {
+              await NotInterestedStore.blockArtist(artist);
+              container.invalidate(onlineHomeProvider);
+              if (!messenger.mounted) return;
+              messenger.showHapticSnackBar(
+                AppHaptics.success,
+                SnackBar(
+                  content: Text(l10n.artistBlocked),
+                  behavior: SnackBarBehavior.floating,
+                  action: SnackBarAction(
+                    label: l10n.undo,
+                    onPressed: () async {
+                      await NotInterestedStore.unblockArtist(artist);
+                      container.invalidate(onlineHomeProvider);
+                    },
+                  ),
+                ),
+              );
+            }());
           },
         ),
     ];
@@ -1159,26 +1229,13 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
     final bool canEdit = showRenameOption && local;
     final bool canDelete = showDeleteOption && local;
 
-    final isWide = Responsive.isLandscape(MediaQuery.sizeOf(context));
-
     final bool useBlur = ref.watch(
       settingsProvider.select((s) => s.sheetShouldBlur),
     );
-    final Color sheetColor = useBlur
-        ? Colors.black.withValues(alpha: 0.6)
-        : AppColors.grey08;
-    final double blurSigma = useBlur
-        ? ref.watch(settingsProvider.select((s) => s.sheetBlurSigma))
-        : 0;
 
-    return _TwoStopSheet(
+    return SnapSheet(
       builder: (controller, contentKey) {
-        Widget body = Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: sheetColor,
-            borderRadius: AppRadius.sheetTop,
-          ),
+        return SheetSurface(
           child: SafeArea(
             top: false,
             child: Stack(
@@ -1187,7 +1244,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                 // (Figma Frame 68016).
                 _ScrollFade(
                   controller: controller,
-                  color: sheetColor,
+                  color: AppColors.sheet,
                   // Translucent blur sheet: fade the content itself, an
                   // overlay band would only half hide it.
                   mask: useBlur,
@@ -1239,7 +1296,7 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontFamily: 'Space Grotesk',
+                                          fontFamily: AppFonts.activeFontFamily,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 18,
                                           height: 23 / 18,
@@ -1393,26 +1450,6 @@ class _PlayerSongOptionsSheet extends _SongOptionsSheetContent {
             ),
           ),
         );
-
-        if (useBlur) {
-          body = RepaintBoundary(
-            child: ClipRRect(
-              borderRadius: AppRadius.sheetTop,
-              child: SheetBackdropBlur(sigma: blurSigma, child: body),
-            ),
-          );
-        }
-
-        if (isWide) {
-          body = Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: body,
-            ),
-          );
-        }
-
-        return body;
       },
     );
   }
@@ -1489,7 +1526,7 @@ class _ArtworkCard extends ConsumerWidget {
         AppSpacing.s14,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: AppColors.sheetCard,
         borderRadius: BorderRadius.circular(AppRadius.ml),
       ),
       child: Column(
@@ -1508,86 +1545,6 @@ class _ArtworkCard extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Opens at 60 % of the screen (less when the options fit), drags up to
-/// 95 % and then scrolls; pulled below the resting stop it closes (the
-/// bottom sheet pops when the inner sheet reaches its min size).
-class _TwoStopSheet extends StatefulWidget {
-  const _TwoStopSheet({required this.builder});
-
-  final Widget Function(ScrollController controller, GlobalKey contentKey)
-  builder;
-
-  @override
-  State<_TwoStopSheet> createState() => _TwoStopSheetState();
-}
-
-class _TwoStopSheetState extends State<_TwoStopSheet>
-    with SingleTickerProviderStateMixin {
-  static const _maxSize = 0.6;
-
-  final _contentKey = GlobalKey();
-  // The sheet's own drag, as 0..1 of the resting stop: with the route's
-  // animation it drives the handle bend and the page zoom behind.
-  late final _extent = AnimationController(vsync: this, value: 1);
-  Animation<double>? _progress;
-  double _fit = _maxSize;
-
-  double get _rest => math.min(_maxSize, _fit);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (_progress == null && route?.animation != null) {
-      _progress = AnimationMin<double>(route!.animation!, _extent);
-      SheetBackdrop.setProgress(route, _progress!);
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-  }
-
-  // Short option lists get a content-sized sheet instead of blank space.
-  void _measure() {
-    final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
-    if (!mounted || box == null || !box.hasSize) return;
-    final media = MediaQuery.of(context);
-    final fit = (box.size.height + media.padding.bottom) / media.size.height;
-    if (fit < _maxSize) setState(() => _fit = fit);
-  }
-
-  bool _onExtent(DraggableScrollableNotification n) {
-    _extent.value = (n.extent / _rest).clamp(0.0, 1.0);
-    return false;
-  }
-
-  @override
-  void dispose() {
-    _extent.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      NotificationListener<DraggableScrollableNotification>(
-        onNotification: _onExtent,
-        child: DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: _rest,
-          minChildSize: 0,
-          maxChildSize: _rest,
-          snap: true,
-          builder: (context, controller) => SheetProgress(
-            progress: _progress,
-            child: widget.builder(controller, _contentKey),
-          ),
-        ),
-      );
 }
 
 /// Once the content scrolls, it fades out under the pinned handle: a 61 dp
@@ -1693,7 +1650,10 @@ class _ScrollFadeState extends State<_ScrollFade> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [widget.color, widget.color.withValues(alpha: 0)],
+                        colors: [
+                          widget.color,
+                          widget.color.withValues(alpha: 0),
+                        ],
                       ),
                     ),
                   ),

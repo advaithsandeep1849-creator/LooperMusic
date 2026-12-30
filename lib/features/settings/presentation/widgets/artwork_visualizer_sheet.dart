@@ -1,6 +1,11 @@
+import 'package:looper_player/core/theme/app_fonts.dart';
+import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:looper_player/core/motion/app_routes.dart';
 import 'package:looper_player/core/motion/looper_scroll_physics.dart';
+import 'package:looper_player/core/utils/motion.dart';
+import 'package:looper_player/ui/android/widgets/premium_section.dart';
 import 'package:looper_player/core/services/haptics/app_haptics.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
@@ -183,13 +188,13 @@ class _ArtworkVisualizerSheetState
     );
   }
 
-  static const Color _card = AppColors.white10;
+  static const Color _card = AppColors.sheetCard;
   static const BorderRadius _cardRadius = BorderRadius.all(
     Radius.circular(AppRadius.ml),
   );
 
   static TextStyle _text(double size, {double alpha = 1}) => TextStyle(
-    fontFamily: 'Space Grotesk',
+    fontFamily: AppFonts.activeFontFamily,
     fontWeight: FontWeight.w700,
     fontSize: size,
     height: 1.2,
@@ -197,20 +202,19 @@ class _ArtworkVisualizerSheetState
     color: Colors.white.withValues(alpha: alpha),
   );
 
-  Widget _iconTile(IconData icon, {required bool active, required Color accent}) =>
-      DecoratedBox(
-        decoration: BoxDecoration(
-          color: active
-              ? accent.withValues(alpha: 0.22)
-              : Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: active ? accent : Colors.white70,
-        ),
-      );
+  Widget _iconTile(
+    IconData icon, {
+    required bool active,
+    required Color accent,
+  }) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: active
+          ? accent.withValues(alpha: 0.22)
+          : Colors.white.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+    ),
+    child: Icon(icon, size: 20, color: active ? accent : Colors.white70),
+  );
 
   Widget _tappableRow({
     required Widget leading,
@@ -219,25 +223,30 @@ class _ArtworkVisualizerSheetState
     required bool selected,
     required Color accent,
     required VoidCallback onTap,
-  }) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.s13),
-    child: Material(
-      color: selected ? accent.withValues(alpha: 0.16) : _card,
-      borderRadius: _cardRadius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+  }) {
+    final duration = Motion.reducedOf(context)
+        ? Duration.zero
+        : AppDurations.short4;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s13),
+      child: BouncyTap(
+        pressedScale: 0.97,
         onTap: () {
           if (selected) return;
-          AppHaptics.light();
+          AppHaptics.selection();
           onTap();
         },
-        child: Container(
-          decoration: selected
-              ? BoxDecoration(
-                  borderRadius: _cardRadius,
-                  border: Border.all(color: accent, width: 1.2),
-                )
-              : null,
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AppCurves.inOut,
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.16) : _card,
+            borderRadius: _cardRadius,
+            border: Border.all(
+              color: selected ? accent : Colors.transparent,
+              width: 1.2,
+            ),
+          ),
           padding: const EdgeInsets.all(AppSpacing.s10),
           child: Row(
             children: [
@@ -258,31 +267,37 @@ class _ArtworkVisualizerSheetState
                   ],
                 ),
               ),
-              if (selected)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.s6),
-                  child: Icon(LucideIcons.check, size: 18, color: accent),
-                ),
+              AnimatedSwitcher(
+                duration: duration,
+                child: selected
+                    ? Padding(
+                        key: const ValueKey('check'),
+                        padding: const EdgeInsets.only(right: AppSpacing.s6),
+                        child: Icon(LucideIcons.check, size: 18, color: accent),
+                      )
+                    : const SizedBox.shrink(key: ValueKey('empty')),
+              ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final Color accent = colorScheme.primary;
-    final bool pureBlack = ref.watch(settingsProvider.select((s) => s.darkTheme));
     final style = ref.watch(
       settingsProvider.select(ArtworkVisualizerStyle.fromSettings),
     );
     final activeStyle = PlayerLayoutStyle.fromSetting(
       ref.watch(settingsProvider.select((s) => s.playerStyle)),
     );
-    final bool playing = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final bool playing = ref.watch(
+      playbackProvider.select((s) => s.isPlayingHere),
+    );
     final String? artPath = ref.watch(
       playbackProvider.select((s) => s.currentSong?.artPath),
     );
@@ -315,226 +330,210 @@ class _ArtworkVisualizerSheetState
         if (s != activeStyle) s,
     ];
 
-    return Align(
-      alignment: Alignment.bottomCenter,
+    return SheetSurface(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: 480,
           maxHeight: MediaQuery.sizeOf(context).height * 0.88,
         ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: pureBlack ? Colors.black : AppColors.grey1E,
-            borderRadius: AppRadius.sheetTop,
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              physics: const LooperScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s23,
-                AppSpacing.s15,
-                AppSpacing.s23,
-                AppSpacing.s20,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SheetDragHandle(),
-                  const SizedBox(height: AppSpacing.s18),
-                  // Song-sheet-style title header
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s6,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            physics: const LooperScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s23,
+              AppSpacing.s15,
+              AppSpacing.s23,
+              AppSpacing.s20,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetDragHandle(),
+                const SizedBox(height: AppSpacing.s18),
+                // Song-sheet-style title header
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s6,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.artworkVisualizer,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _text(18),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.artworkVisualizerDesc,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _text(13, alpha: 0.45),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s15),
+                const Divider(height: 1, color: Colors.white12),
+                const SizedBox(height: AppSpacing.s15),
+                // Style selector strip for all 14 Player Styles (active first)
+                SizedBox(
+                  height: 40,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    physics: const LooperScrollPhysics(),
+                    itemCount: orderedStyles.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final s = orderedStyles[index];
+                      final selected = s == _previewStyle;
+                      final isActive = s == activeStyle;
+                      return GestureDetector(
+                        onTap: () {
+                          AppHaptics.selection();
+                          setState(() => _previewStyle = s);
+                        },
+                        child: AnimatedContainer(
+                          duration: AppDurations.short3,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? accent.withValues(alpha: 0.22)
+                                : _card,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: selected
+                                ? Border.all(color: accent, width: 1.2)
+                                : null,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isActive) ...[
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Text(
+                                _playerStyleLabel(l10n, s),
+                                style: _text(13, alpha: selected ? 1.0 : 0.65),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                // Live preview card for the selected style (real-time FFT when playing)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s36),
+                  child: Center(
+                    child: StyledVisualizerCover(
+                      artPath: artPath,
+                      playerStyle: _previewStyle,
+                      visualizerStyle: enabled
+                          ? style
+                          : const ArtworkVisualizerStyle(
+                              type: ArtworkVisualizerType.styleVariant1,
+                            ),
+                      demo: !playing,
+                    ),
+                  ),
+                ),
+                for (final scene in ArtworkVisualizerType.scenes)
+                  _tappableRow(
+                    leading: _iconTile(
+                      _sceneIcon(scene),
+                      active: style.type == scene,
+                      accent: accent,
+                    ),
+                    overline: l10n.visAllPlayers,
+                    label: visualizerSceneLabel(l10n, scene),
+                    selected: style.type == scene,
+                    accent: accent,
+                    onTap: () => notifier.updateArtworkVisualizer(scene),
+                  ),
+                for (int i = 0; i < effects.length; i++)
+                  _tappableRow(
+                    leading: _iconTile(
+                      _effectIcon(effects[i]),
+                      active: selectedVariant == i,
+                      accent: accent,
+                    ),
+                    overline: styleName,
+                    label: styleVisualizerEffectLabel(l10n, effects[i]),
+                    selected: selectedVariant == i,
+                    accent: accent,
+                    onTap: () => notifier.updateArtworkVisualizer(
+                      ArtworkVisualizerType.variants[i],
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.s13),
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: _card,
+                    borderRadius: _cardRadius,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s12,
+                      AppSpacing.s4,
+                      AppSpacing.s12,
+                      AppSpacing.s12,
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          l10n.artworkVisualizer,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _text(18),
+                        StyleSectionLabel(
+                          l10n.visualizerIntensity,
+                          accent: accent,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          l10n.artworkVisualizerDesc,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: _text(13, alpha: 0.45),
+                        StyleSegmentedChoice<ArtworkVisualizerIntensity>(
+                          values: ArtworkVisualizerIntensity.values,
+                          selected: style.intensity,
+                          accent: accent,
+                          label: (i) => switch (i) {
+                            ArtworkVisualizerIntensity.subtle =>
+                              l10n.visualizerSubtle,
+                            ArtworkVisualizerIntensity.normal =>
+                              l10n.visualizerNormal,
+                            ArtworkVisualizerIntensity.strong =>
+                              l10n.visualizerStrong,
+                          },
+                          onSelected: notifier.updateArtworkVisualizerIntensity,
+                        ),
+                        StyleSectionLabel(
+                          l10n.visualizerColors,
+                          accent: accent,
+                        ),
+                        StyleSegmentedChoice<ArtworkVisualizerColors>(
+                          values: ArtworkVisualizerColors.values,
+                          selected: style.colors,
+                          accent: accent,
+                          label: (c) => switch (c) {
+                            ArtworkVisualizerColors.artwork =>
+                              l10n.visualizerColorsArtwork,
+                            ArtworkVisualizerColors.theme =>
+                              l10n.visualizerColorsTheme,
+                            ArtworkVisualizerColors.white =>
+                              l10n.visualizerColorsWhite,
+                          },
+                          onSelected: notifier.updateArtworkVisualizerColors,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.s15),
-                  const Divider(height: 1, color: Colors.white12),
-                  const SizedBox(height: AppSpacing.s15),
-                  // Style selector strip for all 14 Player Styles (active first)
-                  SizedBox(
-                    height: 40,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      physics: const LooperScrollPhysics(),
-                      itemCount: orderedStyles.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final s = orderedStyles[index];
-                        final selected = s == _previewStyle;
-                        final isActive = s == activeStyle;
-                        return GestureDetector(
-                          onTap: () {
-                            AppHaptics.selection();
-                            setState(() => _previewStyle = s);
-                          },
-                          child: AnimatedContainer(
-                            duration: AppDurations.short3,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? accent.withValues(alpha: 0.22)
-                                  : _card,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.pill,
-                              ),
-                              border: selected
-                                  ? Border.all(color: accent, width: 1.2)
-                                  : null,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (isActive) ...[
-                                  Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      color: accent,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                Text(
-                                  _playerStyleLabel(l10n, s),
-                                  style: _text(
-                                    13,
-                                    alpha: selected ? 1.0 : 0.65,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  // Live preview card for the selected style (real-time FFT when playing)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.s36,
-                    ),
-                    child: Center(
-                      child: StyledVisualizerCover(
-                        artPath: artPath,
-                        playerStyle: _previewStyle,
-                        visualizerStyle: enabled
-                            ? style
-                            : const ArtworkVisualizerStyle(
-                                type: ArtworkVisualizerType.styleVariant1,
-                              ),
-                        demo: !playing,
-                      ),
-                    ),
-                  ),
-                  for (final scene in ArtworkVisualizerType.scenes)
-                    _tappableRow(
-                      leading: _iconTile(
-                        _sceneIcon(scene),
-                        active: style.type == scene,
-                        accent: accent,
-                      ),
-                      overline: l10n.visAllPlayers,
-                      label: visualizerSceneLabel(l10n, scene),
-                      selected: style.type == scene,
-                      accent: accent,
-                      onTap: () => notifier.updateArtworkVisualizer(scene),
-                    ),
-                  for (int i = 0; i < effects.length; i++)
-                    _tappableRow(
-                      leading: _iconTile(
-                        _effectIcon(effects[i]),
-                        active: selectedVariant == i,
-                        accent: accent,
-                      ),
-                      overline: styleName,
-                      label: styleVisualizerEffectLabel(l10n, effects[i]),
-                      selected: selectedVariant == i,
-                      accent: accent,
-                      onTap: () => notifier.updateArtworkVisualizer(
-                        ArtworkVisualizerType.variants[i],
-                      ),
-                    ),
-                  const SizedBox(height: AppSpacing.s13),
-                  DecoratedBox(
-                    decoration: const BoxDecoration(
-                      color: _card,
-                      borderRadius: _cardRadius,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.s12,
-                        AppSpacing.s4,
-                        AppSpacing.s12,
-                        AppSpacing.s12,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          StyleSectionLabel(
-                            l10n.visualizerIntensity,
-                            accent: accent,
-                          ),
-                          StyleSegmentedChoice<ArtworkVisualizerIntensity>(
-                            values: ArtworkVisualizerIntensity.values,
-                            selected: style.intensity,
-                            accent: accent,
-                            label: (i) => switch (i) {
-                              ArtworkVisualizerIntensity.subtle =>
-                                l10n.visualizerSubtle,
-                              ArtworkVisualizerIntensity.normal =>
-                                l10n.visualizerNormal,
-                              ArtworkVisualizerIntensity.strong =>
-                                l10n.visualizerStrong,
-                            },
-                            onSelected:
-                                notifier.updateArtworkVisualizerIntensity,
-                          ),
-                          StyleSectionLabel(
-                            l10n.visualizerColors,
-                            accent: accent,
-                          ),
-                          StyleSegmentedChoice<ArtworkVisualizerColors>(
-                            values: ArtworkVisualizerColors.values,
-                            selected: style.colors,
-                            accent: accent,
-                            label: (c) => switch (c) {
-                              ArtworkVisualizerColors.artwork =>
-                                l10n.visualizerColorsArtwork,
-                              ArtworkVisualizerColors.theme =>
-                                l10n.visualizerColorsTheme,
-                              ArtworkVisualizerColors.white =>
-                                l10n.visualizerColorsWhite,
-                            },
-                            onSelected: notifier.updateArtworkVisualizerColors,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -550,6 +549,7 @@ class StyledVisualizerCover extends StatelessWidget {
   final PlayerLayoutStyle playerStyle;
   final ArtworkVisualizerStyle visualizerStyle;
   final bool demo;
+  final bool followExpandProgress;
   final double size;
 
   const StyledVisualizerCover({
@@ -559,6 +559,7 @@ class StyledVisualizerCover extends StatelessWidget {
     required this.playerStyle,
     required this.visualizerStyle,
     required this.demo,
+    this.followExpandProgress = false,
   });
 
   @override
@@ -604,6 +605,7 @@ class StyledVisualizerCover extends StatelessWidget {
       dimension: size,
       child: ArtworkVisualizer(
         demo: demo,
+        followExpandProgress: followExpandProgress,
         style: visualizerStyle,
         artPath: artPath,
         playerStyle: playerStyle.name,

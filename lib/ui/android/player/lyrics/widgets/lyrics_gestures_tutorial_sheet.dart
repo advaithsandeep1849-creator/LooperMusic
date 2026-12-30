@@ -310,7 +310,7 @@ class _TipCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s16),
       decoration: BoxDecoration(
-        color: AppColors.grey18,
+        color: AppColors.sheetCard,
         borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
       child: wide
@@ -344,7 +344,7 @@ class _TipList extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       decoration: BoxDecoration(
-        color: AppColors.grey18,
+        color: AppColors.sheetCard,
         borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
       child: Column(

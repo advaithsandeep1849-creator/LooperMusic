@@ -1,4 +1,6 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:looper_player/core/services/haptics/app_haptics.dart';
+import 'package:looper_player/core/services/haptics/haptic_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:looper_player/core/theme/app_fonts.dart';
@@ -66,7 +68,8 @@ class _EditArtistSheetState extends ConsumerState<EditArtistSheet> {
       });
     }
     setState(() => _isFetching = false);
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showHapticSnackBar(
+      found ? AppHaptics.success : AppHaptics.warning,
       SnackBar(
         content: Text(
           found ? l10n.artistPictureUpdated : l10n.artistPictureNotFound,
@@ -91,7 +94,8 @@ class _EditArtistSheetState extends ConsumerState<EditArtistSheet> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _isSaving = false);
     Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showHapticSnackBar(
+      success ? AppHaptics.success : AppHaptics.error,
       SnackBar(
         content: Text(
           success ? l10n.artistPictureUpdated : l10n.failedToSaveChanges,
@@ -111,7 +115,6 @@ class _EditArtistSheetState extends ConsumerState<EditArtistSheet> {
       icon: LucideIcons.mic2,
       title: l10n.editArtistPicture,
       initialChildSize: 0.5,
-      minChildSize: 0.35,
       maxChildSize: 0.8,
       isSaving: _isSaving,
       onSave: _save,

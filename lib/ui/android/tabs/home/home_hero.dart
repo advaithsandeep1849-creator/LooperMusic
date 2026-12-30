@@ -109,7 +109,10 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(HomeHero old) {
     super.didUpdateWidget(old);
-    if (_surprise == null || !widget.library.contains(_surprise)) {
+    // Match by path: Song uses identity equality, so rebuilt online pools
+    // would otherwise re-roll Surprise Me on every provider emit.
+    if (_surprise == null ||
+        !widget.library.any((s) => s.path == _surprise!.path)) {
       _surprise = _pickSurprise();
     }
   }

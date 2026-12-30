@@ -287,8 +287,8 @@ class _TypingTitleState extends ConsumerState<_TypingTitle> {
   }
 }
 
-/// A rounded pill button: [accent] filled with black text (Analyze's
-/// selected pill), otherwise the quiet white-6% pill.
+/// A rectangular button: [accent] is white with black text, otherwise quiet
+/// white-6%.
 class _Pill extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -304,13 +304,12 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = Theme.of(context).colorScheme.primary;
     final foreground = accent
         ? Colors.black
         : Colors.white.withValues(alpha: 0.85);
     return Material(
-      color: accent ? accentColor : Colors.white.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(AppRadius.xxl),
+      color: accent ? Colors.white : Colors.white.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(AppRadius.xs),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap == null
@@ -449,7 +448,6 @@ class _KindChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colorScheme = Theme.of(context).colorScheme;
     final kinds = counts.keys.toList();
     return SizedBox(
       height: 44,
@@ -478,9 +476,9 @@ class _KindChips extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? colorScheme.primary
+                    ? Colors.white
                     : Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(AppRadius.xxl),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

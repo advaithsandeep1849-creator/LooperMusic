@@ -1,7 +1,7 @@
 part of 'quality_details_sheet.dart';
 
 // Stream Info sheet pieces, measured off Figma "iPhone 17 - 668".
-const Color _cardColor = AppColors.white10; // #1A1A1A over the black sheet
+const Color _cardColor = AppColors.sheetCard;
 const BorderRadius _cardRadius = BorderRadius.all(
   Radius.circular(AppRadius.md),
 );
@@ -305,12 +305,31 @@ class _PillButton extends StatelessWidget {
   }
 }
 
+/// Source id of a song played from a connected device's own file; the device
+/// id follows.
+const connectSourcePrefix = 'connect:';
+
+String? _connectSourceLabel(String? configId) {
+  if (configId == null || !configId.startsWith(connectSourcePrefix)) {
+    return null;
+  }
+  final id = configId.substring(connectSourcePrefix.length);
+  final device = ConnectRuntime.instance.availableTargets
+      .where((t) => t.device.deviceId == id)
+      .firstOrNull
+      ?.device;
+  return device == null
+      ? 'Looper Connect'
+      : connectPeerTitle(id, device.deviceName);
+}
+
 /// "Play from": every source that has the playing song; picking one
 /// reloads the song from it at the same position.
 Future<void> _showPlayFromSheet(BuildContext context, Song song) {
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _PlayFromSheet(song: song),
   );
@@ -327,6 +346,35 @@ class _PlayFromSheet extends ConsumerStatefulWidget {
 class _PlayFromSheetState extends ConsumerState<_PlayFromSheet> {
   late final Future<List<AlternativeSourceHit>> _hits = SourceResolver.instance
       .findAlternatives(widget.song);
+
+  /// Connected Looper devices with their own file of the song.
+  late final Future<List<AlternativeSourceHit>> _onDevices = ConnectRuntime
+      .instance
+      .findOnDevices(ConnectTrackDescriptor.fromSong(widget.song))
+      .then(
+        (found) => [
+          for (final (:device, :track) in found)
+            AlternativeSourceHit(
+              configId: '$connectSourcePrefix${device.deviceId}',
+              label: currentL10n().connectOnDevice(
+                connectPeerTitle(device.deviceId, device.deviceName),
+              ),
+              stream: SourceStream(
+                track.lanUrl!,
+                configId: '$connectSourcePrefix${device.deviceId}',
+                format: StreamFormat(codec: _codecOf(track.filename)),
+              ),
+            ),
+        ],
+      );
+
+  /// Only extensions that name one codec (an .m4a can be AAC or ALAC).
+  static String? _codecOf(String? filename) {
+    final ext = filename?.split('.').last.toLowerCase();
+    return const {'flac', 'wav', 'aiff', 'mp3', 'opus'}.contains(ext)
+        ? ext
+        : null;
+  }
 
   static String _format(StreamFormat f) {
     final codec = (f.codec ?? '').toUpperCase();
@@ -382,78 +430,109 @@ class _PlayFromSheetState extends ConsumerState<_PlayFromSheet> {
     return AppBottomSheetContainer(
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s16,
-                  AppSpacing.s16,
-                  AppSpacing.s16,
-                  AppSpacing.s8,
-                ),
-                child: Text(
-                  l10n.playFrom,
-                  style: AppFonts.jostStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s8,
+                  ),
+                  child: Text(
+                    l10n.playFrom,
+                    style: AppFonts.jostStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              option(
-                l10n.playFromAuto,
-                null,
-                forced == null,
-                () => _pick(null),
-              ),
-              if (widget.song.isOnline)
                 option(
-                  'YouTube Music',
+                  l10n.playFromAuto,
                   null,
-                  forced == SourceConfig.youtubeId,
-                  () => _pick(SourceConfig.youtubeId),
+                  forced == null,
+                  () => _pick(null),
                 ),
-              FutureBuilder<List<AlternativeSourceHit>>(
-                future: _hits,
-                builder: (context, snap) {
-                  if (snap.connectionState != ConnectionState.done) {
-                    return ListTile(
-                      leading: const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white54,
-                        ),
-                      ),
-                      title: Text(l10n.playFromSearching, style: _muted(14)),
-                    );
-                  }
-                  final hits = snap.data ?? const <AlternativeSourceHit>[];
-                  if (hits.isEmpty) {
-                    return ListTile(
-                      title: Text(l10n.playFromNone, style: _muted(14)),
-                    );
-                  }
-                  return Column(
+                if (widget.song.isOnline)
+                  option(
+                    'YouTube Music',
+                    null,
+                    forced == SourceConfig.youtubeId,
+                    () => _pick(SourceConfig.youtubeId),
+                  ),
+                FutureBuilder<List<AlternativeSourceHit>>(
+                  future: _onDevices,
+                  builder: (context, snap) => Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final h in hits)
+                      for (final h
+                          in snap.data ?? const <AlternativeSourceHit>[])
                         option(
                           h.label,
                           _format(h.stream.format),
-                          forced == h.configId ||
-                              (forced == null && playing == h.configId),
+                          forced == h.configId,
                           () => _pick(h.configId, hit: h.stream),
                         ),
                     ],
-                  );
-                },
-              ),
-            ],
+                  ),
+                ),
+                FutureBuilder<List<AlternativeSourceHit>>(
+                  future: _hits,
+                  builder: (context, snap) {
+                    if (snap.connectionState != ConnectionState.done) {
+                      return ListTile(
+                        leading: const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white54,
+                          ),
+                        ),
+                        title: Text(l10n.playFromSearching, style: _muted(14)),
+                      );
+                    }
+                    final hits = snap.data ?? const <AlternativeSourceHit>[];
+                    if (hits.isEmpty) {
+                      // A device listed above has it.
+                      return FutureBuilder<List<AlternativeSourceHit>>(
+                        future: _onDevices,
+                        builder: (context, devices) =>
+                            devices.data?.isNotEmpty == true
+                            ? const SizedBox.shrink()
+                            : ListTile(
+                                title: Text(
+                                  l10n.playFromNone,
+                                  style: _muted(14),
+                                ),
+                              ),
+                      );
+                    }
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final h in hits)
+                          option(
+                            h.label,
+                            _format(h.stream.format),
+                            forced == h.configId ||
+                                (forced == null && playing == h.configId),
+                            () => _pick(h.configId, hit: h.stream),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

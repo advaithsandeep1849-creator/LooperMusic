@@ -212,7 +212,7 @@ class _RewindCapsuleSheetState extends ConsumerState<RewindCapsuleSheet>
         : const <Widget>[];
 
     return AppBottomSheetContainer(
-      useBlurBG: true,
+      overrideUseBlur: true,
       showDragHandle: true,
       height: height,
       padding: EdgeInsets.zero,

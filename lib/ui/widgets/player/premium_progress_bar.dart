@@ -10,7 +10,9 @@ import 'package:looper_player/core/utils/ui_utils.dart';
 import 'package:looper_player/features/settings/domain/progress_bar_style.dart';
 
 import 'package:looper_player/core/theme/app_tokens.dart';
+import 'package:looper_player/ui/widgets/player/seek/song_pulse.dart';
 import 'package:looper_player/ui/widgets/player/styled_seek_track.dart';
+import 'package:looper_player/ui/widgets/player/seek_buffering.dart';
 
 class ExpressiveSlider extends ConsumerStatefulWidget {
   final Duration position;
@@ -145,10 +147,12 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
           design: style.design,
           fraction: displayValue,
           bufferFraction: secondaryTrackValue,
+          demo: widget.style != null,
           isPlaying: widget.isPlaying,
           activeColor: widget.color,
           inactiveOpacity: style.inactiveOpacity,
           height: ProgressBarStyle.defaultThumbHeight,
+          style: style,
           onTapSeek: (f) {
             widget.onSeek(widget.duration * f);
           },
@@ -160,7 +164,9 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
     }
 
     final bool showWave =
-        style.wave && (widget.isPlaying || style.freezeWhenPaused);
+        style.wave &&
+        style.effectsOn &&
+        (widget.isPlaying || style.freezeWhenPaused);
     final double targetAmplitude = showWave
         ? style.waveHeight *
               (style.waveFromStart ? 1.0 : _startRamp(displayValue))
@@ -172,7 +178,7 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
       alpha: (style.inactiveOpacity * 2).clamp(0.0, 1.0),
     );
     final double thumbWidth = switch (style.thumbStyle) {
-      ProgressThumbStyle.pill => style.thumbWidth,
+      ProgressThumbStyle.pill || ProgressThumbStyle.native => style.thumbWidth,
       ProgressThumbStyle.round => style.thumbHeight,
       ProgressThumbStyle.none => 0,
     };
@@ -221,24 +227,32 @@ class _ExpressiveSliderState extends ConsumerState<ExpressiveSlider> {
           tween: Tween<double>(begin: 0.0, end: targetAmplitude),
           duration: AppDurations.medium3,
           curve: AppCurves.inOutCubic,
-          builder: (context, amplitude, child) {
-            return SquigglySlider(
-              value: displayValue,
-              secondaryTrackValue: secondaryTrackValue,
-              onChanged: _onChanged,
-              onChangeStart: _onChangeStart,
-              onChangeEnd: _onChangeEnd,
-              activeColor: widget.color,
-              inactiveColor: inactive,
-              secondaryActiveColor: secondaryColor,
-              squiggleAmplitude: amplitude,
-              squiggleWavelength: style.squiggleWavelength,
-              squiggleSpeed: style.waveSpeed,
-              squiggleAnimating: widget.isPlaying,
-              thumbGap: style.thumbGap,
-              useLineThumb: false,
-            );
-          },
+          builder: (context, amplitude, child) => BeatBuilder(
+            enabled: style.wave && style.effectsOn && style.beatFx,
+            demo: widget.style != null,
+            demoPlaying: widget.isPlaying,
+            // The wave leaps with each beat.
+            builder: (context, beat) => SeekBuffering(
+              builder: (effect) => SquigglySlider(
+                buffering: effect,
+                value: displayValue,
+                secondaryTrackValue: secondaryTrackValue,
+                onChanged: _onChanged,
+                onChangeStart: _onChangeStart,
+                onChangeEnd: _onChangeEnd,
+                activeColor: widget.color,
+                inactiveColor: inactive,
+                secondaryActiveColor: secondaryColor,
+                squiggleAmplitude: amplitude * (1 + 0.6 * beat),
+                squiggleWavelength: style.squiggleWavelength,
+                squiggleSpeed: style.waveSpeed,
+                squiggleAnimating:
+                    widget.isPlaying && style.effectsOn && style.ambientFx,
+                thumbGap: style.thumbGap,
+                useLineThumb: false,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -558,7 +572,7 @@ class _ColourWavePainter extends CustomPainter {
     final thumbX = (size.width * value).clamp(0.0, size.width);
 
     final double thumbWidth = switch (style.thumbStyle) {
-      ProgressThumbStyle.pill => style.thumbWidth,
+      ProgressThumbStyle.pill || ProgressThumbStyle.native => style.thumbWidth,
       ProgressThumbStyle.round => style.thumbHeight,
       ProgressThumbStyle.none => 0,
     };
@@ -690,7 +704,7 @@ class _GlowWavePainter extends CustomPainter {
     final thumbX = (size.width * value).clamp(0.0, size.width);
 
     final double thumbWidth = switch (style.thumbStyle) {
-      ProgressThumbStyle.pill => style.thumbWidth,
+      ProgressThumbStyle.pill || ProgressThumbStyle.native => style.thumbWidth,
       ProgressThumbStyle.round => style.thumbHeight,
       ProgressThumbStyle.none => 0,
     };
@@ -868,7 +882,7 @@ class _PrismWavePainter extends CustomPainter {
     final thumbX = (size.width * value).clamp(0.0, size.width);
 
     final double thumbWidth = switch (style.thumbStyle) {
-      ProgressThumbStyle.pill => style.thumbWidth,
+      ProgressThumbStyle.pill || ProgressThumbStyle.native => style.thumbWidth,
       ProgressThumbStyle.round => style.thumbHeight,
       ProgressThumbStyle.none => 0,
     };

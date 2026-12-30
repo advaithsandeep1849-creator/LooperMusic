@@ -206,7 +206,7 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => AppBottomSheetContainer(
-        useBlurBG: true,
+        overrideUseBlur: true,
         padding: EdgeInsets.zero,
         child: _ManualSongPickerSheet(songs: available),
       ),
@@ -282,7 +282,7 @@ class _AiMixSheetState extends ConsumerState<AiMixSheet> {
         (maxSheetH - 42.0 - safeBottom).clamp(180.0, maxSheetH);
 
     return AppBottomSheetContainer(
-      useBlurBG: true,
+      overrideUseBlur: true,
       showDragHandle: true,
       padding: EdgeInsets.fromLTRB(
         AppSpacing.s20,

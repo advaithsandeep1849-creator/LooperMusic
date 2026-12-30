@@ -383,11 +383,13 @@ If you fork, redistribute, or build another copy of Looper Music, please give cr
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=devvlooper%2FLooperMusic&type=date&legend=top-left">
+## Star History
+
+<a href="https://www.star-history.com/?repos=devvlooper%2FLooperMusic%2Csthrnilshaaa%2Flooper&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=devvlooper/LooperMusic&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=devvlooper/LooperMusic&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=devvlooper/LooperMusic&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=devvlooper/LooperMusic%2Csthrnilshaaa/looper&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=devvlooper/LooperMusic%2Csthrnilshaaa/looper&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=devvlooper/LooperMusic%2Csthrnilshaaa/looper&type=date&legend=top-left" />
  </picture>
 </a>
 

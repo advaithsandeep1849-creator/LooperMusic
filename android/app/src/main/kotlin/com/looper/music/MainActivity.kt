@@ -7,6 +7,7 @@ import android.app.Activity
 import android.app.RecoverableSecurityException
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.os.Bundle
@@ -23,6 +24,7 @@ import android.provider.Settings
 import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.os.PowerManager
+import android.net.wifi.WifiManager
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -39,10 +41,20 @@ class MainActivity : FlutterActivity() {
     private val AUDIO_INFO_CHANNEL = "com.looper.music/audio_info"
     private val SYSTEM_UI_CHANNEL = "com.looper.music/system_ui"
     private val HAPTICS_CHANNEL = "com.looper.music/haptics"
+    private val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
+    private val CONNECT_NETWORK_CHANNEL = "com.looper.music/connect_network"
+    private val CONNECT_LINK_CHANNEL = "com.looper.music/connect_link"
+    private val CONNECT_LINK_HANDLED = "looper_connect_link_handled"
+    private var connectLinkChannel: MethodChannel? = null
+    private var pendingConnectLink: String? = null
+    private var connectLinkDartReady = false
     private val SAF_PICK_FOLDER_REQUEST_CODE = 9273
     private val MEDIA_WRITE_REQUEST_CODE = 9274
     private val MEDIA_BATCH_DELETE_REQUEST_CODE = 9275
+    private val LOCAL_NETWORK_REQUEST_CODE = 9276
+    private val pendingLocalNetworkResults = mutableListOf<MethodChannel.Result>()
     private var wakeLock: PowerManager.WakeLock? = null
+    private var connectMulticastLock: WifiManager.MulticastLock? = null
     // Whether Flutter asked for the navigation bar to be hidden (the lyrics
     // screen does while its controls are hidden). Re-applied on resume since
     // the system brings the bars back when the app leaves the foreground.
@@ -111,10 +123,169 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Why the previous process ended, for the activity log.
+    private fun lastExit(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val manager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val info = manager.getHistoricalProcessExitReasons(null, 0, 1).firstOrNull() ?: return null
+        val reason = when (info.reason) {
+            android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "closed by the user"
+            android.app.ApplicationExitInfo.REASON_ANR -> "not responding"
+            android.app.ApplicationExitInfo.REASON_CRASH -> "crash"
+            android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash"
+            android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+            android.app.ApplicationExitInfo.REASON_SIGNALED -> "killed, signal ${info.status}"
+            android.app.ApplicationExitInfo.REASON_EXIT_SELF -> "exited by itself"
+            else -> "reason ${info.reason}"
+        }
+        return "$reason at ${java.util.Date(info.timestamp)} (${info.description ?: "no details"})"
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         activeEngine = flutterEngine
         io.flutter.embedding.engine.FlutterEngineCache.getInstance().put("looper_cached_engine", flutterEngine)
+
+        // Looper Connect pairing links (looper://connect/pair?...): the one
+        // that launched the app is taken once; later ones arrive via onNewIntent.
+        connectLinkDartReady = false
+        connectLinkChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            CONNECT_LINK_CHANNEL
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takeInitialLink" -> {
+                        connectLinkDartReady = true
+                        val buffered = pendingConnectLink
+                        pendingConnectLink = null
+                        val launch = intent
+                        val link = buffered ?: if (launch?.getBooleanExtra(CONNECT_LINK_HANDLED, false) == true) {
+                            null
+                        } else {
+                            connectLinkFrom(launch)
+                        }
+                        if (link != null) launch?.putExtra(CONNECT_LINK_HANDLED, true)
+                        result.success(link)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            CONNECT_NETWORK_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasLocalNetworkPermission" -> result.success(hasLocalNetworkPermission())
+                "requestLocalNetworkPermission" -> {
+                    if (hasLocalNetworkPermission()) {
+                        result.success(true)
+                    } else {
+                        pendingLocalNetworkResults.add(result)
+                        if (pendingLocalNetworkResults.size == 1) {
+                            requestPermissions(
+                                arrayOf(LOCAL_NETWORK_PERMISSION),
+                                LOCAL_NETWORK_REQUEST_CODE
+                            )
+                        }
+                    }
+                }
+                "acquireMulticastLock" -> {
+                    try {
+                        val wifiManager = applicationContext.getSystemService(
+                            Context.WIFI_SERVICE
+                        ) as? WifiManager
+                        if (wifiManager == null) {
+                            result.error("NO_WIFI_SERVICE", "Wi-Fi service unavailable", null)
+                        } else {
+                            val lock = connectMulticastLock ?: wifiManager
+                                .createMulticastLock("LooperConnectDiscovery")
+                                .also {
+                                    it.setReferenceCounted(false)
+                                    connectMulticastLock = it
+                                }
+                            if (!lock.isHeld) lock.acquire()
+                            result.success(null)
+                        }
+                    } catch (error: Exception) {
+                        result.error("MULTICAST_LOCK_FAILED", error.message, null)
+                    }
+                }
+                // The name set in Android settings ("Asha's Pixel"), else the model.
+                "deviceName" -> result.success(
+                    Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+                        ?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: Build.MODEL
+                )
+                "showConnectStatus" -> result.success(
+                    ConnectService.show(
+                        applicationContext,
+                        call.argument<String>("text") ?: "",
+                        call.argument<Boolean>("linked") ?: false,
+                        call.argument<String>("playHere")
+                    )
+                )
+                "showChatMessage" -> {
+                    ConnectChatNotification.show(
+                        applicationContext,
+                        Bundle().apply {
+                            for (key in listOf("channel", "you", "reply", "read", "offline")) {
+                                putString(key, call.argument<String>(key))
+                            }
+                        },
+                        call.argument<String>("fromId") ?: "",
+                        call.argument<String>("from") ?: "Looper",
+                        call.argument<String>("text") ?: "",
+                        call.argument<String>("photo"),
+                        call.argument<Boolean>("group") ?: false
+                    )
+                    result.success(null)
+                }
+                "playChatSound" -> {
+                    ConnectChatNotification.playSound(applicationContext)
+                    result.success(null)
+                }
+                "hideChatMessages" -> {
+                    ConnectChatNotification.hide(applicationContext)
+                    result.success(null)
+                }
+                "showInvite" -> {
+                    ConnectInviteNotification.show(
+                        applicationContext,
+                        call.argument<String>("id") ?: "",
+                        call.argument<String>("from") ?: "Looper",
+                        call.argument<String>("text") ?: "",
+                        call.argument<String>("accept") ?: "",
+                        call.argument<String>("decline") ?: "",
+                        call.argument<String>("photo"),
+                        call.argument<Number>("timeoutMs")?.toLong() ?: 60_000L
+                    )
+                    result.success(null)
+                }
+                "hideInvite" -> {
+                    ConnectInviteNotification.hide(applicationContext)
+                    result.success(null)
+                }
+                "hideConnectStatus" -> {
+                    ConnectService.hide(applicationContext)
+                    result.success(null)
+                }
+                "releaseMulticastLock" -> {
+                    try {
+                        connectMulticastLock?.let { lock ->
+                            if (lock.isHeld) lock.release()
+                        }
+                        connectMulticastLock = null
+                        result.success(null)
+                    } catch (error: Exception) {
+                        result.error("MULTICAST_UNLOCK_FAILED", error.message, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
         
         try {
             startService(Intent(this, LooperTaskService::class.java))
@@ -506,6 +677,8 @@ class MainActivity : FlutterActivity() {
             } else if (call.method == "isScreenReaderOn") {
                 val accessibility = getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
                 result.success(accessibility.isTouchExplorationEnabled)
+            } else if (call.method == "lastExit") {
+                result.success(lastExit())
             } else {
                 result.notImplemented()
             }
@@ -529,6 +702,13 @@ class MainActivity : FlutterActivity() {
             if (call.method == "getOutputInfo") {
                 try {
                     result.success(AudioOutputInfo.collect(applicationContext))
+                } catch (e: Exception) {
+                    result.error("AUDIO_INFO_ERROR", e.message, null)
+                }
+            } else if (call.method == "showOutputPicker") {
+                try {
+                    AudioOutputInfo.showPicker(this)
+                    result.success(null)
                 } catch (e: Exception) {
                     result.error("AUDIO_INFO_ERROR", e.message, null)
                 }
@@ -595,6 +775,9 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SecretBox.CHANNEL)
             .setMethodCallHandler(SecretBox::onMethodCall)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SongShape.CHANNEL)
+            .setMethodCallHandler(SongShape::onMethodCall)
 
         val launcherIcons = LauncherIcons(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LauncherIcons.CHANNEL)
@@ -863,6 +1046,41 @@ class MainActivity : FlutterActivity() {
     // handled by LooperTaskService.onTaskRemoved, which ends the process.
     override fun shouldDestroyEngineWithHost(): Boolean = false
 
+    // connect_link.dart opens our links; Flutter would also push them as a
+    // named route, which doesn't exist. In code, not as the manifest flag:
+    // started from a launcher icon, Flutter reads the flag of the icon's
+    // activity-alias, which has none, and takes that as "on".
+    override fun shouldHandleDeeplinking(): Boolean = false
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = connectLinkFrom(intent) ?: return
+        intent.putExtra(CONNECT_LINK_HANDLED, true)
+        setIntent(intent)
+        val channel = connectLinkChannel
+        if (!connectLinkDartReady || channel == null) {
+            pendingConnectLink = link
+            return
+        }
+        channel.invokeMethod("onLink", link, object : MethodChannel.Result {
+            override fun success(result: Any?) {}
+            override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
+                pendingConnectLink = link
+            }
+            override fun notImplemented() {
+                pendingConnectLink = link
+            }
+        })
+    }
+
+    private fun connectLinkFrom(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (intent.action != Intent.ACTION_VIEW) return null
+        val ours = (data.scheme == "looper" && data.host == "connect") ||
+            (data.scheme == "https" && data.host == "looper-player.web.app")
+        return if (ours) data.toString() else null
+    }
+
     override fun onResume() {
         super.onResume()
         inAppUpdater?.onResume()
@@ -884,9 +1102,38 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Android 17 (API 37) blocks LAN traffic until this is granted; older
+    // versions don't enforce it, and must not be asked for it.
+    private fun hasLocalNetworkPermission(): Boolean =
+        Build.VERSION.SDK_INT < 37 ||
+            checkSelfPermission(LOCAL_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+    private fun finishLocalNetworkRequest() {
+        val waiting = pendingLocalNetworkResults.toList()
+        pendingLocalNetworkResults.clear()
+        val granted = hasLocalNetworkPermission()
+        waiting.forEach { it.success(granted) }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == LOCAL_NETWORK_REQUEST_CODE) finishLocalNetworkRequest()
+    }
+
     override fun onDestroy() {
+        finishLocalNetworkRequest() // the engine outlives us; don't leave Dart waiting
         volumeObserver?.let { contentResolver.unregisterContentObserver(it) }
         volumeObserver = null
+        connectMulticastLock?.let { lock ->
+            try {
+                if (lock.isHeld) lock.release()
+            } catch (_: Exception) {}
+        }
+        connectMulticastLock = null
         releaseWakeLock()
         inAppUpdater?.onDestroy()
         activeEngine = null

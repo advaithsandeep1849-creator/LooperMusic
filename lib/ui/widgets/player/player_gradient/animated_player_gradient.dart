@@ -87,6 +87,7 @@ class _AnimatedPlayerGradientState extends ConsumerState<AnimatedPlayerGradient>
 
   ui.FragmentShader? _shader;
   StreamSubscription<FftFrame>? _fftSub;
+  Player? _subscribedPlayer;
   ValueNotifier<double>? _expand;
   Duration? _lastElapsed;
   Duration _lastPaint = Duration.zero;
@@ -124,9 +125,16 @@ class _AnimatedPlayerGradientState extends ConsumerState<AnimatedPlayerGradient>
     WidgetsBinding.instance.addObserver(this);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     _resumed = lifecycle == null || lifecycle == AppLifecycleState.resumed;
-    _playing = ref.read(playbackProvider).isPlaying;
-    ref.listenManual(playbackProvider.select((s) => s.isPlaying), (_, playing) {
+    _playing = ref.read(playbackProvider).isPlayingHere;
+    ref.listenManual(playbackProvider.select((s) => s.isPlayingHere), (
+      _,
+      playing,
+    ) {
       _playing = playing;
+      _sync();
+    });
+    // Crossmix swaps between Player instances on song change: re-subscribe.
+    ref.listenManual(playbackProvider.select((s) => s.currentSong?.id), (_, _) {
       _sync();
     });
     if (widget.followExpandProgress || widget.pauseUnderPlayer) {
@@ -222,15 +230,24 @@ class _AnimatedPlayerGradientState extends ConsumerState<AnimatedPlayerGradient>
   void _sync() {
     if (!mounted) return;
     final bool wantFft = _active && _playing;
-    if (wantFft && _fftSub == null) {
+    if (wantFft) {
       final player = ref.read(audioServiceProvider).player;
-      PlayerSpectrum.ensureConfigured(player);
-      _fftSub = player.stream.fft.listen((frame) {
-        _motion.energy.addFrame(frame.bands, frame.bandLowHz, frame.bandHighHz);
-      });
-    } else if (!wantFft && _fftSub != null) {
+      if (!identical(_subscribedPlayer, player) || _fftSub == null) {
+        _fftSub?.cancel();
+        PlayerSpectrum.ensureConfigured(player);
+        _subscribedPlayer = player;
+        _fftSub = player.stream.fft.listen((frame) {
+          _motion.energy.addFrame(
+            frame.bands,
+            frame.bandLowHz,
+            frame.bandHighHz,
+          );
+        });
+      }
+    } else if (_fftSub != null) {
       _fftSub!.cancel();
       _fftSub = null;
+      _subscribedPlayer = null;
     }
 
     final bool wantTick = _active && (_playing || !_motion.energy.settled);

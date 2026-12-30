@@ -43,9 +43,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
               decoration: BoxDecoration(
                 color: isGlobal
                     ? accentColor.withValues(alpha: 0.08)
-                    : settings.darkTheme
-                    ? Colors.white.withValues(alpha: 0.03)
-                    : AppColors.warm1E,
+                    : AppColors.sheetCard,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: isGlobal
@@ -137,9 +135,7 @@ void _showEqualizerModeDialog(BuildContext context, WidgetRef ref) {
               decoration: BoxDecoration(
                 color: !isGlobal
                     ? accentColor.withValues(alpha: 0.08)
-                    : settings.darkTheme
-                    ? Colors.white.withValues(alpha: 0.03)
-                    : AppColors.warm1E,
+                    : AppColors.sheetCard,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: !isGlobal

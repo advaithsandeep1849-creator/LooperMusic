@@ -31,13 +31,11 @@ class AnalyzeTopAlbumsSection extends ConsumerWidget {
     AppHaptics.light();
     final onlineSongs =
         ref.read(playedOnlineSongsProvider).value ?? const <Song>[];
-    final List<Song> allSongs = [
-      ...ref.read(libraryProvider).songs,
-      ...onlineSongs,
-    ];
-    final songs = allSongs
-        .where((s) => (s.album ?? 'Unknown Album') == stat.name)
-        .toList();
+    // By path: a cached online song is in both lists.
+    final songs = {
+      for (final s in [...ref.read(libraryProvider).songs, ...onlineSongs])
+        if (s.album?.trim().toLowerCase() == stat.name.toLowerCase()) s.path: s,
+    }.values.toList();
     ref
         .read(appNavigationProvider.notifier)
         .showCollection(

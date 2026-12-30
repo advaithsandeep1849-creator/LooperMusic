@@ -4,6 +4,7 @@ import 'package:looper_player/features/settings/domain/app_defaults.dart';
 import 'package:looper_player/core/utils/activity_log.dart';
 import 'package:looper_player/core/utils/motion.dart';
 import 'package:looper_player/core/motion/app_routes.dart';
+import 'package:looper_player/core/motion/tab_jelly.dart';
 import 'package:looper_player/ui/welcome/setup_exit_transition.dart';
 
 import 'dart:io';
@@ -136,12 +137,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
   // ScrollController, fresh initState-triggered library rescan, brand new
   // ListView) on every single Home<->Songs switch. That rebuild landing
   // right as the user's first scroll gesture arrived was what caused the
-  // stutter. _tabFadeController drives a manual crossfade reproducing
-  // Material's "fade through" timing/curves (see _tabFadeOutOpacity /
-  // _tabFadeInOpacity / _tabScaleIn below - lifted straight from the
-  // `animations` package's FadeThroughTransition) so the transition looks
-  // and feels the same as the old PageTransitionSwitcher did, without the
-  // underlying destroy/rebuild.
+  // stutter. _tabFadeController drives the navbar-tap switch by hand instead:
+  // a jelly slide (tab_jelly.dart), or a plain crossfade with reduced motion.
   late final AnimationController _tabFadeController;
   int _currentTabIndex = 0;
   int? _previousTabIndex;
@@ -159,6 +156,16 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
   bool _isSwipingTabs = false;
   int? _swipeTargetRootIndex;
   int? _swipeCommitTargetRootIndex;
+
+  // The swiped pages' jelly: follows the finger, then wobbles on by itself
+  // after the swipe is over. The current tab stretches from the edge at
+  // _swipeAnchor (-1 left, 1 right), the other one from the opposite edge.
+  late final AnimationController _swipeStretch;
+  double _swipeAnchor = 1.0;
+
+  // Landing on another tab: as quick, but runs about 1.5 % past, like a tap.
+  static final SpringDescription _swipeLandSpring =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 420, ratio: 0.8);
 
   static const SpringDescription _swipeSpring = SpringDescription(
     mass: 1.0,
@@ -180,20 +187,14 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
         TweenSequenceItem(tween: ConstantTween(0.0), weight: 7 / 20),
       ]);
 
-  // Incoming tab: starts fading in and scaling 0.98->1.0 immediately with an
-  // emphasized ease-out so tap switches feel instant and never dip to blank.
+  // Incoming tab: starts fading in immediately with an emphasized ease-out so
+  // tap switches never dip to blank.
   static final CurveTween _tabFadeInCurve = CurveTween(
     curve: AppCurves.emphasized,
   );
   static final TweenSequence<double> _tabFadeInOpacity = TweenSequence<double>([
     TweenSequenceItem(
       tween: Tween(begin: 0.0, end: 1.0).chain(_tabFadeInCurve),
-      weight: 1,
-    ),
-  ]);
-  static final TweenSequence<double> _tabScaleIn = TweenSequence<double>([
-    TweenSequenceItem(
-      tween: Tween(begin: 0.98, end: 1.0).chain(_tabFadeInCurve),
       weight: 1,
     ),
   ]);
@@ -207,13 +208,14 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     _tabFadeController =
         AnimationController(
           vsync: this,
-          duration: AppDurations.medium4,
+          duration: kTabJellyDuration,
           value: 1.0,
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed) {
             _previousTabIndex = null;
           }
         });
+    _swipeStretch = AnimationController.unbounded(vsync: this, value: 0);
     _swipeSettleController =
         AnimationController.unbounded(vsync: this)
           ..addListener(() {
@@ -290,6 +292,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     final commitTarget = _swipeCommitTargetRootIndex;
     if (commitTarget != null) {
       _currentTabIndex = commitTarget;
+      _swipeAnchor = -_swipeAnchor; // The page that came in is current now.
       _previousTabIndex = null;
     }
     _isSwipingTabs = false;
@@ -307,6 +310,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     WidgetsBinding.instance.removeObserver(this);
     _tabFadeController.dispose();
     _swipeSettleController.dispose();
+    _swipeStretch.dispose();
     _swipeFraction.dispose();
     for (final depth in _tabDepths) {
       depth.dispose();
@@ -375,6 +379,8 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       next = (current + delta * 0.35 * resistance).clamp(-0.14, 0.14);
     }
     _swipeTargetRootIndex = target;
+    if (next != 0.0) _swipeAnchor = next < 0 ? 1.0 : -1.0;
+    _swipeStretch.value = swipeJelly(next.abs());
     _swipeFraction.value = next;
     _syncTabDepths();
   }
@@ -406,6 +412,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     final double endFraction = target != null ? commitDirection!.toDouble() : 0.0;
     if (target != null) {
       _swipeTargetRootIndex = target;
+      _swipeAnchor = -endFraction;
       AppHaptics.tick();
       FocusManager.instance.primaryFocus?.unfocus();
     }
@@ -415,7 +422,15 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
         : 0.0;
     _swipeCommitTargetRootIndex = target;
     _swipeSettleController.animateWith(
-      SpringSimulation(_swipeSpring, fraction, endFraction, normalizedVel),
+      SpringSimulation(
+        target != null ? _swipeLandSpring : _swipeSpring,
+        fraction,
+        endFraction,
+        normalizedVel,
+      ),
+    );
+    _swipeStretch.animateWith(
+      swipeJellySettle(_swipeStretch.value, kick: target != null),
     );
   }
 
@@ -424,6 +439,9 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     _swipeCommitTargetRootIndex = null;
     _swipeSettleController.animateWith(
       SpringSimulation(_swipeSpring, _swipeFraction.value, 0.0, 0.0),
+    );
+    _swipeStretch.animateWith(
+      swipeJellySettle(_swipeStretch.value, kick: false),
     );
   }
 
@@ -473,7 +491,11 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
   }) {
     final tabs = _tabsFor(classic);
     final stack = AnimatedBuilder(
-      animation: Listenable.merge([_tabFadeController, _swipeFraction]),
+      animation: Listenable.merge([
+        _tabFadeController,
+        _swipeFraction,
+        _swipeStretch,
+      ]),
       builder: (context, _) {
         final double t = _tabFadeController.value;
         final double width = MediaQuery.sizeOf(context).width;
@@ -483,6 +505,15 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
         final bool reducedMotion = Motion.reducedOf(context);
         const double pageGap = 16.0;
         final double stride = width + pageGap;
+        final jelly = tabJelly(t);
+        // Slides the way the tapped tab lies in the navbar.
+        final previousTab = _previousTabIndex;
+        final double tapDir =
+            previousTab != null &&
+                navTabs.indexOf(_rootTabs[_currentTabIndex]) <
+                    navTabs.indexOf(_rootTabs[previousTab])
+            ? -1.0
+            : 1.0;
 
         return Stack(
           children: List.generate(tabs.length, (i) {
@@ -493,12 +524,12 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
             final bool participates = isCurrent || isPrevious || isSwipeTarget;
 
             final double opacity;
-            final double scale;
+            double stretch = 0.0;
+            Alignment stretchFrom = Alignment.center;
             final double dx;
             if (swiping) {
               if (reducedMotion) {
                 dx = 0.0;
-                scale = 1.0;
                 opacity = isCurrent
                     ? (1.0 - progress)
                     : (isSwipeTarget ? progress : 0.0);
@@ -507,26 +538,41 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                 // an offscreen saveLayer per frame; RecedingPage handles the
                 // card zoom, rounded corners, dim, and ui.Image freeze.
                 dx = fraction * stride;
-                scale = 1.0;
                 opacity = 1.0;
               } else if (isSwipeTarget) {
                 final double offsetSign = fraction < 0 ? 1.0 : -1.0;
                 dx = (fraction + offsetSign) * stride;
-                scale = 1.0;
                 opacity = 1.0;
               } else {
                 dx = 0.0;
-                scale = 1.0;
                 opacity = 0.0;
               }
-            } else {
+            } else if (reducedMotion) {
               opacity = isCurrent
                   ? _tabFadeInOpacity.transform(t)
                   : (isPrevious ? _tabFadeOutOpacity.transform(t) : 0.0);
-              scale = isCurrent && !reducedMotion
-                  ? _tabScaleIn.transform(t)
-                  : 1.0;
               dx = 0.0;
+            } else {
+              opacity = participates ? 1.0 : 0.0;
+              dx = isCurrent
+                  ? (1.0 - jelly.travel) * tapDir * stride
+                  : (isPrevious ? -jelly.travel * tapDir * stride : 0.0);
+              if (participates) {
+                stretch = jelly.stretch;
+                // Both pages stretch away from the seam between them, so
+                // they never overlap (they have no background of their own).
+                stretchFrom = Alignment(isCurrent ? -tapDir : tapDir, 0);
+              }
+            }
+            // A swipe's jelly outlives the swipe; a tap stops it.
+            if (!reducedMotion &&
+                _swipeStretch.value != 0.0 &&
+                (isCurrent || isSwipeTarget)) {
+              stretch = _swipeStretch.value;
+              stretchFrom = Alignment(
+                isCurrent ? _swipeAnchor : -_swipeAnchor,
+                0,
+              );
             }
 
             // Every tab keeps the exact same wrapper shape across frames
@@ -543,7 +589,9 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                   child: Transform.translate(
                     offset: Offset(dx, 0),
                     child: Transform.scale(
-                      scale: scale,
+                      scaleX: 1.0 + stretch,
+                      scaleY: 1.0 - stretch * 0.4,
+                      alignment: stretchFrom,
                       child: IgnorePointer(
                         ignoring: !isCurrent || swiping,
                         child: RecedingPage(
@@ -551,9 +599,12 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                           curve: AppCurves.inOutCubic,
                           backdropColor: null,
                           alignment: Alignment.center,
+                          // Live again for the last wobbles: a frozen page
+                          // can't be tapped or scrolled.
                           forceFreeze:
                               !swiping &&
                               _tabFadeController.isAnimating &&
+                              t < 0.5 &&
                               opacity > 0.0,
                           child: tabs[i],
                         ),
@@ -584,6 +635,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      ref.read(settingsProvider.notifier).reapplyRefreshRate();
       _checkAndroidPermissions();
       ref.read(libraryProvider.notifier).refreshIfStale();
       _maybeShowSupportPrompt();
@@ -652,6 +704,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
         _swipeFraction.value = 0.0;
         _syncTabDepths();
       }
+      _swipeStretch.value = 0.0;
       _previousTabIndex = _currentTabIndex;
       _currentTabIndex = newIndex;
       _tabFadeController.forward(from: 0);
@@ -671,7 +724,7 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       } else if (isForward && next.activeItem == NavItem.playlists) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            CategoryDetailWrapper(title: 'Playlists', child: PlaylistView()),
+            CategoryDetailWrapper(title: context.l10n.playlists, child: const PlaylistView()),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.collectionDetail) {
@@ -710,52 +763,52 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
       } else if (isForward && next.activeItem == NavItem.favorites) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Favorites',
-              child: FavoritesView(),
+            CategoryDetailWrapper(
+              title: context.l10n.favorites,
+              child: const FavoritesView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.albums) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Albums',
-              child: AlbumsGridView(),
+            CategoryDetailWrapper(
+              title: context.l10n.albums,
+              child: const AlbumsGridView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.artists) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Artists',
-              child: ArtistsGridView(),
+            CategoryDetailWrapper(
+              title: context.l10n.artists,
+              child: const ArtistsGridView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.genres) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Genres',
-              child: GenresGridView(),
+            CategoryDetailWrapper(
+              title: context.l10n.genres,
+              child: const GenresGridView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.folders) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Folders',
-              child: FoldersListView(),
+            CategoryDetailWrapper(
+              title: context.l10n.folders,
+              child: const FoldersListView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.queue) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(title: 'Queue', child: QueueView()),
+            CategoryDetailWrapper(title: context.l10n.queue, child: const QueueView()),
           ),
         );
       } else if (isForward &&
@@ -763,18 +816,18 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
               next.activeItem == NavItem.recentlyPlayed)) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Recently Played',
-              child: RecentlyPlayedView(),
+            CategoryDetailWrapper(
+              title: context.l10n.recentlyPlayed,
+              child: const RecentlyPlayedView(),
             ),
           ),
         );
       } else if (isForward && next.activeItem == NavItem.downloads) {
         navigatorKey.currentState?.push(
           _createPremiumRoute(
-            const CategoryDetailWrapper(
-              title: 'Downloads',
-              child: DownloadsView(),
+            CategoryDetailWrapper(
+              title: context.l10n.downloads,
+              child: const DownloadsView(),
             ),
           ),
         );
@@ -794,6 +847,18 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
     // Stable ValueNotifier - watching it never rebuilds this screen.
     final expandProgress = ref.watch(playerExpandProgressProvider);
     final showSupportUsSheet = ref.watch(supportUsSheetVisibleProvider);
+    if (song == null &&
+        settings.enableSlideGesture &&
+        expandProgress.value != 0.0) {
+      // The song was cleared under the open player (by another Connect
+      // device). The music bar below goes away with it, so it can't close
+      // itself: left at 1, this kept the page hidden, a black screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ref.read(playbackProvider).currentSong == null) {
+          expandProgress.value = 0.0;
+        }
+      });
+    }
     // PremiumNavbar's real height, so the mini player's resting offset and
     // the navbar's off-screen slide distance both match it exactly.
     final bool isShortWindow = Responsive.isShort(MediaQuery.sizeOf(context));
@@ -813,10 +878,13 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
           ),
           NavbarStyle.dock => DockNavbar.heightFor(compact: isShortWindow),
         } +
-        MediaQuery.of(context).padding.bottom;
+        MediaQuery.viewPaddingOf(context).bottom;
 
     final baseTheme = Theme.of(context);
-    final double systemBottom = MediaQuery.of(context).padding.bottom;
+    // Use viewPadding (physical system bar inset), not padding: padding.bottom
+    // collapses to 0 mid-keyboard-animation, which jumped navbarHeight,
+    // snackBarInset, and the mini bar's restingBottom on every keyboard frame.
+    final double systemBottom = MediaQuery.viewPaddingOf(context).bottom;
     // Mirrors the music bar slots below (resting bottom + its height).
     final double musicBarHeight = isShortWindow && !settings.enableSlideGesture
         ? 56.0
@@ -949,81 +1017,99 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          // Dynamic Background / Gradient Layer
-                          if (settings.enableDynamicTheming ||
-                              settings.keepBackgroundGradient) ...[
-                            // One switcher for art and gradient, so going between a
-                            // song with a cover and one without fades instead of cutting.
-                            Positioned.fill(
-                              child: AnimatedSwitcher(
-                                duration: AppDurations.extraLong2,
-                                transitionBuilder: frozenFadeTransition,
-                                child:
-                                    song?.artPath != null &&
-                                        settings.enableDynamicTheming
-                                      ? SizedBox.expand(
-                                          key: ValueKey((
-                                            'art',
-                                            song!.artPath,
-                                            settings.appBlurStyle,
-                                          )),
-                                          child: settings.appBlurStyle ==
-                                                  ArtBlurStyle.classic
-                                              ? BlurredBackgroundArt(
-                                                  song: song,
-                                                  sigma: AppDefaults
-                                                      .playerBlurIntensity,
+                          // Dynamic Background / Gradient Layer (kept as one
+                          // fixed Stack slot so toggling Dark <-> Blur/Gradient
+                          // doesn't shift the Navigator and navbar siblings).
+                          Positioned.fill(
+                            child: (settings.enableDynamicTheming ||
+                                    settings.keepBackgroundGradient)
+                                ? Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      // One switcher for art and gradient, so going between a
+                                      // song with a cover and one without fades instead of cutting.
+                                      Positioned.fill(
+                                        child: AnimatedSwitcher(
+                                          duration: AppDurations.extraLong2,
+                                          transitionBuilder:
+                                              frozenFadeTransition,
+                                          child: song?.artPath != null &&
+                                                  settings.enableDynamicTheming
+                                              ? SizedBox.expand(
+                                                  key: ValueKey((
+                                                    'art',
+                                                    song!.artPath,
+                                                    settings.appBlurStyle,
+                                                  )),
+                                                  child: settings.appBlurStyle ==
+                                                          ArtBlurStyle.classic
+                                                      ? BlurredBackgroundArt(
+                                                          song: song,
+                                                          sigma: AppDefaults
+                                                              .playerBlurIntensity,
+                                                        )
+                                                      : ArtBlurBackground(
+                                                          song: song,
+                                                          style: settings
+                                                              .appBlurStyle,
+                                                        ),
                                                 )
-                                              : ArtBlurBackground(
-                                                  song: song,
-                                                  style: settings.appBlurStyle,
+                                              : settings
+                                                    .animateBackgroundGradient
+                                              // Animated Background: the player's flowing
+                                              // gradient; darkness is applied once above.
+                                              ? const SizedBox.expand(
+                                                  key: ValueKey(
+                                                    'animatedGradient',
+                                                  ),
+                                                  child: AnimatedPlayerGradient(
+                                                    darkness: 0,
+                                                    pauseUnderPlayer: true,
+                                                  ),
+                                                )
+                                              : SizedBox.expand(
+                                                  key: const ValueKey(
+                                                    'gradient',
+                                                  ),
+                                                  child: AnimatedContainer(
+                                                    duration: const Duration(
+                                                      milliseconds: 600,
+                                                    ),
+                                                    curve: AppCurves.inOut,
+                                                    decoration: BoxDecoration(
+                                                      gradient: RadialGradient(
+                                                        center:
+                                                            Alignment.topRight,
+                                                        radius: 1.5,
+                                                        colors: [
+                                                          Theme.of(context)
+                                                              .colorScheme
+                                                              .primary
+                                                              .withValues(
+                                                                alpha: 0.18,
+                                                              ),
+                                                          Theme.of(context)
+                                                              .colorScheme
+                                                              .surface,
+                                                        ],
+                                                        stops: const [0.0, 1.0],
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ),
-                                        )
-                                      : settings.animateBackgroundGradient
-                                      // Animated Background: the player's flowing
-                                      // gradient; darkness is applied once above.
-                                      ? const SizedBox.expand(
-                                          key: ValueKey('animatedGradient'),
-                                          child: AnimatedPlayerGradient(
-                                            darkness: 0,
-                                            pauseUnderPlayer: true,
-                                          ),
-                                        )
-                                      : SizedBox.expand(
-                                          key: const ValueKey('gradient'),
-                                          child: AnimatedContainer(
-                                            duration: const Duration(
-                                              milliseconds: 600,
-                                            ),
-                                            curve: AppCurves.inOut,
-                                            decoration: BoxDecoration(
-                                              gradient: RadialGradient(
-                                                center: Alignment.topRight,
-                                                radius: 1.5,
-                                                colors: [
-                                                  Theme.of(context)
-                                                      .colorScheme
-                                                      .primary
-                                                      .withValues(alpha: 0.18),
-                                                  Theme.of(
-                                                    context,
-                                                  ).colorScheme.surface,
-                                                ],
-                                                stops: const [0.0, 1.0],
-                                              ),
-                                            ),
-                                          ),
                                         ),
-                              ),
-                            ),
-                            Positioned.fill(
-                              child: _buildDarknessOverlay((
-                                home: settings.homeDarkness,
-                                songs: settings.songsDarkness,
-                                library: settings.libraryDarkness,
-                              )),
-                            ),
-                          ],
+                                      ),
+                                      Positioned.fill(
+                                        child: _buildDarknessOverlay((
+                                          home: settings.homeDarkness,
+                                          songs: settings.songsDarkness,
+                                          library: settings.libraryDarkness,
+                                        )),
+                                      ),
+                                    ],
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
 
                           Positioned.fill(
                             // Not painted (and its tickers paused) while the Fluid
@@ -1173,68 +1259,56 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                       // only rerun the Positioned/Opacity wrappers that move.
                       child: Stack(
                         children: [
-                          Positioned(
+                          // Isolate viewInsets in _KeyboardOpenBuilder so the
+                          // keyboard's 60-120Hz animation never rebuilds
+                          // AndroidMainScreen, the blurred background, or the
+                          // tabs on every frame.
+                          _KeyboardOpenBuilder(
                             key: const ValueKey('navbar_slot'),
-                            left: 0,
-                            right: 0,
-                            bottom: MediaQuery.of(context).viewInsets.bottom > 0
-                                ? -150
-                                : 0,
-                            child: IgnorePointer(
-                              ignoring: !_navAtRoot,
-                              // Discrete show/hide only (tab root, keyboard). The
-                              // Fluid Player's expand fade is applied directly
-                              // below - feeding a per-frame value into this
-                              // AnimatedOpacity restarted its 300ms tween every
-                              // frame, so the navbar trailed the finger.
-                              child: AnimatedOpacity(
-                                opacity: !_navAtRoot
-                                    ? 0.0
-                                    : (MediaQuery.of(
-                                                context,
-                                              ).viewInsets.bottom >
-                                              0
-                                          ? 0.0
-                                          : 1.0),
-                                duration: AppDurations.medium2,
-                                curve: AppCurves.inOut,
-                                child: AnimatedSlide(
-                                  // Offset is a fraction of the navbar's own
-                                  // size - 1.2 clears it fully off-screen
-                                  // (previously 0.4, only 40% of its own
-                                  // height, which just moved it partway while
-                                  // fading, on a different clock than the
-                                  // mini player's reposition below).
-                                  offset: _navAtRoot
-                                      ? Offset.zero
-                                      : const Offset(0, 1.2),
-                                  duration: AppDurations.medium2,
-                                  curve: AppCurves.inOut,
-                                  // Only this thin wrapper reruns per expand
-                                  // frame; the navbar itself is built once.
-                                  child: ValueListenableBuilder<double>(
-                                    valueListenable: expandProgress,
-                                    builder: (context, progress, child) {
-                                      return Opacity(
-                                        opacity: (1.0 - progress * 3.0).clamp(
-                                          0.0,
-                                          1.0,
-                                        ),
-                                        child: Transform.translate(
-                                          offset: Offset(0.0, progress * 110.0),
-                                          child: child,
-                                        ),
-                                      );
-                                    },
-                                    child: _navbar(
-                                      rootItem,
-                                      navTabs,
-                                      navbarStyle,
+                            child: ValueListenableBuilder<double>(
+                              valueListenable: expandProgress,
+                              builder: (context, progress, child) {
+                                return Opacity(
+                                  opacity: (1.0 - progress * 3.0).clamp(
+                                    0.0,
+                                    1.0,
+                                  ),
+                                  child: Transform.translate(
+                                    offset: Offset(0.0, progress * 110.0),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: _navbar(rootItem, navTabs, navbarStyle),
+                            ),
+                            builder: (context, keyboardOpen, navbar) {
+                              final bool showNavbar =
+                                  _navAtRoot && !keyboardOpen;
+                              return Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                child: IgnorePointer(
+                                  ignoring: !showNavbar,
+                                  // Discrete show/hide only (tab root, keyboard).
+                                  // Slides and fades smoothly instead of snapping
+                                  // bottom to -150 in one frame.
+                                  child: AnimatedOpacity(
+                                    opacity: showNavbar ? 1.0 : 0.0,
+                                    duration: AppDurations.medium2,
+                                    curve: AppCurves.inOut,
+                                    child: AnimatedSlide(
+                                      offset: showNavbar
+                                          ? Offset.zero
+                                          : const Offset(0, 1.2),
+                                      duration: AppDurations.medium2,
+                                      curve: AppCurves.inOut,
+                                      child: navbar,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
+                              );
+                            },
                           ),
 
                           if (song != null && !showSupportUsSheet)
@@ -1243,24 +1317,23 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                             // frame. Only the resting gap's *target* is passed down; the bar
                             // animates it (same 300ms easeInOut as the navbar) without this
                             // host rebuilding it every frame.
-                            Positioned.fill(
+                            _KeyboardOpenBuilder(
                               key: const ValueKey('music_bar_slot'),
-                              child: Offstage(
-                                // Hidden, not unmounted, while the keyboard is up, so the
-                                // expanded player it keeps warm survives a search.
-                                offstage:
-                                    MediaQuery.of(context).viewInsets.bottom >
-                                    0,
-                                child: PremiumMusicBar(
-                                  key: const ValueKey('music_bar'),
-                                  restingBottom: _navAtRoot
-                                      ? (navbarHeight + 4.0)
-                                      : (16.0 +
-                                            MediaQuery.of(
-                                              context,
-                                            ).padding.bottom),
-                                ),
+                              child: PremiumMusicBar(
+                                key: const ValueKey('music_bar'),
+                                restingBottom: _navAtRoot
+                                    ? (navbarHeight + 4.0)
+                                    : (16.0 + systemBottom),
                               ),
+                              builder: (context, keyboardOpen, bar) =>
+                                  Positioned.fill(
+                                    child: Offstage(
+                                      // Hidden, not unmounted, while the keyboard is up, so the
+                                      // expanded player it keeps warm survives a search.
+                                      offstage: keyboardOpen,
+                                      child: bar,
+                                    ),
+                                  ),
                             ),
                         ],
                       ),
@@ -1278,60 +1351,61 @@ class _AndroidMainScreenState extends ConsumerState<AndroidMainScreen>
                     // the mini player genuinely slides down into the spot it
                     // vacates, in lockstep.
                     if (song != null && !showSupportUsSheet)
-                      AnimatedPositioned(
+                      _KeyboardOpenBuilder(
                         // Keyed so the conditional `if` above never makes this
                         // slot's element get reused-by-index for the always-
-                        // present navbar slot below when it disappears (that
-                        // index shuffle was corrupting the navbar's own
-                        // AnimatedPositioned - it would resume its animation from
-                        // this widget's last position instead of its own,
-                        // producing a visible pop on dismiss).
+                        // present navbar slot below when it disappears.
                         key: const ValueKey('music_bar_slot'),
-                        duration: AppDurations.medium2,
-                        curve: AppCurves.inOut,
-                        left: 0,
-                        right: 0,
-                        bottom: MediaQuery.of(context).viewInsets.bottom > 0
-                            ? -150
-                            : (_navAtRoot
-                                  ? navbarHeight + 4.0
-                                  : 16.0 +
-                                        MediaQuery.of(context).padding.bottom),
-                        child: AnimatedOpacity(
-                          opacity: MediaQuery.of(context).viewInsets.bottom > 0
-                              ? 0.0
-                              : 1.0,
-                          duration: AppDurations.short4,
-                          child: const PremiumMusicBar(
-                            key: ValueKey('music_bar'),
-                          ),
+                        child: const PremiumMusicBar(
+                          key: ValueKey('music_bar'),
                         ),
+                        builder: (context, keyboardOpen, bar) =>
+                            AnimatedPositioned(
+                              duration: AppDurations.medium2,
+                              curve: AppCurves.inOut,
+                              left: 0,
+                              right: 0,
+                              bottom: keyboardOpen
+                                  ? -150
+                                  : (_navAtRoot
+                                        ? navbarHeight + 4.0
+                                        : 16.0 + systemBottom),
+                              child: AnimatedOpacity(
+                                opacity: keyboardOpen ? 0.0 : 1.0,
+                                duration: AppDurations.short4,
+                                child: bar,
+                              ),
+                            ),
                       ),
-                    AnimatedPositioned(
+                    _KeyboardOpenBuilder(
                       key: const ValueKey('navbar_slot'),
-                      duration: AppDurations.medium2,
-                      curve: AppCurves.inOut,
-                      left: 0,
-                      right: 0,
-                      bottom: MediaQuery.of(context).viewInsets.bottom > 0
-                          ? -150
-                          : (_navAtRoot ? 0 : -navbarHeight),
-                      child: IgnorePointer(
-                        ignoring: !_navAtRoot,
-                        child: AnimatedOpacity(
-                          opacity: MediaQuery.of(context).viewInsets.bottom > 0
-                              ? 0.0
-                              : (_navAtRoot ? 1.0 : 0.0),
-                          duration: AppDurations.short4,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(height: AppSpacing.s4),
-                              _navbar(rootItem, navTabs, navbarStyle),
-                            ],
-                          ),
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: AppSpacing.s4),
+                          _navbar(rootItem, navTabs, navbarStyle),
+                        ],
                       ),
+                      builder: (context, keyboardOpen, navbar) =>
+                          AnimatedPositioned(
+                            duration: AppDurations.medium2,
+                            curve: AppCurves.inOut,
+                            left: 0,
+                            right: 0,
+                            bottom: keyboardOpen
+                                ? -150
+                                : (_navAtRoot ? 0 : -navbarHeight),
+                            child: IgnorePointer(
+                              ignoring: !_navAtRoot || keyboardOpen,
+                              child: AnimatedOpacity(
+                                opacity: keyboardOpen
+                                    ? 0.0
+                                    : (_navAtRoot ? 1.0 : 0.0),
+                                duration: AppDurations.short4,
+                                child: navbar,
+                              ),
+                            ),
+                          ),
                     ),
                   ],
                 ],
@@ -1424,12 +1498,34 @@ class _HiddenUnderFluidPlayer extends StatelessWidget {
       valueListenable: progress,
       builder: (context, p, child) {
         final bool covered = p >= kFluidHandoff;
+        // Keep underlying tickers paused through the whole open/close flight
+        // too: FrozenSnapshot displays a still capture while moving, so waking
+        // tab animations at p = 0.999 only caused a frame-1 hitch on close.
         return Offstage(
           offstage: covered,
-          child: TickerMode(enabled: !covered, child: child!),
+          child: TickerMode(enabled: p <= 0.01, child: child!),
         );
       },
       child: child,
     );
   }
+}
+
+/// Scopes `MediaQuery.viewInsetsOf` to a single slot so keyboard open/close
+/// animation frames never rebuild `AndroidMainScreen`, its blurred background,
+/// or the tab stack.
+class _KeyboardOpenBuilder extends StatelessWidget {
+  const _KeyboardOpenBuilder({
+    super.key,
+    required this.child,
+    required this.builder,
+  });
+
+  final Widget child;
+  final Widget Function(BuildContext context, bool keyboardOpen, Widget child)
+  builder;
+
+  @override
+  Widget build(BuildContext context) =>
+      builder(context, MediaQuery.viewInsetsOf(context).bottom > 0, child);
 }

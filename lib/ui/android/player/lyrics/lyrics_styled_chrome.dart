@@ -185,7 +185,7 @@ Widget buildLyricsStyledHeader({
                             TextSpan(
                               text: song.title,
                               style: AppFonts.familyStyle(
-                                AppFonts.stackSansText,
+                                AppFonts.activeFontFamily,
                                 color: Colors.white,
                                 fontSize: isLandscape ? 12.5 : 13.5,
                                 fontWeight: FontWeight.w600,
@@ -194,7 +194,7 @@ Widget buildLyricsStyledHeader({
                             TextSpan(
                               text: ' · ${song.artist ?? ''}',
                               style: AppFonts.familyStyle(
-                                AppFonts.stackSansText,
+                                AppFonts.activeFontFamily,
                                 color: Colors.white.withValues(alpha: 0.54),
                                 fontSize: isLandscape ? 12.5 : 13.5,
                                 fontWeight: FontWeight.w500,
@@ -231,7 +231,7 @@ Widget buildLyricsStyledHeader({
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: AppFonts.familyStyle(
-                      AppFonts.playfairDisplay,
+                      AppFonts.activeFontFamily,
                       color: AppColors.sand,
                       fontSize: 19,
                       fontWeight: FontWeight.w600,
@@ -243,7 +243,7 @@ Widget buildLyricsStyledHeader({
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: AppColors.sand.withValues(alpha: 0.55),
                       fontSize: 12,
                     ),
@@ -272,7 +272,7 @@ Widget buildLyricsStyledHeader({
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppFonts.familyStyle(
-                              AppFonts.playfairDisplay,
+                              AppFonts.activeFontFamily,
                               color: AppColors.sand,
                               fontSize: 19,
                               fontWeight: FontWeight.w600,
@@ -283,7 +283,7 @@ Widget buildLyricsStyledHeader({
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppFonts.familyStyle(
-                              AppFonts.stackSansText,
+                              AppFonts.activeFontFamily,
                               color: const Color(
                                 0xFFF1D9AE,
                               ).withValues(alpha: 0.55),
@@ -326,7 +326,7 @@ Widget buildLyricsStyledHeader({
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppFonts.familyStyle(
-                        AppFonts.stackSansText,
+                        AppFonts.activeFontFamily,
                         color: Colors.white.withValues(alpha: 0.54),
                         fontSize: 10,
                         letterSpacing: 1.8,
@@ -339,7 +339,7 @@ Widget buildLyricsStyledHeader({
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppFonts.familyStyle(
-                        AppFonts.playfairDisplay,
+                        AppFonts.activeFontFamily,
                         color: Colors.white,
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
@@ -353,7 +353,7 @@ Widget buildLyricsStyledHeader({
                 child: Text(
                   l10n.lyrics.toUpperCase(),
                   style: AppFonts.familyStyle(
-                    AppFonts.stackSansText,
+                    AppFonts.activeFontFamily,
                     color: Colors.white.withValues(alpha: 0.38),
                     fontSize: 11,
                     letterSpacing: 1.4,
@@ -378,7 +378,7 @@ Widget buildLyricsStyledHeader({
                   playbackProvider.select((s) => s.position),
                 );
                 final isPlaying = ref.watch(
-                  playbackProvider.select((s) => s.isPlaying),
+                  playbackProvider.select((s) => s.isPlayingHere),
                 );
                 final (cur, total) = _activeLineIndex(lines, pos);
                 return Container(
@@ -398,7 +398,7 @@ Widget buildLyricsStyledHeader({
                       Text(
                         total > 0 ? 'LINE $cur OF $total' : 'STAGE',
                         style: AppFonts.familyStyle(
-                          AppFonts.stackSansText,
+                          AppFonts.activeFontFamily,
                           color: accent,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -416,7 +416,7 @@ Widget buildLyricsStyledHeader({
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 color: Colors.white,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -427,7 +427,7 @@ Widget buildLyricsStyledHeader({
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppFonts.familyStyle(
-                AppFonts.stackSansText,
+                AppFonts.activeFontFamily,
                 color: Colors.white.withValues(alpha: 0.54),
                 fontSize: 12,
               ),
@@ -446,7 +446,7 @@ Widget buildLyricsStyledHeader({
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppFonts.familyStyle(
-                  AppFonts.stackSansText,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.38),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -460,7 +460,7 @@ Widget buildLyricsStyledHeader({
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppFonts.familyStyle(
-                  AppFonts.stackSansText,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.38),
                   fontSize: 12,
                 ),
@@ -499,7 +499,7 @@ Widget buildLyricsStyledHeader({
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppFonts.familyStyle(
-                            AppFonts.stackSansText,
+                            AppFonts.activeFontFamily,
                             color: Colors.white,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
@@ -510,7 +510,7 @@ Widget buildLyricsStyledHeader({
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppFonts.familyStyle(
-                            AppFonts.stackSansText,
+                            AppFonts.activeFontFamily,
                             color: Colors.white.withValues(alpha: 0.54),
                             fontSize: 11.5,
                           ),
@@ -568,7 +568,7 @@ Widget buildLyricsStyledHeader({
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppFonts.familyStyle(
-                    AppFonts.jetBrainsMono,
+                    AppFonts.activeFontFamily,
                     color: Colors.white.withValues(alpha: 0.72),
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -586,7 +586,7 @@ Widget buildLyricsStyledHeader({
                   return Text(
                     '${_fmtDur(pos)} / ${_fmtDur(dur)}',
                     style: AppFonts.familyStyle(
-                      AppFonts.jetBrainsMono,
+                      AppFonts.activeFontFamily,
                       color: Colors.white.withValues(alpha: 0.54),
                       fontSize: 11,
                     ),
@@ -607,7 +607,7 @@ Widget buildLyricsStyledHeader({
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppFonts.familyStyle(
-                  AppFonts.stackSansText,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.80),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
@@ -618,7 +618,7 @@ Widget buildLyricsStyledHeader({
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppFonts.familyStyle(
-                  AppFonts.stackSansText,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.38),
                   fontSize: 11,
                 ),
@@ -641,7 +641,7 @@ Widget buildLyricsStyledHeader({
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: Colors.white,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -652,7 +652,7 @@ Widget buildLyricsStyledHeader({
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: Colors.white.withValues(alpha: 0.54),
                       fontSize: 12,
                     ),
@@ -676,7 +676,7 @@ Widget buildLyricsStyledHeader({
                     Text(
                       cur.toString().padLeft(2, '0'),
                       style: AppFonts.familyStyle(
-                        AppFonts.spaceGrotesk,
+                        AppFonts.activeFontFamily,
                         color: accent,
                         fontSize: 40,
                         fontWeight: FontWeight.w700,
@@ -686,7 +686,7 @@ Widget buildLyricsStyledHeader({
                     Text(
                       '/${total.toString().padLeft(2, '0')}',
                       style: AppFonts.familyStyle(
-                        AppFonts.spaceGrotesk,
+                        AppFonts.activeFontFamily,
                         color: Colors.white.withValues(alpha: 0.38),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -720,7 +720,7 @@ Widget buildLyricsStyledControls({
     builder: (context, ref, _) {
       final pos = ref.watch(playbackProvider.select((s) => s.position));
       final dur = ref.watch(playbackProvider.select((s) => s.duration));
-      final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+      final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
       final lines = ref.watch(lyricsProvider.select((s) => s.parsedLines));
       final totalMs = dur.inMilliseconds;
       final progress = totalMs > 0
@@ -820,7 +820,7 @@ Widget buildLyricsStyledControls({
                     Text(
                       _fmtDur(pos),
                       style: AppFonts.familyStyle(
-                        AppFonts.stackSansText,
+                        AppFonts.activeFontFamily,
                         color: Colors.white.withValues(alpha: 0.54),
                         fontSize: 12,
                       ),
@@ -843,7 +843,7 @@ Widget buildLyricsStyledControls({
                   Text(
                     _fmtDur(pos),
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: AppColors.sand.withValues(alpha: 0.55),
                       fontSize: 11.5,
                     ),
@@ -884,7 +884,7 @@ Widget buildLyricsStyledControls({
                   Text(
                     _fmtDur(dur),
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: AppColors.sand.withValues(alpha: 0.55),
                       fontSize: 11.5,
                     ),
@@ -911,7 +911,7 @@ Widget buildLyricsStyledControls({
                     child: Text(
                       'PREV',
                       style: AppFonts.familyStyle(
-                        AppFonts.stackSansText,
+                        AppFonts.activeFontFamily,
                         color: Colors.white.withValues(alpha: 0.54),
                         fontSize: 11,
                         letterSpacing: 1.6,
@@ -926,7 +926,7 @@ Widget buildLyricsStyledControls({
                     child: Text(
                       isPlaying ? 'PAUSE' : 'PLAY',
                       style: AppFonts.familyStyle(
-                        AppFonts.stackSansText,
+                        AppFonts.activeFontFamily,
                         color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -942,7 +942,7 @@ Widget buildLyricsStyledControls({
                     child: Text(
                       'NEXT',
                       style: AppFonts.familyStyle(
-                        AppFonts.stackSansText,
+                        AppFonts.activeFontFamily,
                         color: Colors.white.withValues(alpha: 0.54),
                         fontSize: 11,
                         letterSpacing: 1.6,
@@ -962,7 +962,7 @@ Widget buildLyricsStyledControls({
               Text(
                 _fmtDur(pos),
                 style: AppFonts.familyStyle(
-                  AppFonts.stackSansText,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.54),
                   fontSize: 12,
                 ),
@@ -1028,7 +1028,7 @@ Widget buildLyricsStyledControls({
               Text(
                 _fmtDur(dur),
                 style: AppFonts.familyStyle(
-                  AppFonts.stackSansText,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.54),
                   fontSize: 12,
                 ),
@@ -1064,7 +1064,7 @@ Widget buildLyricsStyledControls({
               Text(
                 '${_fmtDur(pos)} / ${_fmtDur(dur)}',
                 style: AppFonts.familyStyle(
-                  AppFonts.stackSansText,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.72),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -1103,7 +1103,7 @@ Widget buildLyricsStyledControls({
                   Text(
                     _fmtDur(pos),
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: Colors.white.withValues(alpha: 0.54),
                       fontSize: 12,
                     ),
@@ -1140,7 +1140,7 @@ Widget buildLyricsStyledControls({
                       Text(
                         _fmtDur(pos),
                         style: AppFonts.familyStyle(
-                          AppFonts.stackSansText,
+                          AppFonts.activeFontFamily,
                           color: accent,
                           fontSize: isLandscape ? 12 : 13,
                           fontWeight: FontWeight.w600,
@@ -1196,7 +1196,7 @@ Widget buildLyricsStyledControls({
                 child: Text(
                   isPlaying ? '[PAUSE]' : '[PLAY]',
                   style: AppFonts.familyStyle(
-                    AppFonts.jetBrainsMono,
+                    AppFonts.activeFontFamily,
                     color: accent,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
@@ -1209,7 +1209,7 @@ Widget buildLyricsStyledControls({
               Text(
                 _fmtDur(pos),
                 style: AppFonts.familyStyle(
-                  AppFonts.jetBrainsMono,
+                  AppFonts.activeFontFamily,
                   color: Colors.white.withValues(alpha: 0.54),
                   fontSize: 11.5,
                 ),
@@ -1306,7 +1306,7 @@ Widget buildLyricsStyledControls({
                           Text(
                             '-${_fmtDur(dur - pos)} left',
                             style: AppFonts.familyStyle(
-                              AppFonts.stackSansText,
+                              AppFonts.activeFontFamily,
                               color: Colors.white.withValues(alpha: 0.72),
                               fontSize: isLandscape ? 12 : 13,
                               fontWeight: FontWeight.w500,
@@ -1361,7 +1361,7 @@ Widget buildLyricsStyledControls({
                   Text(
                     _fmtDur(pos),
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: Colors.black,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -1412,7 +1412,7 @@ Widget buildLyricsStyledControls({
                   Text(
                     _fmtDur(dur),
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: Colors.black,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -1509,7 +1509,7 @@ class _PosterHeroHeader extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: AppFonts.familyStyle(
-                      AppFonts.spaceGrotesk,
+                      AppFonts.activeFontFamily,
                       color: Colors.white,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -1521,7 +1521,7 @@ class _PosterHeroHeader extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: Colors.white.withValues(alpha: 0.65),
                       fontSize: 12,
                     ),
@@ -1538,7 +1538,7 @@ class _PosterHeroHeader extends ConsumerWidget {
 
     final pos = ref.watch(playbackProvider.select((s) => s.position));
     final dur = ref.watch(playbackProvider.select((s) => s.duration));
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     final progress = dur.inMilliseconds > 0
         ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
         : 0.0;
@@ -1599,7 +1599,7 @@ class _PosterHeroHeader extends ConsumerWidget {
                       Text(
                         'NOW SINGING',
                         style: AppFonts.familyStyle(
-                          AppFonts.stackSansText,
+                          AppFonts.activeFontFamily,
                           color: accent,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -1612,7 +1612,7 @@ class _PosterHeroHeader extends ConsumerWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppFonts.familyStyle(
-                          AppFonts.spaceGrotesk,
+                          AppFonts.activeFontFamily,
                           color: Colors.white,
                           fontSize: isLandscape ? 26 : 32,
                           fontWeight: FontWeight.w700,
@@ -1625,7 +1625,7 @@ class _PosterHeroHeader extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppFonts.familyStyle(
-                          AppFonts.stackSansText,
+                          AppFonts.activeFontFamily,
                           color: Colors.white.withValues(alpha: 0.70),
                           fontSize: 13,
                         ),
@@ -1714,7 +1714,7 @@ class _PosterHeroHeader extends ConsumerWidget {
                   Text(
                     '${_fmtDur(pos)} / ${_fmtDur(dur)}',
                     style: AppFonts.familyStyle(
-                      AppFonts.stackSansText,
+                      AppFonts.activeFontFamily,
                       color: Colors.white.withValues(alpha: 0.72),
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -1853,7 +1853,7 @@ class _ZenBreathingBgState extends ConsumerState<_ZenBreathingBg>
 
   @override
   Widget build(BuildContext context) {
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     if (isPlaying && !_ctrl.isAnimating) {
       _ctrl.repeat(reverse: true);
     } else if (!isPlaying && _ctrl.isAnimating) {
@@ -2002,7 +2002,7 @@ class _SpinningVinylThumbState extends ConsumerState<_SpinningVinylThumb>
 
   @override
   Widget build(BuildContext context) {
-    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlaying));
+    final isPlaying = ref.watch(playbackProvider.select((s) => s.isPlayingHere));
     if (isPlaying && !_ctrl.isAnimating) {
       _ctrl.repeat();
     } else if (!isPlaying && _ctrl.isAnimating) {

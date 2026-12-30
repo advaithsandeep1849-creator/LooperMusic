@@ -19,6 +19,7 @@ import 'package:looper_player/ui/widgets/common/collection_scroll_to_end.dart';
 import 'package:looper_player/ui/widgets/collection_detail/collection_hero.dart';
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:looper_player/ui/widgets/sheets/sort_menu_sheet.dart';
+import 'package:looper_player/ui/widgets/sheets/add_to_playlist_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:looper_player/features/library/presentation/widgets/songs/songs_list.dart';
 import 'package:looper_player/features/playback/presentation/providers/playback/playback_notifier.dart';
