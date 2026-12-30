@@ -45,3 +45,4 @@ analyzer:
     - android/**
     - ad_firebase/**
     - third_party/**
+    - windows/**

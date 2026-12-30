@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,11 @@ import 'package:permission_handler/permission_handler.dart';
 import '../connect_direct_codes.dart';
 import '../connect_link.dart';
 import 'connect_ui.dart';
+
+/// Whether this platform has a camera scanner implementation (mobile_scanner
+/// ships no Windows or Linux plugin).
+bool get connectQrScanSupported =>
+    Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
 /// Opens the camera; a Looper code found there opens its screen.
 Future<void> scanConnectCode(BuildContext context) async {
@@ -40,7 +46,7 @@ class _ConnectScanScreenState extends State<ConnectScanScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_askCamera());
+    if (connectQrScanSupported) unawaited(_askCamera());
   }
 
   @override
@@ -114,7 +120,11 @@ class _ConnectScanScreenState extends State<ConnectScanScreen>
                   onBack: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(height: AppSpacing.s20),
-                if (camera == null)
+                if (!connectQrScanSupported) ...[
+                  const Spacer(),
+                  ConnectNotice(text: l10n.connectCameraFailed, error: true),
+                  const Spacer(),
+                ] else if (camera == null)
                   const Spacer()
                 else if (!camera.isGranted) ...[
                   ConnectNotice(text: l10n.connectCameraDenied, error: true),

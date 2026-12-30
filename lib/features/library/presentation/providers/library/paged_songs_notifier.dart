@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
+import 'package:looper_player/core/utils/path_helpers.dart';
 import 'package:looper_player/features/connect/connect_playback_protocol.dart';
 import 'package:looper_player/features/connect/connect_runtime.dart';
 import 'package:looper_player/features/library/domain/song_full_plays.dart';
@@ -102,7 +103,7 @@ class PagedSongsNotifier extends AsyncNotifier<PagedSongs> {
       // Files inside a folder downloads went to (never a guess by name).
       PagedQueryKind.downloads => DbService.isar.songs.filter().anyOf(
         _downloadDirs.isEmpty ? const ['\u0000none'] : _downloadDirs,
-        (q, dir) => q.pathStartsWith(dir.endsWith('/') ? dir : '$dir/'),
+        (q, dir) => q.pathStartsWith(folderPathPrefix(dir)),
       ),
     };
     q = switch (_source) {

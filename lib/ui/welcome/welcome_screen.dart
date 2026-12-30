@@ -15,6 +15,7 @@ import 'package:looper_player/core/providers/providers.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/services/storage/storage_access.dart';
 import 'package:looper_player/core/utils/app_links.dart';
+import 'package:looper_player/core/utils/desktop_paths.dart';
 import 'package:looper_player/features/online/data/online_settings.dart';
 import 'package:looper_player/features/online/data/taste_store.dart';
 import 'package:looper_player/features/online/presentation/online_providers.dart';
@@ -272,6 +273,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         '/storage/emulated/0/Pictures',
         '/storage/emulated/0/Movies',
       ]);
+    } else if (Platform.isWindows || Platform.isLinux) {
+      scanRoots.add(await desktopMusicFolder());
     }
 
     final existingRoots = scanRoots

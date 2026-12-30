@@ -15,6 +15,11 @@ import 'package:looper_player/core/theme/app_tokens.dart';
 /// Central host managing reference-counted [VideoPlayerController] instances
 /// per media source (Doc 20 §5.3, fixes bugs A15-A17).
 class MotionArtworkHost {
+  /// video_player only ships Android, iOS and macOS implementations; on
+  /// Windows and Linux animated artwork falls back to the still image.
+  static bool get supported =>
+      Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+
   static final Map<String, _HostEntry> _active = {};
   // mediaSource (as given to the widget) -> playFrom (the cached file).
   static final Map<String, String> _alias = {};
@@ -41,6 +46,7 @@ class MotionArtworkHost {
     String? alias,
     Map<String, String> headers = const {},
   }) async {
+    if (!supported) return null;
     if (alias != null) _alias[alias] = playFrom;
     _HostEntry? entry = _active[playFrom];
     if (entry != null) {
@@ -298,6 +304,10 @@ class _AnimatedArtworkWidgetState extends ConsumerState<AnimatedArtworkWidget>
   }
 
   Future<void> _initPlayer() async {
+    if (!MotionArtworkHost.supported) {
+      _disposeCurrentController();
+      return;
+    }
     final source = widget.mediaSource;
     if (source == null || source.isEmpty) {
       _disposeCurrentController();

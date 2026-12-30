@@ -23,6 +23,8 @@ import 'package:looper_player/features/settings/presentation/providers/settings_
 import 'package:looper_player/features/playback/data/lyrics_fetcher.dart';
 import 'package:looper_player/core/services/storage/local_json_store.dart';
 import 'package:looper_player/core/services/storage/storage_access.dart';
+import 'package:looper_player/core/utils/desktop_paths.dart';
+import 'package:looper_player/core/utils/path_helpers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -556,7 +558,7 @@ class Library extends _$Library {
         // Downloads stay even when their folder is not a library folder.
         if (DownloadFolders.contains(song.path, downloadDirs)) return false;
         return !activeFolders.any((folder) {
-          final prefix = folder.endsWith('/') ? folder : '$folder/';
+          final prefix = folderPathPrefix(folder);
           return song.path == folder || song.path.startsWith(prefix);
         });
       }).toList();
@@ -852,6 +854,8 @@ class Library extends _$Library {
               }
             }
           }
+        } else if (Platform.isWindows || Platform.isLinux) {
+          scanRoots.add(await desktopMusicFolder());
         }
 
         for (final f in savedFolders) {
@@ -880,11 +884,14 @@ class Library extends _$Library {
                 scanRoots.add(cp);
               }
             }
+          } else if (Platform.isWindows || Platform.isLinux) {
+            final music = await desktopMusicFolder();
+            if (Directory(music).existsSync()) scanRoots.add(music);
           }
         }
       }
 
-      if (scanRoots.isEmpty) {
+      if (scanRoots.isEmpty && Platform.isAndroid) {
         scanRoots.add('/storage/emulated/0');
       }
 
@@ -926,7 +933,7 @@ class Library extends _$Library {
         if (candidateFolders.isNotEmpty) {
           final List<String> validFolders = [];
           for (final folder in candidateFolders) {
-            final prefix = folder.endsWith('/') ? folder : '$folder/';
+            final prefix = folderPathPrefix(folder);
             final hasSongs =
                 await DbService.isar.songs
                     .filter()
@@ -1488,7 +1495,7 @@ class ExcludedFolders extends _$ExcludedFolders {
   }
 
   Future<void> _deleteSongsUnderFolder(String folder) async {
-    final prefix = folder.endsWith('/') ? folder : '$folder/';
+    final prefix = folderPathPrefix(folder);
     await DbService.isar.writeTxn(() async {
       final toDelete = await DbService.isar.songs
           .filter()

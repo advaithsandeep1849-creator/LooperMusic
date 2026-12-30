@@ -161,12 +161,14 @@ class _ConnectPairSheetState extends State<ConnectPairSheet> {
                   const SizedBox(height: AppSpacing.s10),
                   ConnectNotice(text: _error!, error: true),
                 ],
-                const SizedBox(height: AppSpacing.s16),
-                ConnectButton(
-                  label: l10n.connectScanQr,
-                  icon: LucideIcons.scanLine,
-                  onPressed: _scan,
-                ),
+                if (connectQrScanSupported) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  ConnectButton(
+                    label: l10n.connectScanQr,
+                    icon: LucideIcons.scanLine,
+                    onPressed: _scan,
+                  ),
+                ],
               ],
             ),
           ),

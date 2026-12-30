@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/services/storage/db_service.dart';
+import '../../../../core/utils/path_helpers.dart';
 
 import 'package:isar_community/isar.dart';
 
@@ -190,7 +191,7 @@ class LibraryScanner {
 
     if (filesToProcess.isEmpty) {
       await DbService.isar.writeTxn(() async {
-        final prefix = path.endsWith('/') ? path : '$path/';
+        final prefix = folderPathPrefix(path);
         final toDelete = await DbService.isar.songs
             .filter()
             .pathStartsWith(prefix)
@@ -207,7 +208,7 @@ class LibraryScanner {
 
     // Existing songs scoped to this folder - used below to know what may
     // need deleting (files under `path` that disappeared).
-    final prefix = path.endsWith('/') ? path : '$path/';
+    final prefix = folderPathPrefix(path);
     final songsInPathDb = await DbService.isar.songs
         .filter()
         .pathStartsWith(prefix)

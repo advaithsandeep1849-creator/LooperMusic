@@ -429,8 +429,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
       ),
       _gap,
       _pasteButton,
-      _gap,
-      _scanButton,
+      if (connectQrScanSupported) ...[_gap, _scanButton],
     ],
     _Step.invited => [
       _card(
@@ -442,8 +441,7 @@ class _ConnectDirectScreenState extends State<ConnectDirectScreen> {
       ),
       _gap,
       _pasteButton,
-      _gap,
-      _scanButton,
+      if (connectQrScanSupported) ...[_gap, _scanButton],
       _gap,
       ConnectButton(
         label: 'Share invite again',

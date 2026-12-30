@@ -1,0 +1,82 @@
+name: Build Windows
+
+# Manual only. Builds the portable Windows x64 desktop app and uploads it as
+# an artifact. No secrets are needed: the Windows build has no signing step.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_COMMIT: 'ae9b586f34a8443573f82ef57c3bf914a908cbf7'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        shell: pwsh
+        run: |
+          $flutterDir = Join-Path $env:RUNNER_TEMP 'flutter'
+          git clone --quiet --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git $flutterDir
+          if ((git -C $flutterDir rev-parse HEAD) -ne $env:FLUTTER_COMMIT) {
+            throw "Flutter $env:FLUTTER_VERSION is not at commit $env:FLUTTER_COMMIT"
+          }
+          "$flutterDir\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & "$flutterDir\bin\flutter.bat" config --no-analytics
+          & "$flutterDir\bin\flutter.bat" precache --windows
+          & "$flutterDir\bin\flutter.bat" --version
+
+      # metadata_god builds its Rust library through Cargokit during the
+      # Windows CMake build.
+      - name: Ensure Rust toolchain
+        shell: pwsh
+        run: |
+          if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest -Uri https://win.rustup.rs/x86_64 -OutFile "$env:RUNNER_TEMP\rustup-init.exe"
+            & "$env:RUNNER_TEMP\rustup-init.exe" -y --profile minimal --default-toolchain stable
+            "$env:USERPROFILE\.cargo\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          rustc --version
+          cargo --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)' ).Matches[0].Groups[1].Value
+          $releaseDir = 'build\windows\x64\runner\Release'
+          if (-not (Test-Path "$releaseDir\looper_player.exe")) {
+            throw "looper_player.exe not found in $releaseDir"
+          }
+          $name = "looper-player-v$version-windows-x64"
+          $stage = "build\windows-package\$name"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "$releaseDir\*" $stage -Recurse -Force
+          Compress-Archive -Path "$stage\*" -DestinationPath "build\windows-package\$name.zip" -Force
+          Get-ChildItem "build\windows-package" | Format-Table Name, Length
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: build/windows-package/*.zip
+          if-no-files-found: error
+          retention-days: 14

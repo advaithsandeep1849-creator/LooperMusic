@@ -450,13 +450,15 @@ class _ConnectSettingsSectionState
                         onPressed: () => showConnectPairSheet(context),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.s10),
-                    ConnectIconButton(
-                      icon: LucideIcons.scanLine,
-                      tooltip: l10n.connectScanQr,
-                      size: 50,
-                      onPressed: () => scanConnectCode(context),
-                    ),
+                    if (connectQrScanSupported) ...[
+                      const SizedBox(width: AppSpacing.s10),
+                      ConnectIconButton(
+                        icon: LucideIcons.scanLine,
+                        tooltip: l10n.connectScanQr,
+                        size: 50,
+                        onPressed: () => scanConnectCode(context),
+                      ),
+                    ],
                   ],
                 )
               else
