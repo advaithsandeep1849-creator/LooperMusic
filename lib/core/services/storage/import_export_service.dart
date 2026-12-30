@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -202,62 +203,120 @@ class ImportExportService {
       // the picker then hides them. The content is checked below.
       final result = await FilePicker.pickFile();
 
-      if (result == null || result.path == null) {
+      if (result == null) {
         LoggerHelper.write(
           'ImportExportService: Import cancelled by user (no file selected).',
         );
         return;
       }
 
-      final filePath = result.path!;
-      LoggerHelper.write('ImportExportService: User selected file: $filePath');
+      LoggerHelper.write(
+        'ImportExportService: User selected file: ${result.name} '
+        '(${result.path ?? 'no path'})',
+      );
 
-      final file = File(filePath);
-      final content = await file.readAsString();
+      // Read through the picker, not the file path: on Android the picked
+      // file is a content URI whose path can be null or unusable, while
+      // readAsBytes() follows the URI. A saved/shared copy may also carry
+      // a BOM or a legacy encoding - decode tolerantly.
+      final content = _decodeText(await _readPickedBytes(result));
       Map<String, dynamic> backup = jsonDecode(content);
       if (BackupCrypto.isEncrypted(backup)) {
         backup = await _decryptBackup(context, backup) ?? const {};
         if (backup.isEmpty) return;
       }
 
-      if (!const {1, 2, 3}.contains(backup['version'])) {
+      // Any known-or-newer integer version: sections are all optional, so a
+      // backup from a newer Looper build restores what this build knows
+      // instead of being rejected outright.
+      final version = backup['version'];
+      if (version is! int || version < 1) {
         throw 'Unsupported backup version: ${backup['version']}';
       }
 
-      final favoritesMerged = await _importFavorites(backup);
-      final playlistsCreated = await _importPlaylists(backup);
-      final statsMerged = await _importPlayStats(backup);
-      final eventsImported = await _importPlayEvents(backup);
+      // Each section restores independently: one bad section (settings from
+      // another build, a malformed entry, ...) must not sink the favorites,
+      // playlists and stats that came before it. Failures are logged.
+      Future<T> section<T>(
+        String name,
+        Future<T> Function() body,
+        T fallback,
+      ) async {
+        try {
+          return await body();
+        } catch (e, stack) {
+          LoggerHelper.write(
+            'ImportExportService: section $name failed, continuing',
+            e,
+            stack,
+          );
+          return fallback;
+        }
+      }
+
+      final favoritesMerged = await section(
+        'favorites',
+        () => _importFavorites(backup),
+        0,
+      );
+      final playlistsCreated = await section(
+        'playlists',
+        () => _importPlaylists(backup),
+        0,
+      );
+      final statsMerged = await section(
+        'playStats',
+        () => _importPlayStats(backup),
+        0,
+      );
+      final eventsImported = await section(
+        'playEvents',
+        () => _importPlayEvents(backup),
+        0,
+      );
       if (eventsImported > 0) {
         ref.invalidate(playEventsProvider);
       }
-      await _importCustomEqPresets(ref, backup);
-      await _importExcludedFolders(ref, backup);
+      await section('customEqPresets', () async {
+        await _importCustomEqPresets(ref, backup);
+        return 0;
+      }, 0);
+      await section('excludedFolders', () async {
+        await _importExcludedFolders(ref, backup);
+        return 0;
+      }, 0);
       final settings = backup['settings'];
-      if (settings is Map<String, dynamic> &&
+      if (settings is Map &&
           context.mounted &&
           await _confirmRestoreSettings(context)) {
-        await DbService.isar.writeTxn(
-          () => DbService.isar.appSettings.importJson([
-            {...settings, 'id': 0},
-          ]),
-        );
-        ref.invalidate(settingsProvider);
-        LoggerHelper.write('ImportExportService: Settings restored.');
+        await section('settings', () async {
+          await DbService.isar.writeTxn(
+            () => DbService.isar.appSettings.importJson([
+              {..._asStringMap(settings), 'id': 0},
+            ]),
+          );
+          ref.invalidate(settingsProvider);
+          LoggerHelper.write('ImportExportService: Settings restored.');
+          return 0;
+        }, 0);
       }
       final account = AuthSession.fromJson(backup['account']);
       bool? accountRestored;
       if (account != null) {
-        // Checked with YouTube like a fresh sign-in, then sealed on this
-        // device; a backup of an expired session leaves the account as is.
-        await ref.read(authProvider.notifier).saveWebSession(account);
-        final auth = AccountAuth.instance;
-        accountRestored =
-            auth.signedIn && auth.state.value.session?.cookie == account.cookie;
-        LoggerHelper.write(
-          'ImportExportService: Account restore '
-          '${accountRestored ? 'succeeded' : 'failed'}.',
-        );
+        accountRestored = await section('account', () async {
+          // Checked with YouTube like a fresh sign-in, then sealed on this
+          // device; a backup of an expired session leaves the account as is.
+          await ref.read(authProvider.notifier).saveWebSession(account);
+          final auth = AccountAuth.instance;
+          final restored =
+              auth.signedIn &&
+              auth.state.value.session?.cookie == account.cookie;
+          LoggerHelper.write(
+            'ImportExportService: Account restore '
+            '${restored ? 'succeeded' : 'failed'}.',
+          );
+          return restored;
+        }, null);
       }
 
       // Trigger Library ref scan / updates to sync UI
@@ -312,8 +371,10 @@ class ImportExportService {
       // FileType.any, not a custom extension filter: Android has no MIME
       // type for .m3u8 on every version, which makes the filter throw.
       final picked = await FilePicker.pickFiles();
+      // Not path != null: Android SAF picks can arrive without a usable
+      // path. The bytes are read through the picker below.
       final files = picked
-          .where((f) => f.path != null && PlaylistFormats.isSupported(f.name))
+          .where((f) => PlaylistFormats.isSupported(f.name))
           .toList();
 
       if (picked.isEmpty) {
@@ -332,14 +393,16 @@ class ImportExportService {
       int found = 0;
       int total = 0;
       for (final m3u in files) {
-        final file = File(m3u.path!);
         final entries = PlaylistFormats.parse(
           m3u.name,
-          await file.readAsBytes(),
+          await _readPickedBytes(m3u),
         );
+        final playlistDir = m3u.path == null
+            ? null
+            : File(m3u.path!).parent.path;
         final paths = <String>[];
         for (final entry in entries) {
-          final song = matcher.match(entry, playlistDir: file.parent.path);
+          final song = matcher.match(entry, playlistDir: playlistDir);
           if (song != null && !paths.contains(song.path)) paths.add(song.path);
         }
         total += entries.length;
@@ -641,13 +704,58 @@ class ImportExportService {
     _ => json,
   };
 
+  /// Bytes of a picked file, following its content URI when it has no
+  /// usable path (Android SAF picks often have none).
+  static Future<Uint8List> _readPickedBytes(PlatformFile file) async {
+    try {
+      return await file.readAsBytes();
+    } catch (_) {
+      final path = file.path;
+      if (path == null) rethrow;
+      return File(path).readAsBytes();
+    }
+  }
+
+  /// Backup text as saved/shared: UTF-8 normally, Latin-1 for older copies,
+  /// either way without a leading BOM (which jsonDecode rejects).
+  static String _decodeText(Uint8List bytes) {
+    try {
+      return utf8.decode(bytes).replaceFirst('\uFEFF', '');
+    } on FormatException {
+      return latin1.decode(bytes).replaceFirst('\uFEFF', '');
+    }
+  }
+
+  /// A decoded JSON object as a string-keyed map, or an empty map when the
+  /// value is not an object (hand-edited or newer backups vary).
+  static Map<String, dynamic> _asStringMap(Object? value) {
+    if (value is! Map) return const {};
+    return {
+      for (final e in value.entries)
+        if (e.key is String) e.key as String: e.value,
+    };
+  }
+
+  static String? _asString(Object? value) => value is String ? value : null;
+
+  /// An integer a backup stored as int, double or numeric text.
+  static int? _asInt(Object? value) => switch (value) {
+    int v => v,
+    double v => v.toInt(),
+    String v => int.tryParse(v),
+    _ => null,
+  };
+
+  static DateTime? _asDate(Object? value) =>
+      value is String ? DateTime.tryParse(value) : null;
+
   /// Finds the local song a backup entry refers to: by path first, falling
   /// back to title+artist since a restored/moved library can have drifted
   /// paths (different drive letter, re-mounted SD card, ...).
   static Future<Song?> _findSong(Map<String, dynamic> entry) async {
-    final path = entry['path'] as String?;
-    final title = entry['title'] as String?;
-    final artist = entry['artist'] as String?;
+    final path = _asString(entry['path']);
+    final title = _asString(entry['title']);
+    final artist = _asString(entry['artist']);
     if (path == null) return null;
 
     final byPath = await DbService.isar.songs
@@ -678,7 +786,7 @@ class ImportExportService {
     // since nothing here depends on a previous entry's write succeeding.
     final toUpdate = <Song>[];
     for (final fav in favorites) {
-      final song = await _findSong(fav as Map<String, dynamic>);
+      final song = await _findSong(_asStringMap(fav));
       if (song != null && !song.isFavorite) {
         song.isFavorite = true;
         toUpdate.add(song);
@@ -703,17 +811,18 @@ class ImportExportService {
 
     final toPut = <Playlist>[];
     for (final pl in playlists) {
-      final entry = pl as Map<String, dynamic>;
-      final name = entry['name'] as String?;
-      final songPaths = List<String>.from(entry['songPaths'] ?? []);
-      final dateCreatedStr = entry['dateCreated'] as String?;
-      final dateModifiedStr = entry['dateModified'] as String?;
-      final lastPlayedStr = entry['lastPlayed'] as String?;
+      final entry = _asStringMap(pl);
+      final name = _asString(entry['name']);
+      final rawPaths = entry['songPaths'];
+      final songPaths = rawPaths is List
+          ? rawPaths.whereType<String>().toList()
+          : <String>[];
+      final dateCreatedStr = _asString(entry['dateCreated']);
+      final dateModifiedStr = _asString(entry['dateModified']);
+      final lastPlayedStr = _asString(entry['lastPlayed']);
       if (name == null || name.isEmpty) continue;
 
-      final dateCreated = dateCreatedStr != null
-          ? DateTime.parse(dateCreatedStr)
-          : DateTime.now();
+      final dateCreated = _asDate(dateCreatedStr) ?? DateTime.now();
 
       var playlist = await DbService.isar.playlists
           .filter()
@@ -724,9 +833,7 @@ class ImportExportService {
           ..name = name
           ..songPaths = songPaths
           ..dateCreated = dateCreated
-          ..dateModified = dateModifiedStr != null
-              ? DateTime.parse(dateModifiedStr)
-              : DateTime.now();
+          ..dateModified = _asDate(dateModifiedStr) ?? DateTime.now();
       } else {
         final mergedPaths = Set<String>.from(playlist.songPaths)
           ..addAll(songPaths);
@@ -763,15 +870,15 @@ class ImportExportService {
 
     final toUpdate = <Song>[];
     for (final entry in stats) {
-      final map = entry as Map<String, dynamic>;
+      final map = _asStringMap(entry);
       final song = await _findSong(map);
       if (song == null) continue;
 
       // Take the higher of the two rather than overwriting outright - a
       // restore should never make a song look *less* played than it
       // actually is on this device.
-      final importedPlayCount = map['playCount'] as int? ?? 0;
-      final importedListenedMs = map['totalListenedMs'] as int? ?? 0;
+      final importedPlayCount = _asInt(map['playCount']) ?? 0;
+      final importedListenedMs = _asInt(map['totalListenedMs']) ?? 0;
       final changed =
           importedPlayCount > song.playCount ||
           importedListenedMs > song.totalListenedMs;
@@ -818,16 +925,17 @@ class ImportExportService {
     final toInsert = <PlayEvent>[];
     for (final item in raw) {
       if (item is! Map) continue;
-      final songPath = (item['songPath'] as String? ?? '').trim();
-      final songTitle = (item['songTitle'] as String? ?? '').trim();
-      final artist = item['artist'] as String?;
-      final album = item['album'] as String?;
+      final songPath = (_asString(item['songPath']) ?? '').trim();
+      final songTitle = (_asString(item['songTitle']) ?? '').trim();
+      final artist = _asString(item['artist']);
+      final album = _asString(item['album']);
+      final playedAtMs = _asInt(item['playedAtMs']);
       final playedAtRaw = item['playedAt']?.toString();
       final playedAt = playedAtRaw != null
           ? DateTime.tryParse(playedAtRaw)
-          : (item['playedAtMs'] is int
-              ? DateTime.fromMillisecondsSinceEpoch(item['playedAtMs'] as int)
-              : null);
+          : (playedAtMs != null
+                ? DateTime.fromMillisecondsSinceEpoch(playedAtMs)
+                : null);
       if (playedAt == null || (songPath.isEmpty && songTitle.isEmpty)) continue;
 
       final titleArtistKey =
@@ -846,9 +954,9 @@ class ImportExportService {
             matched?.title ?? (songTitle.isNotEmpty ? songTitle : 'Unknown')
         ..artist = matched?.artist ?? artist
         ..album = matched?.album ?? album
-        ..genre = matched?.genre ?? (item['genre'] as String?)
-        ..durationMs = matched?.duration ?? (item['durationMs'] as int?)
-        ..listenedMs = (item['listenedMs'] as num?)?.toInt() ?? 0
+        ..genre = matched?.genre ?? _asString(item['genre'])
+        ..durationMs = matched?.duration ?? _asInt(item['durationMs'])
+        ..listenedMs = _asInt(item['listenedMs']) ?? 0
         ..playedAt = playedAt;
       toInsert.add(event);
     }
@@ -870,10 +978,21 @@ class ImportExportService {
   ) async {
     final raw = backup['customEqPresets'] as List<dynamic>? ?? [];
     if (raw.isEmpty) return;
-    final imported = raw
-        .whereType<Map<String, dynamic>>()
-        .map(CustomEqPreset.fromJson)
-        .toList();
+    // Skip entries that do not have the shape fromJson needs instead of
+    // failing the whole restore on one preset.
+    final imported = <CustomEqPreset>[];
+    for (final entry in raw) {
+      final map = _asStringMap(entry);
+      if (map['name'] is! String || map['gains'] is! List) continue;
+      try {
+        imported.add(CustomEqPreset.fromJson(map));
+      } catch (e) {
+        LoggerHelper.write(
+          'ImportExportService: skipping malformed EQ preset',
+          e,
+        );
+      }
+    }
     await ref.read(customEqPresetsProvider.notifier).mergeFrom(imported);
   }
 
