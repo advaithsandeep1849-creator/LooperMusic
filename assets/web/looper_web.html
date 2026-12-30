@@ -11798,35 +11798,34 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
     }
   }
 
-      // AI Mix (BYOK)
-      el('aiMixBtn').onclick = () => { el('aiKeyInput').value = localStorage.getItem('looper_ai_key') || ''; el('aiModal').classList.add('open'); };
-      el('closeAiBtn').onclick = () => el('aiModal').classList.remove('open');
-      el('runAiBtn').onclick = async () => {
-        const prov = el('aiProvider').value, key = el('aiKeyInput').value.trim(), promptTxt = el('aiPromptInput').value.trim(), pool = allSongs();
-        if (!key || !promptTxt || !pool.length) { el('aiStatus').textContent = 'Enter key, prompt, and load songs first.'; return; }
-        localStorage.setItem('looper_ai_key', key); el('aiStatus').textContent = 'Generating mix...';
-        const sys = `Pick 12 track indices matching "${promptTxt}". Reply ONLY JSON array of integers.\n` + pool.slice(0, 120).map((s, i) => `${i}: ${s.title} - ${s.artist}`).join('\n');
-        try {
-          let reply = '';
-          if (prov === 'gemini') {
-            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: sys }] }] }),
-            });
-            reply = (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '';
-          } else {
-            const url = prov === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
-            const r = await fetch(url, {
-              method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-              body: JSON.stringify({ model: prov === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini', messages: [{ role: 'user', content: sys }] }),
-            });
-            reply = (await r.json()).choices?.[0]?.message?.content || '';
-          }
-        } catch {}
-      }, 220);
-    } catch (e) {
-      el('qrStatus').textContent = 'Camera blocked/unavailable (' + e.message + '). You can upload or paste (Ctrl+V) a QR image below.';
-    }
-  }
+  // AI Mix (BYOK)
+  el('aiMixBtn').onclick = () => { el('aiKeyInput').value = localStorage.getItem('looper_ai_key') || ''; el('aiModal').classList.add('open'); };
+  el('closeAiBtn').onclick = () => el('aiModal').classList.remove('open');
+  el('runAiBtn').onclick = async () => {
+    const prov = el('aiProvider').value, key = el('aiKeyInput').value.trim(), promptTxt = el('aiPromptInput').value.trim(), pool = allSongs();
+    if (!key || !promptTxt || !pool.length) { el('aiStatus').textContent = 'Enter key, prompt, and load songs first.'; return; }
+    localStorage.setItem('looper_ai_key', key); el('aiStatus').textContent = 'Generating mix...';
+    const sys = `Pick 12 track indices matching "${promptTxt}". Reply ONLY JSON array of integers.\n` + pool.slice(0, 120).map((s, i) => `${i}: ${s.title} - ${s.artist}`).join('\n');
+    try {
+      let reply = '';
+      if (prov === 'gemini') {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: sys }] }] }),
+        });
+        reply = (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } else {
+        const url = prov === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+        const r = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify({ model: prov === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini', messages: [{ role: 'user', content: sys }] }),
+        });
+        reply = (await r.json()).choices?.[0]?.message?.content || '';
+      }
+      const m = reply.match(/\[[\d,\s]+\]/), picked = (m ? JSON.parse(m[0]) : []).map(i => pool[i]).filter(Boolean);
+      if (picked.length) { el('aiModal').classList.remove('open'); playSong(picked[0], picked); }
+      else el('aiStatus').textContent = 'Could not parse AI response.';
+    } catch (e) { el('aiStatus').textContent = 'AI error: ' + e.message; }
+  };
 
       window.addEventListener('keydown', e => {
         if (e.target.tagName === 'INPUT') return;
