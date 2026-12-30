@@ -129,6 +129,7 @@ flutter:
     - assets/icons/social/
     - assets/images/
     - assets/images/about/
+    - assets/web/
   shaders:
     - media/shaders/ambient_noise.frag
     - media/shaders/player_gradient.frag

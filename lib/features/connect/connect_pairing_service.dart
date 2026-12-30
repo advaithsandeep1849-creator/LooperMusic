@@ -10,6 +10,7 @@ import 'package:isar_community/isar.dart';
 import 'package:looper_player/core/services/storage/db_service.dart';
 
 import 'connect_media_share.dart';
+import 'connect_web_companion.dart';
 import 'connect_peer.dart';
 import 'device_identity_service.dart';
 
@@ -461,6 +462,16 @@ class ConnectPairingService {
   }
 
   Future<void> _handleRequest(HttpRequest request) async {
+    if (ConnectWebCompanion.instance.isWebRoute(request.uri.path)) {
+      try {
+        await ConnectWebCompanion.instance.handleHttpRequest(request);
+      } catch (_) {
+        try {
+          await request.response.close();
+        } catch (_) {}
+      }
+      return;
+    }
     if (ConnectMediaShare.isRoute(request.uri.path)) {
       try {
         await ConnectMediaShare.instance.serve(request);

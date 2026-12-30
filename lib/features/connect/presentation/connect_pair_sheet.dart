@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:looper_player/core/theme/app_tokens.dart';
 import 'package:looper_player/core/utils/l10n.dart';
 import 'package:looper_player/core/utils/logger_helper.dart';
@@ -8,6 +9,7 @@ import 'package:looper_player/features/settings/presentation/widgets/settings_wi
 import 'package:looper_player/ui/widgets/sheets/app_bottom_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../connect_media_share.dart';
 import '../connect_runtime.dart';
 import 'connect_scan_screen.dart';
 import 'connect_ui.dart';
@@ -35,6 +37,7 @@ class _ConnectPairSheetState extends State<ConnectPairSheet> {
   late final Timer _ticker;
   String? _payload;
   String? _pin;
+  String? _webUrl;
   String? _error;
   bool _making = false;
 
@@ -66,10 +69,16 @@ class _ConnectPairSheetState extends State<ConnectPairSheet> {
       // A PIN changed meanwhile isn't in this link; the ticker sees that.
       final pin = _runtime.pairing.pin;
       final link = await _runtime.qrLink();
+      final lanHost = await ConnectMediaShare.lanAddress();
+      final port = _runtime.pairing.port;
+      final webUrl = (lanHost != null && port > 0)
+          ? 'http://$lanHost:$port'
+          : null;
       if (!mounted) return;
       setState(() {
         _payload = link;
         _pin = pin;
+        _webUrl = webUrl;
         _error = null;
       });
     } catch (error) {
@@ -157,6 +166,58 @@ class _ConnectPairSheetState extends State<ConnectPairSheet> {
                     ),
                   ),
                 ),
+                if (_webUrl != null) ...[
+                  const SizedBox(height: AppSpacing.s10),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: ConnectColors.card,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s18,
+                        AppSpacing.s10,
+                        AppSpacing.s12,
+                        AppSpacing.s10,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'PC Browser (Looper Web)',
+                                  style: connectSubtitleStyle,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _webUrl!,
+                                  style: connectText(size: 14, weight: 600),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ConnectIconButton(
+                            icon: LucideIcons.copy,
+                            tooltip: 'Copy Web URL',
+                            onPressed: () {
+                              unawaited(
+                                Clipboard.setData(ClipboardData(text: _webUrl!)),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Copied Looper Web URL'),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 if (_error != null) ...[
                   const SizedBox(height: AppSpacing.s10),
                   ConnectNotice(text: _error!, error: true),
