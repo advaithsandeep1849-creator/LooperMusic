@@ -90,6 +90,11 @@ android {
         }
 
         getByName("release") {
+            // Optional side-by-side build: LOOPER_DEV_SUFFIX=1 gives the
+            // release APK the .dev package so the original app is untouched.
+            if (System.getenv("LOOPER_DEV_SUFFIX") == "1") {
+                applicationIdSuffix = ".dev"
+            }
             signingConfig = sharedSigningConfig
             isMinifyEnabled = true
             isShrinkResources = true
