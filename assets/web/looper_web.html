@@ -441,6 +441,10 @@
     </div>
     <video id="qrVideo" autoplay playsinline muted style="width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover"></video>
     <div id="qrStatus" style="font-size:12.5px;color:var(--muted);text-align:center">Hold your phone's Connect QR code in front of the camera...</div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button id="pickQrImgBtn" class="pill-btn">Upload / Paste QR Image (Ctrl+V)</button>
+      <input id="qrImgInput" type="file" accept="image/*" style="display:none">
+    </div>
   </div>
 </div>
 
@@ -1176,7 +1180,7 @@
   });
   el('searchInput').oninput = e => { state.query = e.target.value; render(); };
 
-  // Webcam QR Scanner
+  // Webcam QR Scanner + Image/Paste fallback
   let qrStream = null, qrTimer = null;
   function stopQrScan() {
     if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
@@ -1185,12 +1189,41 @@
     el('qrModal').classList.remove('open');
   }
   el('closeQrBtn').onclick = stopQrScan;
-  async function startQrScan() {
+  async function decodeQrImageBlob(blob) {
     if (!('BarcodeDetector' in window)) {
-      alert('QR scanning requires Chrome or Edge. You can still type IP:Port + PIN.');
+      el('qrStatus').textContent = 'BarcodeDetector not available; type IP:Port + PIN manually.';
       return;
     }
+    try {
+      const bmp = await createImageBitmap(blob);
+      const codes = await new BarcodeDetector({ formats: ['qr_code'] }).detect(bmp);
+      if (codes.length && codes[0].rawValue) {
+        stopQrScan();
+        pairAndConnect(codes[0].rawValue, '');
+      } else {
+        el('qrStatus').textContent = 'No QR code found in that image.';
+      }
+    } catch (e) {
+      el('qrStatus').textContent = 'QR decode failed: ' + e.message;
+    }
+  }
+  el('pickQrImgBtn').onclick = () => el('qrImgInput').click();
+  el('qrImgInput').onchange = e => { if (e.target.files?.[0]) decodeQrImageBlob(e.target.files[0]); };
+  window.addEventListener('paste', e => {
+    if (!el('qrModal').classList.contains('open')) return;
+    const item = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'));
+    if (item) decodeQrImageBlob(item.getAsFile());
+  });
+  async function startQrScan() {
     el('qrModal').classList.add('open');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      el('qrStatus').textContent = 'Browser blocks live webcam on file:// URLs. Upload or paste (Ctrl+V) a QR screenshot below, or open via http://localhost.';
+      return;
+    }
+    if (!('BarcodeDetector' in window)) {
+      el('qrStatus').textContent = 'Live QR detection requires Chrome or Edge. Type IP:Port + PIN in Connect instead.';
+      return;
+    }
     el('qrStatus').textContent = 'Starting camera...';
     try {
       qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -1211,7 +1244,7 @@
         } catch {}
       }, 220);
     } catch (e) {
-      el('qrStatus').textContent = 'Camera error: ' + e.message;
+      el('qrStatus').textContent = 'Camera blocked/unavailable (' + e.message + '). You can upload or paste (Ctrl+V) a QR image below.';
     }
   }
 
