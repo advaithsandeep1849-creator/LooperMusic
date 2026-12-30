@@ -432,6 +432,18 @@
   </div>
 </div>
 
+<!-- QR Scanner Modal -->
+<div id="qrModal" class="modal-bg">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="font-size:17px">Scan Phone Connect QR</strong>
+      <button id="closeQrBtn" class="badge">✕</button>
+    </div>
+    <video id="qrVideo" autoplay playsinline muted style="width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover"></video>
+    <div id="qrStatus" style="font-size:12.5px;color:var(--muted);text-align:center">Hold your phone's Connect QR code in front of the camera...</div>
+  </div>
+</div>
+
 <input id="fallbackDirInput" type="file" webkitdirectory multiple accept="audio/*" style="display:none">
 <audio id="audio" preload="auto"></audio>
 
@@ -1108,7 +1120,10 @@
             </div>
             <input id="cHost" placeholder="Phone IP:Port or QR link" value="${esc(savedHost)}">
             <input id="cPin" placeholder="6-digit PIN" maxlength="6" inputmode="numeric">
-            <button id="cPairBtn" class="pill-btn primary" style="justify-content:center">Pair &amp; Connect</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="cPairBtn" class="pill-btn primary" style="flex:1;justify-content:center">Pair &amp; Connect</button>
+              <button id="cScanQrBtn" class="pill-btn" style="justify-content:center">Scan Phone QR</button>
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button id="cPullBtn" class="pill-btn" ${state.connected ? '' : 'disabled'}>Pull Queue to PC</button>
               <button id="cModeBtn" class="pill-btn" ${state.connected ? '' : 'disabled'}>${state.remoteMode ? 'Switch to PC Speaker' : 'Switch to Remote Phone'}</button>
@@ -1123,6 +1138,7 @@
         </div>
       `;
       view.querySelector('#cPairBtn').onclick = () => pairAndConnect(view.querySelector('#cHost').value, view.querySelector('#cPin').value);
+      view.querySelector('#cScanQrBtn').onclick = () => startQrScan();
       view.querySelector('#cPullBtn').onclick = () => { if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'handoff_request' })); };
       view.querySelector('#cModeBtn').onclick = () => {
         state.remoteMode = !state.remoteMode;
@@ -1159,6 +1175,45 @@
     b.onclick = () => { state.nav = b.dataset.nav; state.detailFilter = null; updateRail(); render(); };
   });
   el('searchInput').oninput = e => { state.query = e.target.value; render(); };
+
+  // Webcam QR Scanner
+  let qrStream = null, qrTimer = null;
+  function stopQrScan() {
+    if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+    if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+    el('qrVideo').srcObject = null;
+    el('qrModal').classList.remove('open');
+  }
+  el('closeQrBtn').onclick = stopQrScan;
+  async function startQrScan() {
+    if (!('BarcodeDetector' in window)) {
+      alert('QR scanning requires Chrome or Edge. You can still type IP:Port + PIN.');
+      return;
+    }
+    el('qrModal').classList.add('open');
+    el('qrStatus').textContent = 'Starting camera...';
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const vid = el('qrVideo');
+      vid.srcObject = qrStream;
+      await vid.play();
+      el('qrStatus').textContent = 'Hold your phone Connect QR code in front of the camera...';
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      qrTimer = setInterval(async () => {
+        if (!qrStream || vid.readyState < 2) return;
+        try {
+          const codes = await detector.detect(vid);
+          if (codes.length && codes[0].rawValue) {
+            const raw = codes[0].rawValue;
+            stopQrScan();
+            pairAndConnect(raw, '');
+          }
+        } catch {}
+      }, 220);
+    } catch (e) {
+      el('qrStatus').textContent = 'Camera error: ' + e.message;
+    }
+  }
 
   // AI Mix (BYOK)
   el('aiMixBtn').onclick = () => { el('aiKeyInput').value = localStorage.getItem('looper_ai_key') || ''; el('aiModal').classList.add('open'); };
