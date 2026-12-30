@@ -3,319 +3,432 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Looper Music — PC Web Edition</title>
+<title>Looper Music</title>
 <style>
   :root {
-    --bg: #090a0f;
-    --surface: #12141c;
-    --surface-2: #1a1d28;
-    --border: rgba(255,255,255,0.08);
-    --text: #f4f5f8;
-    --muted: #9aa0b4;
-    --accent: #7c5cff;
-    --accent-2: #22d3ee;
+    --bg: #000000;
+    --surface: #0e0e12;
+    --card: #16161c;
+    --card-hover: #1f1f27;
+    --border: rgba(255, 255, 255, 0.07);
+    --text: #f5f5f7;
+    --muted: #8e8e9a;
+    --accent: #a78bfa;
+    --accent-rgb: 167, 139, 250;
     --ok: #34d399;
     --warn: #fbbf24;
-    --radius: 14px;
+    --r-tile: 12px;
+    --r-card: 16px;
+    --r-sheet: 28px;
+    --r-pill: 999px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     height: 100%;
     background: var(--bg);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
     overflow: hidden;
+    -webkit-font-smoothing: antialiased;
   }
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
   input, select {
-    font: inherit;
-    color: var(--text);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 12px;
-    outline: none;
+    font: inherit; color: var(--text); background: var(--card);
+    border: 1px solid var(--border); border-radius: var(--r-tile);
+    padding: 9px 13px; outline: none; transition: border-color 0.15s;
   }
   input:focus, select:focus { border-color: var(--accent); }
 
-  .app { display: grid; grid-template-rows: 58px 1fr 94px; height: 100vh; }
+  /* App Shell */
+  .shell {
+    position: relative;
+    display: grid;
+    grid-template-columns: 224px 1fr;
+    height: 100vh;
+    background:
+      radial-gradient(60% 45% at 75% 0%, rgba(var(--accent-rgb), 0.13), transparent 70%),
+      var(--bg);
+  }
 
+  /* Left Rail (Looper style) */
+  .rail {
+    background: rgba(12, 12, 16, 0.85);
+    border-right: 1px solid var(--border);
+    padding: 18px 12px 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 10px 14px; font-weight: 700; font-size: 18px; letter-spacing: -0.03em;
+  }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #6366f1);
+    display: grid; place-items: center; color: #000; font-weight: 900; font-size: 16px;
+    box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.35);
+  }
+  .rail-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-radius: var(--r-pill);
+    font-size: 14px; font-weight: 600; color: var(--muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .rail-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .rail-item.active {
+    background: rgba(var(--accent-rgb), 0.18);
+    color: #fff;
+  }
+  .rail-sep {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); padding: 14px 14px 4px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Main Scroll Area */
+  .main {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  }
   .topbar {
-    display: flex; align-items: center; gap: 10px; padding: 0 18px;
-    background: rgba(18, 20, 28, 0.94); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 24px 10px; flex-wrap: wrap;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
-  .brand-dot {
-    width: 28px; height: 28px; border-radius: 9px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    display: grid; place-items: center; font-size: 14px; font-weight: 800;
+  .search-pill {
+    flex: 1; max-width: 380px; border-radius: var(--r-pill);
+    background: var(--surface); border: 1px solid var(--border); padding: 9px 16px;
   }
-  .search-wrap { flex: 1; max-width: 380px; margin-left: 10px; }
-  .search-wrap input { width: 100%; }
-  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-  .btn {
-    padding: 7px 12px; border-radius: 10px; background: var(--surface-2);
-    border: 1px solid var(--border); font-size: 12.5px; font-weight: 600;
-    display: inline-flex; align-items: center; gap: 6px;
+  .pill-btn {
+    padding: 8px 15px; border-radius: var(--r-pill);
+    background: var(--card); border: 1px solid var(--border);
+    font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.15s, transform 0.1s;
   }
-  .btn:hover { background: #252938; border-color: rgba(255,255,255,0.18); }
-  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
-  .btn.primary:hover { filter: brightness(1.1); }
-  .pill {
-    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+  .pill-btn:hover { background: var(--card-hover); }
+  .pill-btn:active { transform: scale(0.97); }
+  .pill-btn.primary {
+    background: var(--accent); color: #09090d; border-color: transparent; font-weight: 700;
+  }
+  .pill-btn.primary:hover { filter: brightness(1.08); }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--r-pill);
     background: rgba(255,255,255,0.08); color: var(--muted);
   }
-  .pill.ok { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
-  .pill.warn { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+  .badge.ok { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+  .badge.warn { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
 
-  .main { display: grid; grid-template-columns: 245px 1fr 310px; min-height: 0; }
-  .sidebar {
-    background: var(--surface); border-right: 1px solid var(--border);
-    padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+  .scroll-view {
+    flex: 1; overflow-y: auto; padding: 8px 24px 118px; min-height: 0;
   }
-  .nav-item {
+  .hero-title {
+    font-size: 28px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 4px;
+  }
+  .hero-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 18px; }
+  .sec-head {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 11px; border-radius: 10px; font-size: 13px; font-weight: 600;
-    color: var(--muted); text-align: left;
+    margin: 18px 0 10px;
   }
-  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
-  .nav-item.active { background: rgba(124,92,255,0.18); color: #fff; }
-  .section-label {
-    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--muted); padding: 10px 10px 4px; display: flex; justify-content: space-between; align-items: center;
-  }
-  .connect-box {
-    margin-top: auto; padding: 11px; border-radius: var(--radius);
-    background: var(--surface-2); border: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 7px;
-  }
-  .connect-box input { width: 100%; font-size: 12px; padding: 6px 9px; }
+  .sec-head h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 
-  .content { padding: 18px 22px; overflow-y: auto; min-height: 0; }
-  .content-head {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 14px; gap: 12px; flex-wrap: wrap;
+  /* Filter Chips */
+  .chips { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .chip {
+    padding: 7px 15px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600;
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
   }
-  .content-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-  .song-list { display: flex; flex-direction: column; gap: 4px; }
+  .chip.active { background: #fff; color: #000; border-color: transparent; }
+
+  /* Horizontal Quick Picks & Grids */
+  .h-row {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 12px;
+  }
+  .tile-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-card); padding: 11px; cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .tile-card:hover { background: var(--card); transform: translateY(-2px); }
+  .tile-art {
+    width: 100%; aspect-ratio: 1; border-radius: var(--r-tile);
+    background: var(--card); object-fit: cover; display: grid; place-items: center;
+    font-size: 28px; color: var(--muted); margin-bottom: 9px;
+  }
+
+  /* Song Rows */
+  .song-list { display: flex; flex-direction: column; gap: 3px; }
   .song-row {
-    display: grid; grid-template-columns: 44px 1fr 160px 64px 56px 32px;
-    align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px;
+    display: grid; grid-template-columns: 48px 1fr 160px 72px 54px 34px;
+    align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-tile);
+    transition: background 0.12s;
   }
   .song-row:hover { background: rgba(255,255,255,0.06); }
-  .song-row.playing { background: rgba(124,92,255,0.18); }
-  .art {
-    width: 44px; height: 44px; border-radius: 8px; background: var(--surface-2);
+  .song-row.playing { background: rgba(var(--accent-rgb), 0.16); }
+  .row-art {
+    width: 48px; height: 48px; border-radius: 10px; background: var(--card);
     object-fit: cover; display: grid; place-items: center; color: var(--muted); font-size: 16px;
   }
-  .song-meta { min-width: 0; }
-  .song-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .song-artist, .song-album { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .song-dur { font-size: 12px; color: var(--muted); text-align: right; }
+  .meta { min-width: 0; }
+  .title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
-  .media-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 12px; cursor: pointer; transition: transform 0.12s, background 0.12s;
+  /* Connect & Analyze Cards */
+  .connect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; gap: 11px;
   }
-  .media-card:hover { background: var(--surface-2); transform: translateY(-2px); }
-  .media-card img, .media-card .card-art {
-    width: 100%; aspect-ratio: 1; border-radius: 10px; object-fit: cover;
-    background: var(--surface-2); display: grid; place-items: center; font-size: 28px; color: var(--muted); margin-bottom: 8px;
-  }
-
-  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
   .stat-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-card); padding: 16px;
   }
-  .stat-val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+  .stat-val { font-size: 26px; font-weight: 800; margin-top: 4px; color: var(--accent); }
 
-  .right-panel {
-    background: var(--surface); border-left: 1px solid var(--border);
-    display: flex; flex-direction: column; min-height: 0;
+  /* Floating Mini-Player Pill (Looper signature) */
+  .mini-player {
+    position: fixed;
+    left: 240px; right: 20px; bottom: 14px;
+    height: 76px;
+    background: rgba(20, 20, 26, 0.88);
+    backdrop-filter: blur(24px) saturate(1.4);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 22px;
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: 260px 1fr 250px;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+    z-index: 20;
   }
-  .panel-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); }
-  .panel-tab {
-    padding: 11px 6px; font-size: 12.5px; font-weight: 600; color: var(--muted);
-    border-bottom: 2px solid transparent;
+  .mini-left { display: flex; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
+  .mini-art {
+    width: 50px; height: 50px; border-radius: 12px; background: var(--card);
+    object-fit: cover; display: grid; place-items: center; color: var(--muted); flex-shrink: 0;
   }
-  .panel-tab.active { color: var(--text); border-bottom-color: var(--accent); }
-  .panel-body { flex: 1; overflow-y: auto; padding: 14px; min-height: 0; }
-  .lyric-line { padding: 5px 4px; font-size: 13.5px; line-height: 1.45; color: var(--muted); cursor: pointer; }
-  .lyric-line.active { color: #fff; font-weight: 700; font-size: 14.5px; }
-  .chat-msg { margin-bottom: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
-  .chat-sender { font-size: 11px; color: var(--accent-2); font-weight: 700; margin-bottom: 2px; }
-  .chat-input-row { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--border); }
-  .chat-input-row input { flex: 1; min-width: 0; }
+  .mini-center { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .ctrl-row { display: flex; align-items: center; gap: 12px; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    color: var(--text); transition: background 0.12s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.1); }
+  .icon-btn.active { color: var(--accent); }
+  .play-fab {
+    width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #000;
+    font-weight: 800; display: grid; place-items: center;
+  }
+  .seek-row { width: 100%; max-width: 520px; display: flex; align-items: center; gap: 8px; }
+  .t-lbl { font-size: 11px; color: var(--muted); width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+  canvas.wave { flex: 1; height: 22px; cursor: pointer; display: block; }
+  .mini-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 
-  .player {
-    background: rgba(14, 16, 23, 0.97); border-top: 1px solid var(--border);
-    padding: 10px 18px; display: grid; grid-template-columns: 270px 1fr 270px;
-    align-items: center; gap: 16px;
+  /* Full-Screen Looper Expanded Player Sheet */
+  .expanded-player {
+    position: fixed; inset: 0; z-index: 40;
+    background: #060608;
+    display: none; flex-direction: column;
+    overflow: hidden;
   }
-  .now-playing { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .now-art { width: 54px; height: 54px; border-radius: 10px; background: var(--surface-2); object-fit: cover; flex-shrink: 0; }
-  .controls-col { display: flex; flex-direction: column; align-items: center; gap: 5px; }
-  .controls { display: flex; align-items: center; gap: 12px; }
-  .ctrl-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
-  .ctrl-btn:hover { background: rgba(255,255,255,0.08); }
-  .ctrl-btn.active { color: var(--accent-2); }
-  .play-btn { width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #090a0f; font-weight: 800; display: grid; place-items: center; }
-  .seek-row { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 10px; }
-  .time-lbl { font-size: 11px; color: var(--muted); width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
-  #waveCanvas { flex: 1; height: 26px; cursor: pointer; display: block; }
-  .right-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .expanded-player.open { display: flex; }
+  .exp-bg {
+    position: absolute; inset: -40px;
+    background-size: cover; background-position: center;
+    filter: blur(80px) saturate(1.7) brightness(0.4);
+    opacity: 0.85; pointer-events: none; transition: background-image 0.4s;
+  }
+  .exp-scrim {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 30% 35%, rgba(var(--accent-rgb), 0.18), rgba(0,0,0,0.72) 70%);
+    pointer-events: none;
+  }
+  .exp-inner {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; height: 100%; padding: 20px 32px 28px;
+  }
+  .exp-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .exp-body {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 36px;
+    align-items: center; min-height: 0; max-width: 1120px; width: 100%; margin: 0 auto;
+  }
+  .exp-art-col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .exp-art {
+    width: min(360px, 38vw); aspect-ratio: 1; border-radius: 24px;
+    background: rgba(255,255,255,0.06); object-fit: cover;
+    display: grid; place-items: center; font-size: 64px; color: var(--muted);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.75);
+  }
+  .exp-side {
+    height: min(460px, 65vh); display: flex; flex-direction: column;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 24px; overflow: hidden; backdrop-filter: blur(18px);
+  }
+  .exp-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .exp-tab { padding: 12px; font-weight: 700; font-size: 13px; color: var(--muted); }
+  .exp-tab.active { color: #fff; background: rgba(255,255,255,0.06); }
+  .exp-panel { flex: 1; overflow-y: auto; padding: 18px; }
+  .lyric-line { padding: 7px 4px; font-size: 16px; line-height: 1.5; color: rgba(255,255,255,0.45); cursor: pointer; transition: color 0.15s, transform 0.15s; }
+  .lyric-line.active { color: #fff; font-weight: 800; font-size: 18px; transform: translateX(4px); }
 
+  /* Chat */
+  .chat-msg { padding: 9px 12px; border-radius: 12px; background: var(--card); font-size: 13px; margin-bottom: 8px; }
+  .chat-sender { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 2px; }
+
+  /* Modal */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
-    display: none; place-items: center; z-index: 50;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    display: none; place-items: center; z-index: 60;
   }
   .modal-bg.open { display: grid; }
   .modal {
-    width: min(460px, 92vw); background: var(--surface); border: 1px solid var(--border);
-    border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    width: min(440px, 92vw); background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r-sheet); padding: 22px; display: flex; flex-direction: column; gap: 12px;
   }
   .empty-state {
-    padding: 36px 20px; text-align: center; color: var(--muted); background: var(--surface);
-    border: 1px dashed var(--border); border-radius: var(--radius); line-height: 1.6;
+    padding: 40px 20px; text-align: center; color: var(--muted);
+    background: var(--surface); border: 1px dashed var(--border); border-radius: var(--r-card); line-height: 1.65;
   }
-  @media (max-width: 980px) {
-    .main { grid-template-columns: 200px 1fr; }
-    .right-panel { display: none; }
-    .player { grid-template-columns: 1fr 1.4fr 180px; }
-    .song-album { display: none; }
-    .song-row { grid-template-columns: 44px 1fr 60px 52px 28px; }
+
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 1fr; }
+    .rail { display: none; }
+    .mini-player { left: 12px; right: 12px; grid-template-columns: 1fr auto; }
+    .mini-right { display: none; }
+    .connect-grid, .exp-body { grid-template-columns: 1fr; }
+    .song-row { grid-template-columns: 48px 1fr 64px 34px; }
+    .song-album, .song-dur { display: none; }
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="topbar">
+<div class="shell">
+  <aside class="rail">
     <div class="brand">
-      <div class="brand-dot">L</div>
-      <span>Looper PC</span>
-      <span id="connPill" class="pill">Offline PC Mode</span>
+      <div class="brand-mark">L</div>
+      <span>Looper</span>
     </div>
-    <div class="search-wrap">
-      <input id="searchInput" type="search" placeholder="Search songs, artists, albums...">
+    <button class="rail-item active" data-nav="home">Home</button>
+    <button class="rail-item" data-nav="library">Library <span id="libCount" class="badge">0</span></button>
+    <button class="rail-item" data-nav="connect">Connect <span id="connDot" class="badge">Off</span></button>
+    <button class="rail-item" data-nav="analyze">Analyze</button>
+
+    <div class="rail-sep">
+      <span>Playlists</span>
+      <button id="newPlaylistBtn" style="color:var(--accent);font-size:12px;font-weight:700">+ New</button>
     </div>
-    <div class="top-actions">
-      <button id="aiMixBtn" class="btn">✦ AI Mix</button>
-      <button id="pickFolderBtn" class="btn primary">+ PC Music Folder</button>
-      <button id="reconnectFolderBtn" class="btn" style="display:none">Reconnect Folder</button>
-    </div>
-  </header>
+    <div id="playlistNav"></div>
+  </aside>
 
   <div class="main">
-    <aside class="sidebar">
-      <button class="nav-item active" data-tab="all">All Songs <span id="countAll" class="pill">0</span></button>
-      <button class="nav-item" data-tab="pc">PC Local <span id="countPc" class="pill">0</span></button>
-      <button class="nav-item" data-tab="albums">Albums <span id="countAlbums" class="pill">0</span></button>
-      <button class="nav-item" data-tab="artists">Artists <span id="countArtists" class="pill">0</span></button>
-      <button class="nav-item" data-tab="analyze">Analyze &amp; Stats</button>
-      <button class="nav-item" data-tab="phone">Phone Library <span id="countPhone" class="pill">0</span></button>
-
-      <div class="section-label">
-        <span>Playlists</span>
-        <button id="newPlaylistBtn" style="color:var(--accent-2);font-size:12px">+ New</button>
+    <header class="topbar">
+      <input id="searchInput" class="search-pill" type="search" placeholder="Search songs, artists, albums...">
+      <div class="top-actions">
+        <button id="aiMixBtn" class="pill-btn">✦ AI Mix</button>
+        <button id="pickFolderBtn" class="pill-btn primary">+ PC Music Folder</button>
+        <button id="reconnectFolderBtn" class="pill-btn" style="display:none">Reconnect Folder</button>
       </div>
-      <div id="playlistNav"></div>
-
-      <div class="connect-box">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:12.5px">Looper Connect (v4.0)</strong>
-          <span id="modeBadge" class="pill">PC Speaker</span>
-        </div>
-        <input id="hostInput" placeholder="Phone IP:Port or QR link">
-        <input id="pinInput" placeholder="6-digit Connect PIN" maxlength="6" inputmode="numeric">
-        <button id="connectBtn" class="btn primary" style="justify-content:center">Pair &amp; Connect</button>
-        <button id="pullPhoneBtn" class="btn" style="justify-content:center;display:none">Pull Queue to PC</button>
-        <button id="toggleOutputBtn" class="btn" style="justify-content:center;display:none">Switch to Remote Phone</button>
-      </div>
-    </aside>
-
-    <main class="content">
-      <div class="content-head">
-        <div>
-          <div id="viewTitle" class="content-title">All Songs</div>
-          <div id="viewSubtitle" style="font-size:12.5px;color:var(--muted);margin-top:2px">100% offline PC playback + Looper Connect ready.</div>
-        </div>
-        <div style="display:flex;gap:8px">
-          <button id="playAllBtn" class="btn">Play All</button>
-        </div>
-      </div>
-      <div id="contentArea"></div>
-    </main>
-
-    <aside class="right-panel">
-      <div class="panel-tabs">
-        <button class="panel-tab active" data-panel="lyrics">Lyrics</button>
-        <button class="panel-tab" data-panel="queue">Queue</button>
-        <button class="panel-tab" data-panel="chat">Chat</button>
-      </div>
-      <div id="panelBody" class="panel-body"></div>
-      <div id="chatBar" class="chat-input-row" style="display:none">
-        <input id="chatInput" placeholder="Message Connect group...">
-        <button id="sendChatBtn" class="btn primary">Send</button>
-      </div>
-    </aside>
+    </header>
+    <div id="scrollView" class="scroll-view"></div>
   </div>
-
-  <footer class="player">
-    <div class="now-playing">
-      <img id="nowArt" class="now-art" alt="" style="display:none">
-      <div id="nowArtFallback" class="now-art" style="display:grid;place-items:center;color:var(--muted)">♪</div>
-      <div class="song-meta">
-        <div id="nowTitle" class="song-title">Nothing playing</div>
-        <div id="nowArtist" class="song-artist">Pick a song to start</div>
-        <div id="nowBadge" class="pill" style="display:none;margin-top:3px;width:fit-content"></div>
-      </div>
-    </div>
-
-    <div class="controls-col">
-      <div class="controls">
-        <button id="shuffleBtn" class="ctrl-btn" title="Shuffle">⇄</button>
-        <button id="prevBtn" class="ctrl-btn" title="Previous">⏮</button>
-        <button id="playBtn" class="play-btn" title="Play / Pause">▶</button>
-        <button id="nextBtn" class="ctrl-btn" title="Next">⏭</button>
-        <button id="repeatBtn" class="ctrl-btn" title="Repeat">↻</button>
-      </div>
-      <div class="seek-row">
-        <span id="curTime" class="time-lbl">0:00</span>
-        <canvas id="waveCanvas" width="460" height="26"></canvas>
-        <span id="totTime" class="time-lbl">0:00</span>
-      </div>
-    </div>
-
-    <div class="right-controls">
-      <select id="waveStyleSelect" title="Progress Bar Style" style="font-size:11.5px;padding:4px 8px">
-        <option value="glowWave">Glow Wave</option>
-        <option value="colourWave">Colour Wave</option>
-        <option value="prismWave">Prism Wave</option>
-        <option value="wave">Classic Wave</option>
-        <option value="flat">Flat</option>
-      </select>
-      <input id="volSlider" type="range" min="0" max="1" step="0.02" value="0.9" style="width:86px;padding:0">
-    </div>
-  </footer>
 </div>
 
+<!-- Floating Looper Mini-Player -->
+<div class="mini-player">
+  <div id="openExpandBtn" class="mini-left" title="Open Now Playing">
+    <img id="miniArt" class="mini-art" alt="" style="display:none">
+    <div id="miniArtFb" class="mini-art">♪</div>
+    <div class="meta">
+      <div id="miniTitle" class="title">Not Playing</div>
+      <div id="miniArtist" class="sub">Pick a song or connect phone</div>
+    </div>
+  </div>
+
+  <div class="mini-center">
+    <div class="ctrl-row">
+      <button id="shuffleBtn" class="icon-btn" title="Shuffle">⇄</button>
+      <button id="prevBtn" class="icon-btn" title="Previous">⏮</button>
+      <button id="playBtn" class="play-fab" title="Play / Pause">▶</button>
+      <button id="nextBtn" class="icon-btn" title="Next">⏭</button>
+      <button id="repeatBtn" class="icon-btn" title="Repeat">↻</button>
+    </div>
+    <div class="seek-row">
+      <span id="curTime" class="t-lbl">0:00</span>
+      <canvas id="waveCanvas" class="wave" width="460" height="22"></canvas>
+      <span id="totTime" class="t-lbl">0:00</span>
+    </div>
+  </div>
+
+  <div class="mini-right">
+    <span id="outputBadge" class="badge">PC</span>
+    <select id="waveStyleSelect" title="Progress Bar Style" style="font-size:11.5px;padding:5px 9px;border-radius:999px">
+      <option value="glowWave">Glow Wave</option>
+      <option value="colourWave">Colour Wave</option>
+      <option value="prismWave">Prism Wave</option>
+      <option value="wave">Classic Wave</option>
+      <option value="flat">Flat</option>
+    </select>
+    <input id="volSlider" type="range" min="0" max="1" step="0.02" value="0.9" style="width:76px;padding:0">
+  </div>
+</div>
+
+<!-- Looper Full-Screen Expanded Player -->
+<div id="expandedPlayer" class="expanded-player">
+  <div id="expBg" class="exp-bg"></div>
+  <div class="exp-scrim"></div>
+  <div class="exp-inner">
+    <div class="exp-top">
+      <span id="expSourceBadge" class="badge">Playing on PC</span>
+      <button id="closeExpandBtn" class="pill-btn">✕ Close</button>
+    </div>
+    <div class="exp-body">
+      <div class="exp-art-col">
+        <img id="expArt" class="exp-art" alt="" style="display:none">
+        <div id="expArtFb" class="exp-art">♪</div>
+        <div style="text-align:center;max-width:360px">
+          <div id="expTitle" style="font-size:22px;font-weight:800;letter-spacing:-0.02em">Not Playing</div>
+          <div id="expArtist" style="font-size:14px;color:var(--muted);margin-top:4px">Pick a track</div>
+        </div>
+        <div class="seek-row" style="max-width:380px">
+          <span id="expCur" class="t-lbl">0:00</span>
+          <canvas id="expWaveCanvas" class="wave" width="380" height="26"></canvas>
+          <span id="expTot" class="t-lbl">0:00</span>
+        </div>
+        <div class="ctrl-row" style="gap:18px">
+          <button id="expPrev" class="icon-btn" style="font-size:18px">⏮</button>
+          <button id="expPlay" class="play-fab" style="width:52px;height:52px;font-size:18px">▶</button>
+          <button id="expNext" class="icon-btn" style="font-size:18px">⏭</button>
+        </div>
+      </div>
+
+      <div class="exp-side">
+        <div class="exp-tabs">
+          <button class="exp-tab active" data-exptab="lyrics">Lyrics</button>
+          <button class="exp-tab" data-exptab="queue">Up Next</button>
+        </div>
+        <div id="expPanel" class="exp-panel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AI Mix (BYOK) Modal -->
 <div id="aiModal" class="modal-bg">
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong style="font-size:16px">✦ AI Mix (BYOK)</strong>
-      <button id="closeAiBtn" class="pill">✕</button>
+      <strong style="font-size:17px">✦ AI Mix (BYOK)</strong>
+      <button id="closeAiBtn" class="badge">✕</button>
     </div>
     <select id="aiProvider">
       <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
       <option value="groq">Groq (llama-3.3-70b-versatile)</option>
       <option value="openai">OpenAI (gpt-4o-mini)</option>
     </select>
-    <input id="aiKeyInput" type="password" placeholder="Paste your API key (saved locally in browser)">
-    <input id="aiPromptInput" placeholder="Describe your vibe (e.g. late night chill, workout energy)">
+    <input id="aiKeyInput" type="password" placeholder="Paste API key (stored locally in browser)">
+    <input id="aiPromptInput" placeholder="Describe your mood or vibe...">
     <div id="aiStatus" style="font-size:12px;color:var(--muted)"></div>
-    <button id="runAiBtn" class="btn primary" style="justify-content:center">Generate &amp; Play Queue</button>
+    <button id="runAiBtn" class="pill-btn primary" style="justify-content:center">Generate &amp; Play Queue</button>
   </div>
 </div>
 
@@ -332,13 +445,13 @@
     pcSongs: [],
     pcLrcMap: new Map(),
     phoneSongs: [],
-    phonePlaylists: [],
     pcPlaylists: JSON.parse(localStorage.getItem('looper_pc_playlists') || '[]'),
     stats: JSON.parse(localStorage.getItem('looper_pc_stats') || '{"totalPlays":0,"totalMs":0,"songs":{}}'),
-    activeTab: 'all',
-    activeFilter: null,
+    nav: 'home',       // home | library | connect | analyze | playlist
+    libFilter: 'songs',// songs | albums | artists | phone
+    detailFilter: null,
     activePlaylistId: null,
-    activePanel: 'lyrics',
+    expTab: 'lyrics',
     query: '',
     queue: [],
     queueIndex: -1,
@@ -347,8 +460,6 @@
     remoteMode: false,
     ws: null,
     connected: false,
-    sessionToken: localStorage.getItem('looper_web_token') || '',
-    phoneOrigin: '',
     phoneSnapshot: null,
     lyrics: [],
     plainLyrics: '',
@@ -356,6 +467,7 @@
     wavePhase: 0,
     waveStyle: localStorage.getItem('looper_wave_style') || 'glowWave',
     lastTickAt: 0,
+    accentHex: '#a78bfa',
   };
 
   el('waveStyleSelect').value = state.waveStyle;
@@ -364,7 +476,7 @@
     localStorage.setItem('looper_wave_style', state.waveStyle);
   };
 
-  // IndexedDB folder handle
+  // IndexedDB
   function openDb() {
     return new Promise((res, rej) => {
       const r = indexedDB.open('looper_web_db', 1);
@@ -373,46 +485,63 @@
       r.onerror = () => rej(r.error);
     });
   }
-  async function saveFolderHandle(handle) {
-    try {
-      const db = await openDb();
-      db.transaction('handles', 'readwrite').objectStore('handles').put(handle, 'pc_music_dir');
-    } catch {}
+  async function saveFolderHandle(h) {
+    try { (await openDb()).transaction('handles', 'readwrite').objectStore('handles').put(h, 'pc_music_dir'); } catch {}
   }
   async function loadFolderHandle() {
     try {
       const db = await openDb();
       return await new Promise(res => {
         const req = db.transaction('handles', 'readonly').objectStore('handles').get('pc_music_dir');
-        req.onsuccess = () => res(req.result || null);
-        req.onerror = () => res(null);
+        req.onsuccess = () => res(req.result || null); req.onerror = () => res(null);
       });
     } catch { return null; }
   }
 
   const norm = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const baseNoExt = name => name.replace(/\.[^.]+$/, '').toLowerCase();
-  function fmtTime(sec) {
-    if (!isFinite(sec) || sec < 0) return '0:00';
-    const s = Math.floor(sec), m = Math.floor(s / 60), r = s % 60;
-    return `${m}:${r < 10 ? '0' : ''}${r}`;
-  }
-  function escapeHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const baseNoExt = n => n.replace(/\.[^.]+$/, '').toLowerCase();
+  const fmtTime = sec => (!isFinite(sec) || sec < 0) ? '0:00' : `${Math.floor(sec / 60)}:${Math.floor(sec % 60).toString().padStart(2, '0')}`;
+  const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // Extract dominant color from cover art for Looper dynamic theming
+  function updateThemeFromArt(artUrl) {
+    if (!artUrl) {
+      document.documentElement.style.setProperty('--accent', '#a78bfa');
+      document.documentElement.style.setProperty('--accent-rgb', '167, 139, 250');
+      state.accentHex = '#a78bfa';
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+        const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, 16, 16);
+        const d = cx.getImageData(0, 0, 16, 16).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] + d[i+1] + d[i+2] > 90) { r += d[i]; g += d[i+1]; b += d[i+2]; n++; }
+        }
+        if (n) {
+          r = Math.min(255, Math.round((r / n) * 1.15 + 30));
+          g = Math.min(255, Math.round((g / n) * 1.15 + 30));
+          b = Math.min(255, Math.round((b / n) * 1.15 + 30));
+          state.accentHex = `rgb(${r},${g},${b})`;
+          document.documentElement.style.setProperty('--accent', state.accentHex);
+          document.documentElement.style.setProperty('--accent-rgb', `${r}, ${g}, ${b}`);
+        }
+      } catch {}
+    };
+    img.src = artUrl;
   }
 
+  // Fixed UTF-16BE / UTF-16LE / UTF-8 ID3v2 + FLAC tag reader
   function decodeId3Text(bytes, enc) {
     if (!bytes || !bytes.length) return '';
     if (enc === 1 || enc === 2) {
-      let start = 0;
-      let codec = enc === 2 ? 'utf-16be' : 'utf-16le';
-      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
-        codec = 'utf-16le';
-        start = 2;
-      } else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
-        codec = 'utf-16be';
-        start = 2;
-      }
+      let start = 0, codec = enc === 2 ? 'utf-16be' : 'utf-16le';
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) { codec = 'utf-16le'; start = 2; }
+      else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) { codec = 'utf-16be'; start = 2; }
       let slice = bytes.subarray(start);
       if (slice.length % 2 === 1) slice = slice.subarray(0, slice.length - 1);
       return new TextDecoder(codec).decode(slice);
@@ -424,16 +553,11 @@
     const cleanName = file.name.replace(AUDIO_EXTS, '');
     let title = cleanName, artist = 'Unknown Artist', album = 'PC Folder', artUrl = null;
     const parts = cleanName.split(' - ');
-    if (parts.length >= 2) {
-      artist = parts[0].trim();
-      title = parts.slice(1).join(' - ').trim();
-    }
+    if (parts.length >= 2) { artist = parts[0].trim(); title = parts.slice(1).join(' - ').trim(); }
     try {
       const head = new Uint8Array(await file.slice(0, Math.min(file.size, 262144)).arrayBuffer());
-      // ID3v2 (MP3)
       if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) {
-        const ver = head[3];
-        const flags = head[5];
+        const ver = head[3], flags = head[5];
         const size = ((head[6] & 0x7f) << 21) | ((head[7] & 0x7f) << 14) | ((head[8] & 0x7f) << 7) | (head[9] & 0x7f);
         let off = 10;
         if (flags & 0x40) {
@@ -454,63 +578,44 @@
           const frame = head.subarray(off, off + fSize);
           if (id === 'TIT2' || id === 'TPE1' || id === 'TALB') {
             const txt = decodeId3Text(frame.subarray(1), frame[0]).replace(/\0/g, '').trim();
-            if (txt) {
-              if (id === 'TIT2') title = txt;
-              else if (id === 'TPE1') artist = txt;
-              else album = txt;
-            }
+            if (txt) { if (id === 'TIT2') title = txt; else if (id === 'TPE1') artist = txt; else album = txt; }
           } else if (id === 'APIC' && !artUrl) {
-            const enc = frame[0];
-            let p = 1;
+            const enc = frame[0]; let p = 1;
             while (p < frame.length && frame[p] !== 0) p++;
             const mime = new TextDecoder().decode(frame.subarray(1, p)) || 'image/jpeg';
             p += 2;
-            if (enc === 1 || enc === 2) {
-              while (p + 1 < frame.length && !(frame[p] === 0 && frame[p+1] === 0)) p += 2;
-              p += 2;
-            } else {
-              while (p < frame.length && frame[p] !== 0) p++;
-              p += 1;
-            }
+            if (enc === 1 || enc === 2) { while (p + 1 < frame.length && !(frame[p] === 0 && frame[p+1] === 0)) p += 2; p += 2; }
+            else { while (p < frame.length && frame[p] !== 0) p++; p += 1; }
             if (p < frame.length) artUrl = URL.createObjectURL(new Blob([frame.subarray(p)], { type: mime }));
           }
           off += fSize;
         }
       } else if (head[0] === 0x66 && head[1] === 0x4C && head[2] === 0x61 && head[3] === 0x43) {
-        // FLAC metadata blocks (VORBIS_COMMENT=4, PICTURE=6)
         let off = 4, last = false;
         while (!last && off + 4 <= head.length) {
-          const hdr = head[off];
-          last = (hdr & 0x80) !== 0;
-          const bType = hdr & 0x7f;
-          const bLen = (head[off+1] << 16) | (head[off+2] << 8) | head[off+3];
-          off += 4;
-          if (off + bLen > head.length) break;
+          const hdr = head[off]; last = (hdr & 0x80) !== 0;
+          const bType = hdr & 0x7f, bLen = (head[off+1] << 16) | (head[off+2] << 8) | head[off+3];
+          off += 4; if (off + bLen > head.length) break;
           const blk = head.subarray(off, off + bLen);
           if (bType === 4 && blk.length >= 8) {
             const dv = new DataView(blk.buffer, blk.byteOffset, blk.byteLength);
             let p = 4 + dv.getUint32(0, true);
             if (p + 4 <= blk.length) {
-              const count = dv.getUint32(p, true);
-              p += 4;
+              const count = dv.getUint32(p, true); p += 4;
               for (let i = 0; i < count && p + 4 <= blk.length; i++) {
                 const len = dv.getUint32(p, true); p += 4;
                 if (p + len > blk.length) break;
-                const kv = new TextDecoder().decode(blk.subarray(p, p + len));
-                p += len;
+                const kv = new TextDecoder().decode(blk.subarray(p, p + len)); p += len;
                 const eq = kv.indexOf('=');
                 if (eq > 0) {
                   const k = kv.slice(0, eq).toUpperCase(), v = kv.slice(eq + 1).trim();
-                  if (k === 'TITLE' && v) title = v;
-                  else if (k === 'ARTIST' && v) artist = v;
-                  else if (k === 'ALBUM' && v) album = v;
+                  if (k === 'TITLE' && v) title = v; else if (k === 'ARTIST' && v) artist = v; else if (k === 'ALBUM' && v) album = v;
                 }
               }
             }
           } else if (bType === 6 && !artUrl && blk.length > 32) {
             const dv = new DataView(blk.buffer, blk.byteOffset, blk.byteLength);
-            let p = 4;
-            const mLen = dv.getUint32(p, true); p += 4;
+            let p = 4; const mLen = dv.getUint32(p, true); p += 4;
             const mime = new TextDecoder().decode(blk.subarray(p, p + mLen)) || 'image/jpeg'; p += mLen;
             const dLen = dv.getUint32(p, true); p += 4 + dLen + 16;
             const picLen = dv.getUint32(p, true); p += 4;
@@ -521,57 +626,38 @@
       }
     } catch {}
     return {
-      id: `pc:${file.name}:${file.size}`,
-      source: 'pc',
-      title,
-      artist,
-      album,
-      durationMs: 0,
-      file,
-      baseKey: baseNoExt(file.name),
-      artUrl,
-      key: `${norm(title)}|${norm(artist)}`,
+      id: `pc:${file.name}:${file.size}`, source: 'pc', title, artist, album,
+      durationMs: 0, file, baseKey: baseNoExt(file.name), artUrl, key: `${norm(title)}|${norm(artist)}`,
     };
   }
 
-  async function scanDirectoryHandle(dirHandle) {
+  async function scanDirectoryHandle(dh) {
     const files = [];
-    async function walk(dh) {
-      for await (const entry of dh.values()) {
-        if (entry.kind === 'file' && (AUDIO_EXTS.test(entry.name) || /\.lrc$/i.test(entry.name))) {
-          files.push(await entry.getFile());
-        } else if (entry.kind === 'directory') {
-          await walk(entry);
-        }
+    async function walk(d) {
+      for await (const e of d.values()) {
+        if (e.kind === 'file' && (AUDIO_EXTS.test(e.name) || /\.lrc$/i.test(e.name))) files.push(await e.getFile());
+        else if (e.kind === 'directory') await walk(e);
       }
     }
-    await walk(dirHandle);
-    await loadPcFiles(files);
+    await walk(dh); await loadPcFiles(files);
   }
-
   async function loadPcFiles(files) {
     state.pcLrcMap.clear();
     const songs = [];
     for (const f of files) {
-      if (/\.lrc$/i.test(f.name)) {
-        state.pcLrcMap.set(baseNoExt(f.name), await f.text());
-      } else if (AUDIO_EXTS.test(f.name)) {
-        songs.push(await parseAudioMeta(f));
-      }
+      if (/\.lrc$/i.test(f.name)) state.pcLrcMap.set(baseNoExt(f.name), await f.text());
+      else if (AUDIO_EXTS.test(f.name)) songs.push(await parseAudioMeta(f));
     }
     songs.sort((a, b) => a.title.localeCompare(b.title));
-    state.pcSongs = songs;
-    renderAll();
+    state.pcSongs = songs; render();
   }
 
   el('pickFolderBtn').onclick = async () => {
     if (window.showDirectoryPicker) {
       try {
         const dh = await window.showDirectoryPicker({ mode: 'read' });
-        await saveFolderHandle(dh);
-        el('reconnectFolderBtn').style.display = 'none';
-        await scanDirectoryHandle(dh);
-        return;
+        await saveFolderHandle(dh); el('reconnectFolderBtn').style.display = 'none';
+        await scanDirectoryHandle(dh); return;
       } catch (e) { if (e.name === 'AbortError') return; }
     }
     el('fallbackDirInput').click();
@@ -579,58 +665,36 @@
   el('fallbackDirInput').onchange = e => loadPcFiles(Array.from(e.target.files || []));
   el('reconnectFolderBtn').onclick = async () => {
     const dh = await loadFolderHandle();
-    if (!dh) return;
-    if ((await dh.requestPermission({ mode: 'read' })) === 'granted') {
-      el('reconnectFolderBtn').style.display = 'none';
-      await scanDirectoryHandle(dh);
+    if (dh && (await dh.requestPermission({ mode: 'read' })) === 'granted') {
+      el('reconnectFolderBtn').style.display = 'none'; await scanDirectoryHandle(dh);
     }
   };
 
-  // Stock 4.0.0 Looper Connect (Ed25519 + X25519 over /pair & /ws)
-  function b64Encode(bytes) {
-    let bin = '';
-    const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
-    return btoa(bin);
-  }
-  function b64Decode(str) {
-    const normStr = str.replace(/-/g, '+').replace(/_/g, '/');
-    const pad = normStr.length % 4 ? normStr + '='.repeat(4 - (normStr.length % 4)) : normStr;
-    const bin = atob(pad);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-
+  // Stock v4.0.0 Looper Connect (Ed25519 + X25519)
+  const b64Enc = b => btoa(String.fromCharCode(...(b instanceof Uint8Array ? b : new Uint8Array(b))));
   async function getOrCreateIdentity() {
     let saved = JSON.parse(localStorage.getItem('looper_connect_identity') || 'null');
-    if (saved && saved.deviceId && saved.edPrivJwk && saved.edPubB64 && saved.xPubB64) {
+    if (saved?.deviceId && saved?.edPrivJwk && saved?.edPubB64 && saved?.xPubB64) {
       const edPriv = await crypto.subtle.importKey('jwk', saved.edPrivJwk, { name: 'Ed25519' }, true, ['sign']);
       return { ...saved, edPriv };
     }
     const edPair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
     const xPair = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
-    const edRaw = new Uint8Array(await crypto.subtle.exportKey('raw', edPair.publicKey));
-    const xRaw = new Uint8Array(await crypto.subtle.exportKey('raw', xPair.publicKey));
+    const edPubB64 = b64Enc(new Uint8Array(await crypto.subtle.exportKey('raw', edPair.publicKey)));
+    const xPubB64 = b64Enc(new Uint8Array(await crypto.subtle.exportKey('raw', xPair.publicKey)));
     const edPrivJwk = await crypto.subtle.exportKey('jwk', edPair.privateKey);
-    const rnd = crypto.getRandomValues(new Uint8Array(12));
-    const deviceId = 'web-' + Array.from(rnd).map(b => b.toString(16).padStart(2, '0')).join('');
-    saved = { deviceId, edPrivJwk, edPubB64: b64Encode(edRaw), xPubB64: b64Encode(xRaw) };
+    const deviceId = 'web-' + Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
+    saved = { deviceId, edPrivJwk, edPubB64, xPubB64 };
     localStorage.setItem('looper_connect_identity', JSON.stringify(saved));
     return { ...saved, edPriv: edPair.privateKey };
   }
-
-  function parseHostAndPin(rawHost, rawPin) {
-    let host = (rawHost || '').trim();
-    let pin = (rawPin || '').trim();
+  function parseHostPin(rawHost, rawPin) {
+    let host = (rawHost || '').trim(), pin = (rawPin || '').trim();
     if (host.startsWith('looper://') || host.includes('?')) {
       try {
         const u = new URL(host.replace(/^looper:\/\//i, 'http://'));
-        const h = u.searchParams.get('host');
-        const p = u.searchParams.get('port');
-        const qPin = u.searchParams.get('pin');
-        if (h && p) host = `${h}:${p}`;
-        if (qPin && !pin) pin = qPin;
+        if (u.searchParams.get('host') && u.searchParams.get('port')) host = `${u.searchParams.get('host')}:${u.searchParams.get('port')}`;
+        if (u.searchParams.get('pin') && !pin) pin = u.searchParams.get('pin');
       } catch {}
     } else if (host.startsWith('{')) {
       try {
@@ -639,193 +703,99 @@
         if (j.pin && !pin) pin = String(j.pin);
       } catch {}
     }
-    host = host.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-    return { host, pin };
+    return { host: host.replace(/^https?:\/\//i, '').replace(/\/+$/, ''), pin };
   }
 
-  async function pairThenConnect() {
-    const { host, pin } = parseHostAndPin(el('hostInput').value, el('pinInput').value);
-    if (!host) { el('connPill').textContent = 'Enter Phone IP:Port'; el('connPill').className = 'pill warn'; return; }
-    el('hostInput').value = host;
-    if (pin) el('pinInput').value = pin;
+  async function pairAndConnect(rawHost, rawPin) {
+    const { host, pin } = parseHostPin(rawHost, rawPin);
+    if (!host) return;
     localStorage.setItem('looper_web_host', host);
-    state.phoneOrigin = 'http://' + host;
-
     let id;
-    try {
-      id = await getOrCreateIdentity();
-    } catch (e) {
-      el('connPill').textContent = 'Use Chrome/Edge 113+ for Ed25519';
-      el('connPill').className = 'pill warn';
-      return;
-    }
+    try { id = await getOrCreateIdentity(); }
+    catch { el('connDot').textContent = 'Need Chrome/Edge 113+'; el('connDot').className = 'badge warn'; return; }
 
     if (pin) {
-      el('connPill').textContent = 'Pairing...';
-      el('connPill').className = 'pill warn';
+      el('connDot').textContent = 'Pairing'; el('connDot').className = 'badge warn';
       try {
         await new Promise((resolve, reject) => {
           const pws = new WebSocket(`ws://${host}/pair`);
           pws.onopen = () => pws.send(JSON.stringify({
-            type: 'hello',
-            deviceId: id.deviceId,
-            name: 'Looper PC Web',
-            platform: 'windows',
-            ed25519PublicKey: id.edPubB64,
-            x25519PublicKey: id.xPubB64,
-            pin,
+            type: 'hello', deviceId: id.deviceId, name: 'Looper PC Web', platform: 'windows',
+            ed25519PublicKey: id.edPubB64, x25519PublicKey: id.xPubB64, pin,
           }));
           pws.onmessage = async ev => {
-            const msg = JSON.parse(ev.data);
-            if (msg.type === 'challenge') {
-              const transcript = new TextEncoder().encode(JSON.stringify([
-                'looper-connect-pair-v1',
-                msg.nonce,
-                msg.deviceId,
-                id.deviceId,
-                msg.ed25519PublicKey,
-                id.edPubB64,
-                msg.x25519PublicKey,
-                id.xPubB64,
-              ]));
-              const sig = await crypto.subtle.sign('Ed25519', id.edPriv, transcript);
-              pws.send(JSON.stringify({ type: 'prove', deviceId: id.deviceId, signature: b64Encode(sig) }));
-            } else if (msg.type === 'paired') {
-              pws.close();
-              resolve();
-            }
+            const m = JSON.parse(ev.data);
+            if (m.type === 'challenge') {
+              const t = new TextEncoder().encode(JSON.stringify(['looper-connect-pair-v1', m.nonce, m.deviceId, id.deviceId, m.ed25519PublicKey, id.edPubB64, m.x25519PublicKey, id.xPubB64]));
+              pws.send(JSON.stringify({ type: 'prove', deviceId: id.deviceId, signature: b64Enc(await crypto.subtle.sign('Ed25519', id.edPriv, t)) }));
+            } else if (m.type === 'paired') { pws.close(); resolve(); }
           };
-          pws.onerror = () => reject(new Error('Pair socket error'));
+          pws.onerror = () => reject(new Error('Socket error'));
           pws.onclose = ev => { if (!ev.wasClean && ev.reason) reject(new Error(ev.reason)); };
         });
-      } catch (e) {
-        el('connPill').textContent = 'Pair failed: ' + (e.message || 'Check IP/PIN');
-        el('connPill').className = 'pill warn';
-        return;
-      }
+      } catch (e) { el('connDot').textContent = 'Pair Err'; el('connDot').className = 'badge warn'; return; }
     }
-    openAuthenticatedWs(host, id);
+    openWs(host, id);
   }
 
-  function openAuthenticatedWs(host, id) {
+  function openWs(host, id) {
     if (state.ws) try { state.ws.close(); } catch {}
     const ws = new WebSocket(`ws://${host}/ws?deviceId=${encodeURIComponent(id.deviceId)}`);
-    state.ws = ws;
-    el('connPill').textContent = 'Connecting...';
-    el('connPill').className = 'pill warn';
-
+    state.ws = ws; el('connDot').textContent = '...';
     ws.onmessage = async ev => {
-      const msg = JSON.parse(ev.data);
-      if (msg.type === 'challenge') {
-        const clientMsg = new TextEncoder().encode(`looper-connect-ws-client-v1|${msg.nonce}|${id.deviceId}|${msg.deviceId}`);
-        const sig = await crypto.subtle.sign('Ed25519', id.edPriv, clientMsg);
-        ws.send(JSON.stringify({ type: 'auth', deviceId: id.deviceId, signature: b64Encode(sig) }));
-      } else if (msg.type === 'auth_ok') {
-        state.connected = true;
-        el('connPill').textContent = 'Connected to Phone';
-        el('connPill').className = 'pill ok';
-        el('toggleOutputBtn').style.display = 'inline-flex';
-        el('pullPhoneBtn').style.display = 'inline-flex';
+      const m = JSON.parse(ev.data);
+      if (m.type === 'challenge') {
+        const cm = new TextEncoder().encode(`looper-connect-ws-client-v1|${m.nonce}|${id.deviceId}|${m.deviceId}`);
+        ws.send(JSON.stringify({ type: 'auth', deviceId: id.deviceId, signature: b64Enc(await crypto.subtle.sign('Ed25519', id.edPriv, cm)) }));
+      } else if (m.type === 'auth_ok') {
+        state.connected = true; el('connDot').textContent = 'On'; el('connDot').className = 'badge ok';
         ws.send(JSON.stringify({ type: 'request_snapshot' }));
-      } else if (msg.type === 'state_snapshot' || msg.type === 'command_result') {
-        const snap = msg.snapshot || msg;
-        state.phoneSnapshot = snap;
-        ingestPhoneSnapshotTracks(snap);
-        if (state.remoteMode) syncRemoteNowPlaying();
-      } else if (msg.type === 'handoff') {
-        const snap = msg.snapshot || msg;
-        state.phoneSnapshot = snap;
-        ingestPhoneSnapshotTracks(snap, true);
-      } else if (msg.type === 'track_media' && msg.media) {
-        const m = msg.media;
-        if (m.lrcText || m.plainLyrics) parseLyrics(m.lrcText || '', m.plainLyrics || '');
-        if (m.artworkBase64) {
-          const url = `data:${m.artworkMime || 'image/jpeg'};base64,${m.artworkBase64}`;
-          el('nowArt').src = url; el('nowArt').style.display = 'block'; el('nowArtFallback').style.display = 'none';
-        }
-      } else if (msg.type === 'position_sync') {
-        if (state.phoneSnapshot) {
-          state.phoneSnapshot.positionMs = msg.positionMs;
-          state.phoneSnapshot.isPlaying = msg.isPlaying;
-          if (state.remoteMode) syncRemoteNowPlaying();
-        }
-      } else if (msg.type === 'chat_message' || msg.type === 'group_chat') {
-        state.chat.push(msg.message || msg);
-        if (state.activePanel === 'chat') renderRightPanel();
-      } else if (msg.type === 'ping') {
-        ws.send(JSON.stringify({ type: 'pong' }));
-      }
+        render();
+      } else if (m.type === 'state_snapshot' || m.type === 'command_result') {
+        const snap = m.snapshot || m; state.phoneSnapshot = snap; ingestSnap(snap, false);
+        if (state.remoteMode) syncRemote();
+      } else if (m.type === 'handoff') {
+        const snap = m.snapshot || m; state.phoneSnapshot = snap; ingestSnap(snap, true);
+      } else if (m.type === 'track_media' && m.media) {
+        if (m.media.lrcText || m.media.plainLyrics) parseLyrics(m.media.lrcText || '', m.media.plainLyrics || '');
+        if (m.media.artworkBase64) setNowArt(`data:${m.media.artworkMime || 'image/jpeg'};base64,${m.media.artworkBase64}`);
+      } else if (m.type === 'position_sync' && state.phoneSnapshot) {
+        state.phoneSnapshot.positionMs = m.positionMs; state.phoneSnapshot.isPlaying = m.isPlaying;
+        if (state.remoteMode) syncRemote();
+      } else if (m.type === 'chat_message' || m.type === 'group_chat') {
+        state.chat.push(m.message || m); if (state.nav === 'connect') render();
+      } else if (m.type === 'ping') ws.send(JSON.stringify({ type: 'pong' }));
     };
-    ws.onclose = () => {
-      state.connected = false;
-      el('connPill').textContent = 'Offline PC Mode';
-      el('connPill').className = 'pill';
-    };
+    ws.onclose = () => { state.connected = false; el('connDot').textContent = 'Off'; el('connDot').className = 'badge'; };
   }
 
-  function ingestPhoneSnapshotTracks(snap, autoPlayOnPc = false) {
+  function ingestSnap(snap, autoPlay) {
     if (!snap) return;
-    const rawList = [];
-    if (Array.isArray(snap.queueSummary)) rawList.push(...snap.queueSummary);
-    else if (snap.track) rawList.push(snap.track);
-    if (!rawList.length) return;
-    const mapped = rawList.map((t, idx) => ({
-      id: `phone:${t.path || t.title}:${idx}`,
-      source: 'phone',
-      title: t.title || 'Unknown Track',
-      artist: t.artist || 'Unknown Artist',
-      album: t.album || '',
-      durationMs: t.durationMs || 0,
-      path: t.path || '',
-      lanUrl: t.lanUrl || null,
-      trackKey: t.trackKey || null,
-      isRemote: !!t.isRemote,
-      artUrl: null,
-      key: `${norm(t.title)}|${norm(t.artist)}`,
+    const raw = Array.isArray(snap.queueSummary) ? snap.queueSummary : (snap.track ? [snap.track] : []);
+    if (!raw.length) return;
+    const mapped = raw.map((t, i) => ({
+      id: `phone:${t.path || t.title}:${i}`, source: 'phone', title: t.title || 'Unknown',
+      artist: t.artist || 'Unknown Artist', album: t.album || '', durationMs: t.durationMs || 0,
+      path: t.path || '', lanUrl: t.lanUrl || null, trackKey: t.trackKey || null,
+      isRemote: !!t.isRemote, artUrl: null, key: `${norm(t.title)}|${norm(t.artist)}`,
     }));
-    // Merge into phoneSongs without duplicates
-    const byId = new Map(state.phoneSongs.map(s => [s.title + '|' + s.artist, s]));
-    for (const m of mapped) byId.set(m.title + '|' + m.artist, m);
-    state.phoneSongs = Array.from(byId.values());
-    renderAll();
-    if (autoPlayOnPc && mapped.length) {
-      const idx = Math.max(0, Math.min(mapped.length - 1, snap.queueIndex || 0));
-      playSong(mapped[idx], mapped);
-    }
+    const map = new Map(state.phoneSongs.map(s => [s.title + '|' + s.artist, s]));
+    mapped.forEach(s => map.set(s.title + '|' + s.artist, s));
+    state.phoneSongs = Array.from(map.values());
+    render();
+    if (autoPlay && mapped.length) playSong(mapped[Math.max(0, Math.min(mapped.length - 1, snap.queueIndex || 0))], mapped);
   }
 
-  el('connectBtn').onclick = () => pairThenConnect();
-  el('pullPhoneBtn').onclick = () => {
-    if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'handoff_request' }));
-  };
-  el('toggleOutputBtn').onclick = () => {
-    state.remoteMode = !state.remoteMode;
-    el('modeBadge').textContent = state.remoteMode ? 'Phone Remote' : 'PC Speaker';
-    el('toggleOutputBtn').textContent = state.remoteMode ? 'Switch to PC Speaker' : 'Switch to Remote Phone';
-    if (state.remoteMode) {
-      if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'claim_control' }));
-      audio.pause();
-      syncRemoteNowPlaying();
-    } else {
-      if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'release_control' }));
-    }
-  };
+  const findLocalMatch = s => (s && s.source !== 'pc' && s.key && s.key !== '|') ? state.pcSongs.find(p => p.key === s.key) || null : null;
 
-  function findLocalPcMatch(song) {
-    if (!song || song.source === 'pc') return null;
-    const k = `${norm(song.title)}|${norm(song.artist)}`;
-    return (k && k !== '|') ? state.pcSongs.find(p => p.key === k) || null : null;
+  function setNowArt(url) {
+    updateThemeFromArt(url);
+    ['miniArt', 'expArt'].forEach(id => { const img = el(id); if (url) { img.src = url; img.style.display = 'block'; } else img.style.display = 'none'; });
+    ['miniArtFb', 'expArtFb'].forEach(id => { el(id).style.display = url ? 'none' : 'grid'; });
+    el('expBg').style.backgroundImage = url ? `url("${url}")` : 'none';
   }
 
-  function recordPlay(song) {
-    state.stats.totalPlays = (state.stats.totalPlays || 0) + 1;
-    const entry = state.stats.songs[song.id] || { title: song.title, artist: song.artist, plays: 0, ms: 0 };
-    entry.plays += 1;
-    state.stats.songs[song.id] = entry;
-    localStorage.setItem('looper_pc_stats', JSON.stringify(state.stats));
-  }
-
-  async function playSong(song, queueList) {
+  function playSong(song, queueList) {
     if (queueList) { state.queue = queueList; state.queueIndex = queueList.indexOf(song); }
     if (state.remoteMode && state.connected && song.source === 'phone') {
       state.ws.send(JSON.stringify({
@@ -834,63 +804,56 @@
       }));
       return;
     }
-    recordPlay(song);
-    el('nowTitle').textContent = song.title;
-    el('nowArtist').textContent = song.artist || 'Unknown Artist';
-    const art = el('nowArt'), fb = el('nowArtFallback');
-    if (song.artUrl) { art.src = song.artUrl; art.style.display = 'block'; fb.style.display = 'none'; }
-    else { art.style.display = 'none'; fb.style.display = 'grid'; }
+    state.stats.totalPlays = (state.stats.totalPlays || 0) + 1;
+    const e = state.stats.songs[song.id] || { title: song.title, artist: song.artist, plays: 0, ms: 0 };
+    e.plays++; state.stats.songs[song.id] = e;
+    localStorage.setItem('looper_pc_stats', JSON.stringify(state.stats));
 
-    const badge = el('nowBadge');
-    const localMatch = findLocalPcMatch(song);
+    el('miniTitle').textContent = el('expTitle').textContent = song.title;
+    el('miniArtist').textContent = el('expArtist').textContent = song.artist || 'Unknown Artist';
+    const match = findLocalMatch(song);
+    setNowArt(song.artUrl || match?.artUrl || null);
     state.lyrics = []; state.plainLyrics = '';
+
     if (song.source === 'pc') {
-      badge.textContent = 'PC Local (Offline)'; badge.className = 'pill ok'; badge.style.display = 'inline-block';
-      audio.src = URL.createObjectURL(song.file);
-      audio.play().catch(() => {});
-      const lrc = state.pcLrcMap.get(song.baseKey);
-      if (lrc) parseLyrics(lrc, '');
-    } else if (localMatch) {
-      badge.textContent = 'Local PC Match (0 KB)'; badge.className = 'pill ok'; badge.style.display = 'inline-block';
-      audio.src = URL.createObjectURL(localMatch.file);
-      audio.play().catch(() => {});
-      const lrc = state.pcLrcMap.get(localMatch.baseKey);
-      if (lrc) parseLyrics(lrc, '');
+      el('outputBadge').textContent = 'PC Local'; el('outputBadge').className = 'badge ok';
+      el('expSourceBadge').textContent = 'Playing Locally on PC';
+      audio.src = URL.createObjectURL(song.file); audio.play().catch(() => {});
+      const lrc = state.pcLrcMap.get(song.baseKey); if (lrc) parseLyrics(lrc, '');
+    } else if (match) {
+      el('outputBadge').textContent = 'Match 0 KB'; el('outputBadge').className = 'badge ok';
+      el('expSourceBadge').textContent = 'Local PC Match (0 KB Wi-Fi used)';
+      audio.src = URL.createObjectURL(match.file); audio.play().catch(() => {});
+      const lrc = state.pcLrcMap.get(match.baseKey); if (lrc) parseLyrics(lrc, '');
     } else if (song.lanUrl) {
-      badge.textContent = 'Streaming from Phone'; badge.className = 'pill'; badge.style.display = 'inline-block';
-      audio.src = song.lanUrl;
-      audio.play().catch(() => {});
-      if (state.ws && state.connected && song.trackKey) {
-        state.ws.send(JSON.stringify({ type: 'request_track_media', trackKey: song.trackKey }));
-      }
-    } else if (state.connected) {
-      badge.textContent = 'No LAN stream URL (pull queue from phone)'; badge.className = 'pill warn'; badge.style.display = 'inline-block';
+      el('outputBadge').textContent = 'Phone LAN'; el('outputBadge').className = 'badge';
+      el('expSourceBadge').textContent = 'Streaming from Phone';
+      audio.src = song.lanUrl; audio.play().catch(() => {});
+      if (state.ws && state.connected && song.trackKey) state.ws.send(JSON.stringify({ type: 'request_track_media', trackKey: song.trackKey }));
     }
-    renderAll();
+    render();
   }
 
-  function syncRemoteNowPlaying() {
-    const snap = state.phoneSnapshot;
-    if (!snap || !snap.track) return;
-    el('nowTitle').textContent = snap.track.title || 'Phone Playback';
-    el('nowArtist').textContent = snap.track.artist || '';
-    const badge = el('nowBadge');
-    badge.textContent = snap.isPlaying ? 'Playing on Phone' : 'Paused on Phone';
-    badge.className = 'pill warn'; badge.style.display = 'inline-block';
-    el('playBtn').textContent = snap.isPlaying ? '⏸' : '▶';
-    if (snap.durationMs) {
-      el('totTime').textContent = fmtTime(snap.durationMs / 1000);
-      el('curTime').textContent = fmtTime((snap.positionMs || 0) / 1000);
+  function syncRemote() {
+    const s = state.phoneSnapshot; if (!s?.track) return;
+    el('miniTitle').textContent = el('expTitle').textContent = s.track.title || 'Phone';
+    el('miniArtist').textContent = el('expArtist').textContent = s.track.artist || '';
+    el('outputBadge').textContent = 'Remote'; el('outputBadge').className = 'badge warn';
+    el('expSourceBadge').textContent = s.isPlaying ? 'Playing on Phone' : 'Paused on Phone';
+    el('playBtn').textContent = el('expPlay').textContent = s.isPlaying ? '⏸' : '▶';
+    if (s.durationMs) {
+      el('totTime').textContent = el('expTot').textContent = fmtTime(s.durationMs / 1000);
+      el('curTime').textContent = el('expCur').textContent = fmtTime((s.positionMs || 0) / 1000);
     }
   }
-  function sendRemote(cmd) { if (state.ws && state.connected) state.ws.send(JSON.stringify(cmd)); }
+
+  const sendRemote = cmd => { if (state.ws && state.connected) state.ws.send(JSON.stringify(cmd)); };
   function nextSong() {
     if (state.remoteMode) return sendRemote({ type: 'next' });
     if (!state.queue.length) return;
-    let idx = state.queueIndex + 1;
-    if (state.shuffle) idx = Math.floor(Math.random() * state.queue.length);
-    else if (idx >= state.queue.length) { if (!state.repeat) return; idx = 0; }
-    state.queueIndex = idx; playSong(state.queue[idx]);
+    let i = state.shuffle ? Math.floor(Math.random() * state.queue.length) : state.queueIndex + 1;
+    if (i >= state.queue.length) { if (!state.repeat) return; i = 0; }
+    state.queueIndex = i; playSong(state.queue[i]);
   }
   function prevSong() {
     if (state.remoteMode) return sendRemote({ type: 'previous', force: true });
@@ -900,28 +863,24 @@
   }
   function togglePlay() {
     if (state.remoteMode) return sendRemote({ type: 'toggle_play_pause' });
-    if (!audio.src) { const l = visibleSongs(); if (l.length) playSong(l[0], l); return; }
+    if (!audio.src) { const l = allSongs(); if (l.length) playSong(l[0], l); return; }
     if (audio.paused) audio.play().catch(() => {}); else audio.pause();
-    updatePlayBtn();
+    el('playBtn').textContent = el('expPlay').textContent = audio.paused ? '▶' : '⏸';
   }
-  function updatePlayBtn() { el('playBtn').textContent = audio.paused ? '▶' : '⏸'; }
 
-  el('playBtn').onclick = togglePlay;
-  el('nextBtn').onclick = nextSong;
-  el('prevBtn').onclick = prevSong;
+  el('playBtn').onclick = el('expPlay').onclick = togglePlay;
+  el('nextBtn').onclick = el('expNext').onclick = nextSong;
+  el('prevBtn').onclick = el('expPrev').onclick = prevSong;
   el('shuffleBtn').onclick = () => { state.shuffle = !state.shuffle; el('shuffleBtn').classList.toggle('active', state.shuffle); };
   el('repeatBtn').onclick = () => { state.repeat = !state.repeat; el('repeatBtn').classList.toggle('active', state.repeat); };
-  el('volSlider').oninput = e => {
-    const v = parseFloat(e.target.value);
-    if (state.remoteMode) sendRemote({ type: 'set_volume', volume: v }); else audio.volume = v;
-  };
-  audio.onplay = () => { state.lastTickAt = Date.now(); updatePlayBtn(); };
-  audio.onpause = updatePlayBtn;
+  el('volSlider').oninput = e => { const v = parseFloat(e.target.value); if (state.remoteMode) sendRemote({ type: 'set_volume', volume: v }); else audio.volume = v; };
+  audio.onplay = () => { state.lastTickAt = Date.now(); el('playBtn').textContent = el('expPlay').textContent = '⏸'; };
+  audio.onpause = () => { el('playBtn').textContent = el('expPlay').textContent = '▶'; };
   audio.onended = () => (state.repeat && state.queue.length === 1) ? (audio.currentTime = 0, audio.play().catch(() => {})) : nextSong();
   audio.ontimeupdate = () => {
     if (state.remoteMode) return;
-    el('curTime').textContent = fmtTime(audio.currentTime);
-    el('totTime').textContent = fmtTime(audio.duration);
+    el('curTime').textContent = el('expCur').textContent = fmtTime(audio.currentTime);
+    el('totTime').textContent = el('expTot').textContent = fmtTime(audio.duration);
     const now = Date.now();
     if (!audio.paused && state.lastTickAt && now - state.lastTickAt < 3000) {
       state.stats.totalMs = (state.stats.totalMs || 0) + (now - state.lastTickAt);
@@ -930,294 +889,306 @@
       localStorage.setItem('looper_pc_stats', JSON.stringify(state.stats));
     }
     state.lastTickAt = now;
-    if (state.activePanel === 'lyrics' && state.lyrics.length) renderRightPanel();
+    if (el('expandedPlayer').classList.contains('open') && state.expTab === 'lyrics') renderExpPanel();
   };
 
-  // Wave progress bar canvas (supports all 5 Looper styles)
-  const canvas = el('waveCanvas'), ctx = canvas.getContext('2d');
-  canvas.onclick = e => {
-    const r = canvas.getBoundingClientRect();
-    const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    if (state.remoteMode && state.phoneSnapshot?.durationMs) sendRemote({ type: 'seek', positionMs: Math.round(frac * state.phoneSnapshot.durationMs) });
-    else if (isFinite(audio.duration) && audio.duration > 0) audio.currentTime = frac * audio.duration;
-  };
-  function drawWave() {
-    const w = canvas.width, h = canvas.height, mid = h / 2;
-    ctx.clearRect(0, 0, w, h);
+  // Wave seekbar renderer for both mini & expanded players
+  function bindSeek(canvas) {
+    canvas.onclick = e => {
+      const r = canvas.getBoundingClientRect(), frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      if (state.remoteMode && state.phoneSnapshot?.durationMs) sendRemote({ type: 'seek', positionMs: Math.round(frac * state.phoneSnapshot.durationMs) });
+      else if (isFinite(audio.duration) && audio.duration > 0) audio.currentTime = frac * audio.duration;
+    };
+  }
+  bindSeek(el('waveCanvas')); bindSeek(el('expWaveCanvas'));
+  function drawWaveLoop() {
+    if (!audio.paused) state.wavePhase += 0.11;
     let frac = 0;
     if (state.remoteMode && state.phoneSnapshot?.durationMs) frac = (state.phoneSnapshot.positionMs || 0) / state.phoneSnapshot.durationMs;
     else if (audio.duration > 0) frac = audio.currentTime / audio.duration;
     frac = Math.max(0, Math.min(1, frac));
-    const ax = w * frac;
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(ax, mid); ctx.lineTo(w, mid); ctx.stroke();
-
-    if (ax > 1) {
-      if (!audio.paused) state.wavePhase += 0.11;
-      const st = state.waveStyle;
-      if (st === 'glowWave') {
-        ctx.save(); ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 10;
+    [el('waveCanvas'), el('expWaveCanvas')].forEach(c => {
+      const ctx = c.getContext('2d'), w = c.width, h = c.height, mid = h / 2, ax = w * frac, st = state.waveStyle;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ax, mid); ctx.lineTo(w, mid); ctx.stroke();
+      if (ax > 1) {
+        if (st === 'glowWave') { ctx.save(); ctx.shadowColor = state.accentHex; ctx.shadowBlur = 10; }
+        if (st === 'prismWave' || st === 'colourWave') {
+          const g = ctx.createLinearGradient(0, 0, Math.max(40, ax), 0);
+          g.addColorStop(0, state.accentHex); g.addColorStop(0.5, '#22d3ee'); g.addColorStop(1, '#f472b6');
+          ctx.strokeStyle = g;
+        } else ctx.strokeStyle = state.accentHex;
+        ctx.lineWidth = 3.2; ctx.beginPath();
+        for (let x = 0; x <= ax; x += 2) {
+          const y = st === 'flat' ? mid : mid + Math.sin(x * 0.08 - state.wavePhase) * (st === 'prismWave' ? 4.2 : 3.2);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        if (st === 'glowWave') ctx.restore();
       }
-      if (st === 'prismWave' || st === 'colourWave') {
-        const g = ctx.createLinearGradient(0, 0, Math.max(40, ax), 0);
-        g.addColorStop(0, '#7c5cff'); g.addColorStop(0.5, '#22d3ee'); g.addColorStop(1, '#f472b6');
-        ctx.strokeStyle = g;
-      } else {
-        ctx.strokeStyle = st === 'glowWave' ? '#22d3ee' : '#7c5cff';
-      }
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      for (let x = 0; x <= ax; x += 2) {
-        const y = st === 'flat' ? mid : mid + Math.sin(x * 0.08 - state.wavePhase) * (st === 'prismWave' ? 4.2 : 3.4);
-        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      if (st === 'glowWave') ctx.restore();
-    }
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ax, mid, 5.5, 0, Math.PI * 2); ctx.fill();
-    requestAnimationFrame(drawWave);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ax, mid, 5, 0, Math.PI * 2); ctx.fill();
+    });
+    requestAnimationFrame(drawWaveLoop);
   }
-  requestAnimationFrame(drawWave);
+  requestAnimationFrame(drawWaveLoop);
 
   function parseLyrics(rawLrc, plain) {
     state.lyrics = []; state.plainLyrics = plain || '';
     if (rawLrc) {
       for (const line of rawLrc.split('\n')) {
         const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
-        if (m) {
-          const text = m[3].trim();
-          if (text) state.lyrics.push({ sec: parseInt(m[1], 10) * 60 + parseFloat(m[2]), text });
-        }
+        if (m && m[3].trim()) state.lyrics.push({ sec: parseInt(m[1], 10) * 60 + parseFloat(m[2]), text: m[3].trim() });
       }
     }
-    renderRightPanel();
+    if (el('expandedPlayer').classList.contains('open')) renderExpPanel();
   }
 
-  function allLibrarySongs() { return [...state.pcSongs, ...state.phoneSongs]; }
-  function visibleSongs() {
-    let list;
-    if (state.activeTab === 'pc') list = state.pcSongs;
-    else if (state.activeTab === 'phone') list = state.phoneSongs;
-    else if (state.activeTab === 'albumDetail') list = allLibrarySongs().filter(s => (s.album || 'Unknown Album') === state.activeFilter);
-    else if (state.activeTab === 'artistDetail') list = allLibrarySongs().filter(s => (s.artist || 'Unknown Artist') === state.activeFilter);
-    else if (state.activeTab === 'pcPlaylist') {
-      const pl = state.pcPlaylists.find(p => p.id === state.activePlaylistId);
-      const set = new Set(pl ? pl.songIds : []);
-      list = allLibrarySongs().filter(s => set.has(s.id));
-    } else if (state.activeTab === 'phonePlaylist') {
-      const pl = state.phonePlaylists.find(p => p.id === state.activePlaylistId);
-      const set = new Set(pl ? pl.songPaths : []);
-      list = state.phoneSongs.filter(s => set.has(s.path));
+  function renderExpPanel() {
+    const p = el('expPanel');
+    if (state.expTab === 'lyrics') {
+      if (state.lyrics.length) {
+        const t = audio.currentTime; let active = -1;
+        for (let i = 0; i < state.lyrics.length; i++) if (state.lyrics[i].sec <= t) active = i; else break;
+        p.innerHTML = state.lyrics.map((l, i) => `<div class="lyric-line ${i === active ? 'active' : ''}" data-sec="${l.sec}">${esc(l.text)}</div>`).join('');
+        p.querySelectorAll('.lyric-line').forEach(n => n.onclick = () => { audio.currentTime = parseFloat(n.dataset.sec); });
+      } else if (state.plainLyrics) p.innerHTML = `<div style="white-space:pre-wrap;color:var(--muted);line-height:1.65">${esc(state.plainLyrics)}</div>`;
+      else p.innerHTML = `<div style="color:var(--muted)">No lyrics loaded for this song.</div>`;
     } else {
-      list = allLibrarySongs();
+      p.innerHTML = state.queue.length ? '' : `<div style="color:var(--muted)">Queue is empty.</div>`;
+      state.queue.forEach((s, idx) => {
+        const r = document.createElement('div');
+        r.className = 'song-row' + (idx === state.queueIndex ? ' playing' : '');
+        r.style.gridTemplateColumns = '44px 1fr';
+        r.innerHTML = `${s.artUrl ? `<img class="row-art" src="${s.artUrl}">` : `<div class="row-art">♪</div>`}<div class="meta"><div class="title">${esc(s.title)}</div><div class="sub">${esc(s.artist)}</div></div>`;
+        r.onclick = () => { state.queueIndex = idx; playSong(s); };
+        p.appendChild(r);
+      });
     }
+  }
+
+  el('openExpandBtn').onclick = () => { el('expandedPlayer').classList.add('open'); renderExpPanel(); };
+  el('closeExpandBtn').onclick = () => el('expandedPlayer').classList.remove('open');
+  document.querySelectorAll('.exp-tab').forEach(b => {
+    b.onclick = () => {
+      state.expTab = b.dataset.exptab;
+      document.querySelectorAll('.exp-tab').forEach(x => x.classList.toggle('active', x === b));
+      renderExpPanel();
+    };
+  });
+
+  const allSongs = () => {
+    const base = [...state.pcSongs, ...state.phoneSongs];
     const q = state.query.trim().toLowerCase();
-    return q ? list.filter(s => (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q) || (s.album || '').toLowerCase().includes(q)) : list;
-  }
-
-  function addToPcPlaylist(song) {
-    if (!state.pcPlaylists.length) {
-      state.pcPlaylists.push({ id: 'pl_' + Date.now(), name: 'Favorites', songIds: [] });
-    }
-    const pl = state.pcPlaylists[0];
-    if (!pl.songIds.includes(song.id)) pl.songIds.push(song.id);
+    return q ? base.filter(s => (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q) || (s.album || '').toLowerCase().includes(q)) : base;
+  };
+  function addToPlaylist(song) {
+    if (!state.pcPlaylists.length) state.pcPlaylists.push({ id: 'pl_' + Date.now(), name: 'Favorites', songIds: [] });
+    if (!state.pcPlaylists[0].songIds.includes(song.id)) state.pcPlaylists[0].songIds.push(song.id);
     localStorage.setItem('looper_pc_playlists', JSON.stringify(state.pcPlaylists));
-    renderAll();
+    render();
   }
-
   el('newPlaylistBtn').onclick = () => {
-    const name = prompt('Playlist name:');
-    if (!name || !name.trim()) return;
+    const name = prompt('Playlist name:'); if (!name?.trim()) return;
     state.pcPlaylists.push({ id: 'pl_' + Date.now(), name: name.trim(), songIds: [] });
     localStorage.setItem('looper_pc_playlists', JSON.stringify(state.pcPlaylists));
-    renderAll();
+    render();
   };
 
-  function renderAll() {
-    const all = allLibrarySongs();
-    const albumsMap = new Map(), artistsMap = new Map();
-    for (const s of all) {
-      const al = s.album || 'Unknown Album', ar = s.artist || 'Unknown Artist';
-      if (!albumsMap.has(al)) albumsMap.set(al, { name: al, artist: ar, artUrl: s.artUrl, count: 0 });
-      albumsMap.get(al).count++;
-      if (!artistsMap.has(ar)) artistsMap.set(ar, { name: ar, artUrl: s.artUrl, count: 0 });
-      artistsMap.get(ar).count++;
+  function renderSongList(container, songs) {
+    if (!songs.length) {
+      container.innerHTML = `<div class="empty-state">No songs here yet.<br>Click <strong>+ PC Music Folder</strong> to load local files 100% offline.</div>`;
+      return;
     }
-    el('countPc').textContent = state.pcSongs.length;
-    el('countPhone').textContent = state.phoneSongs.length;
-    el('countAll').textContent = all.length;
-    el('countAlbums').textContent = albumsMap.size;
-    el('countArtists').textContent = artistsMap.size;
+    const list = document.createElement('div'); list.className = 'song-list';
+    const cur = state.queue[state.queueIndex];
+    songs.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'song-row' + (cur && cur.id === s.id ? ' playing' : '');
+      const tag = s.source === 'pc' ? 'PC' : (findLocalMatch(s) ? 'Match' : 'Phone');
+      row.innerHTML = `
+        ${s.artUrl ? `<img class="row-art" src="${s.artUrl}" loading="lazy">` : `<div class="row-art">♪</div>`}
+        <div class="meta"><div class="title">${esc(s.title)}</div><div class="sub">${esc(s.artist)}</div></div>
+        <div class="sub song-album">${esc(s.album || '')}</div>
+        <span class="badge" style="text-align:center">${tag}</span>
+        <span class="sub song-dur" style="text-align:right">${s.durationMs ? fmtTime(s.durationMs / 1000) : '--:--'}</span>
+        <button class="badge add-pl" title="Add to playlist">+</button>
+      `;
+      row.onclick = e => { if (e.target.classList.contains('add-pl')) { e.stopPropagation(); addToPlaylist(s); return; } playSong(s, songs); };
+      list.appendChild(row);
+    });
+    container.appendChild(list);
+  }
 
-    const plNav = el('playlistNav');
-    plNav.innerHTML = '';
-    for (const pl of state.pcPlaylists) {
-      const b = document.createElement('button');
-      b.className = 'nav-item' + (state.activeTab === 'pcPlaylist' && state.activePlaylistId === pl.id ? ' active' : '');
-      b.innerHTML = `<span>${escapeHtml(pl.name)}</span><span class="pill">${pl.songIds.length}</span>`;
-      b.onclick = () => { state.activeTab = 'pcPlaylist'; state.activePlaylistId = pl.id; updateNavActive(); renderAll(); };
-      plNav.appendChild(b);
-    }
-    for (const pl of state.phonePlaylists) {
-      const b = document.createElement('button');
-      b.className = 'nav-item' + (state.activeTab === 'phonePlaylist' && state.activePlaylistId === pl.id ? ' active' : '');
-      b.innerHTML = `<span>📱 ${escapeHtml(pl.name)}</span><span class="pill">${pl.songPaths.length}</span>`;
-      b.onclick = () => { state.activeTab = 'phonePlaylist'; state.activePlaylistId = pl.id; updateNavActive(); renderAll(); };
-      plNav.appendChild(b);
-    }
+  function render() {
+    const songs = allSongs();
+    el('libCount').textContent = songs.length;
 
-    const area = el('contentArea');
-    area.innerHTML = '';
-    if (state.activeTab === 'albums' || state.activeTab === 'artists') {
-      const isAlbum = state.activeTab === 'albums';
-      el('viewTitle').textContent = isAlbum ? 'Albums' : 'Artists';
-      const grid = document.createElement('div');
-      grid.className = 'card-grid';
-      for (const item of (isAlbum ? albumsMap.values() : artistsMap.values())) {
-        const c = document.createElement('div');
-        c.className = 'media-card';
-        c.innerHTML = `${item.artUrl ? `<img src="${item.artUrl}">` : `<div class="card-art">♪</div>`}<div class="song-title">${escapeHtml(item.name)}</div><div class="song-artist">${item.count} tracks</div>`;
-        c.onclick = () => { state.activeTab = isAlbum ? 'albumDetail' : 'artistDetail'; state.activeFilter = item.name; renderAll(); };
-        grid.appendChild(c);
+    const plNav = el('playlistNav'); plNav.innerHTML = '';
+    state.pcPlaylists.forEach(pl => {
+      const b = document.createElement('button');
+      b.className = 'rail-item' + (state.nav === 'playlist' && state.activePlaylistId === pl.id ? ' active' : '');
+      b.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pl.name)}</span><span class="badge">${pl.songIds.length}</span>`;
+      b.onclick = () => { state.nav = 'playlist'; state.activePlaylistId = pl.id; updateRail(); render(); };
+      plNav.appendChild(b);
+    });
+
+    const view = el('scrollView'); view.innerHTML = '';
+    if (state.nav === 'home') {
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? 'Good morning' : (hr < 18 ? 'Good afternoon' : 'Good evening');
+      view.innerHTML = `<div class="hero-title">${greet}</div><div class="hero-sub">Looper PC — Offline Local Library &amp; v4.0 Connect</div>`;
+      if (!songs.length) {
+        view.innerHTML += `<div class="empty-state">Your library is empty.<br>Click <strong>+ PC Music Folder</strong> to load your Windows music folder offline, or go to <strong>Connect</strong> to link your phone.</div>`;
+        return;
       }
-      area.appendChild(grid);
-    } else if (state.activeTab === 'analyze') {
-      el('viewTitle').textContent = 'Analyze & PC Stats';
+      const picks = songs.slice(0, 8);
+      const sec = document.createElement('div');
+      sec.innerHTML = `<div class="sec-head"><h2>Quick Picks</h2><button id="playQuickBtn" class="pill-btn">Play All</button></div>`;
+      const grid = document.createElement('div'); grid.className = 'h-row';
+      picks.forEach(s => {
+        const c = document.createElement('div'); c.className = 'tile-card';
+        c.innerHTML = `${s.artUrl ? `<img class="tile-art" src="${s.artUrl}">` : `<div class="tile-art">♪</div>`}<div class="title">${esc(s.title)}</div><div class="sub">${esc(s.artist)}</div>`;
+        c.onclick = () => playSong(s, songs);
+        grid.appendChild(c);
+      });
+      sec.appendChild(grid); view.appendChild(sec);
+      sec.querySelector('#playQuickBtn').onclick = () => playSong(songs[0], songs);
+
+      const allSec = document.createElement('div');
+      allSec.innerHTML = `<div class="sec-head"><h2>All Tracks</h2></div>`;
+      renderSongList(allSec, songs);
+      view.appendChild(allSec);
+    } else if (state.nav === 'library') {
+      view.innerHTML = `
+        <div class="hero-title">Library</div>
+        <div class="chips">
+          <button class="chip ${state.libFilter === 'songs' ? 'active' : ''}" data-lf="songs">Songs (${songs.length})</button>
+          <button class="chip ${state.libFilter === 'albums' ? 'active' : ''}" data-lf="albums">Albums</button>
+          <button class="chip ${state.libFilter === 'artists' ? 'active' : ''}" data-lf="artists">Artists</button>
+          <button class="chip ${state.libFilter === 'phone' ? 'active' : ''}" data-lf="phone">Phone Queue (${state.phoneSongs.length})</button>
+        </div>
+      `;
+      view.querySelectorAll('.chip').forEach(c => c.onclick = () => { state.libFilter = c.dataset.lf; state.detailFilter = null; render(); });
+
+      if (state.detailFilter) {
+        const filtered = songs.filter(s => (state.libFilter === 'albums' ? s.album : s.artist) === state.detailFilter);
+        view.innerHTML += `<div class="sec-head"><h2>${esc(state.detailFilter)}</h2><button id="backLibBtn" class="pill-btn">← Back</button></div>`;
+        view.querySelector('#backLibBtn').onclick = () => { state.detailFilter = null; render(); };
+        renderSongList(view, filtered);
+      } else if (state.libFilter === 'albums' || state.libFilter === 'artists') {
+        const isAlb = state.libFilter === 'albums', map = new Map();
+        songs.forEach(s => {
+          const k = (isAlb ? s.album : s.artist) || 'Unknown';
+          if (!map.has(k)) map.set(k, { name: k, artUrl: s.artUrl, count: 0 });
+          map.get(k).count++;
+        });
+        const grid = document.createElement('div'); grid.className = 'h-row';
+        map.forEach(v => {
+          const c = document.createElement('div'); c.className = 'tile-card';
+          c.innerHTML = `${v.artUrl ? `<img class="tile-art" src="${v.artUrl}">` : `<div class="tile-art">♪</div>`}<div class="title">${esc(v.name)}</div><div class="sub">${v.count} tracks</div>`;
+          c.onclick = () => { state.detailFilter = v.name; render(); };
+          grid.appendChild(c);
+        });
+        view.appendChild(grid);
+      } else {
+        renderSongList(view, state.libFilter === 'phone' ? state.phoneSongs : songs);
+      }
+    } else if (state.nav === 'connect') {
+      const savedHost = localStorage.getItem('looper_web_host') || '';
+      view.innerHTML = `
+        <div class="hero-title">Looper Connect</div>
+        <div class="hero-sub">Pair directly with your phone's v4.0 Looper app (same Wi-Fi, Hotspot, or USB Tethering).</div>
+        <div class="connect-grid">
+          <div class="panel-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>Pair Phone (v4.0)</strong>
+              <span class="badge ${state.connected ? 'ok' : ''}">${state.connected ? 'Connected' : 'Disconnected'}</span>
+            </div>
+            <input id="cHost" placeholder="Phone IP:Port or QR link" value="${esc(savedHost)}">
+            <input id="cPin" placeholder="6-digit PIN" maxlength="6" inputmode="numeric">
+            <button id="cPairBtn" class="pill-btn primary" style="justify-content:center">Pair &amp; Connect</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="cPullBtn" class="pill-btn" ${state.connected ? '' : 'disabled'}>Pull Queue to PC</button>
+              <button id="cModeBtn" class="pill-btn" ${state.connected ? '' : 'disabled'}>${state.remoteMode ? 'Switch to PC Speaker' : 'Switch to Remote Phone'}</button>
+            </div>
+          </div>
+          <div class="panel-card">
+            <strong>Connect Chat</strong>
+            <div id="chatBox" style="height:180px;overflow-y:auto">
+              ${state.chat.length ? state.chat.map(m => `<div class="chat-msg"><div class="chat-sender">${esc(m.senderName || 'Peer')}</div>${esc(m.text || '')}</div>`).join('') : '<div class="sub">No messages yet.</div>'}
+            </div>
+          </div>
+        </div>
+      `;
+      view.querySelector('#cPairBtn').onclick = () => pairAndConnect(view.querySelector('#cHost').value, view.querySelector('#cPin').value);
+      view.querySelector('#cPullBtn').onclick = () => { if (state.ws && state.connected) state.ws.send(JSON.stringify({ type: 'handoff_request' })); };
+      view.querySelector('#cModeBtn').onclick = () => {
+        state.remoteMode = !state.remoteMode;
+        if (state.remoteMode) { sendRemote({ type: 'claim_control' }); audio.pause(); syncRemote(); }
+        else sendRemote({ type: 'release_control' });
+        render();
+      };
+    } else if (state.nav === 'analyze') {
       const mins = Math.round((state.stats.totalMs || 0) / 60000);
       const top = Object.values(state.stats.songs || {}).sort((a, b) => b.plays - a.plays).slice(0, 10);
-      area.innerHTML = `
+      view.innerHTML = `
+        <div class="hero-title">Analyze</div>
+        <div class="hero-sub">Offline listening insights tracked on this PC.</div>
         <div class="stat-grid">
-          <div class="stat-card"><div class="song-artist">Total Plays</div><div class="stat-val">${state.stats.totalPlays || 0}</div></div>
-          <div class="stat-card"><div class="song-artist">Listening Time</div><div class="stat-val">${mins} min</div></div>
-          <div class="stat-card"><div class="song-artist">PC Library</div><div class="stat-val">${state.pcSongs.length} songs</div></div>
+          <div class="stat-card"><div class="sub">Total Plays</div><div class="stat-val">${state.stats.totalPlays || 0}</div></div>
+          <div class="stat-card"><div class="sub">Listening Time</div><div class="stat-val">${mins} min</div></div>
+          <div class="stat-card"><div class="sub">Local PC Songs</div><div class="stat-val">${state.pcSongs.length}</div></div>
         </div>
-        <div style="font-weight:700;margin-bottom:8px">Top Played on PC</div>
-        ${top.length ? top.map((s, i) => `<div class="song-row" style="grid-template-columns:30px 1fr 70px"><span class="pill">#${i+1}</span><div class="song-meta"><div class="song-title">${escapeHtml(s.title)}</div><div class="song-artist">${escapeHtml(s.artist)}</div></div><span class="pill">${s.plays} plays</span></div>`).join('') : '<div class="empty-state">Play songs on PC to build listening stats.</div>'}
+        <div class="sec-head"><h2>Top Played</h2></div>
+        ${top.length ? top.map((s, i) => `<div class="song-row" style="grid-template-columns:36px 1fr 80px"><span class="badge">#${i+1}</span><div class="meta"><div class="title">${esc(s.title)}</div><div class="sub">${esc(s.artist)}</div></div><span class="badge">${s.plays} plays</span></div>`).join('') : '<div class="empty-state">Play songs to build your PC stats.</div>'}
       `;
-    } else {
-      el('viewTitle').textContent = state.activeFilter || ({ all: 'All Songs', pc: 'PC Local Library', phone: 'Phone Library' }[state.activeTab] || 'Playlist');
-      const songs = visibleSongs();
-      if (!songs.length) {
-        area.innerHTML = `<div class="empty-state">No songs here yet.<br>Click <strong>+ PC Music Folder</strong> to load local files 100% offline.</div>`;
-      } else {
-        const listEl = document.createElement('div');
-        listEl.className = 'song-list';
-        const cur = state.queue[state.queueIndex];
-        for (const s of songs) {
-          const row = document.createElement('div');
-          row.className = 'song-row' + (cur && cur.id === s.id ? ' playing' : '');
-          const tag = s.source === 'pc' ? 'PC' : (findLocalPcMatch(s) ? 'Match' : 'Phone');
-          row.innerHTML = `
-            ${s.artUrl ? `<img class="art" src="${s.artUrl}" loading="lazy">` : `<div class="art">♪</div>`}
-            <div class="song-meta"><div class="song-title">${escapeHtml(s.title)}</div><div class="song-artist">${escapeHtml(s.artist || 'Unknown')}</div></div>
-            <div class="song-album">${escapeHtml(s.album || '')}</div>
-            <div class="pill" style="text-align:center">${tag}</div>
-            <div class="song-dur">${s.durationMs ? fmtTime(s.durationMs / 1000) : '--:--'}</div>
-            <button class="pill add-pl" title="Add to Playlist">+</button>
-          `;
-          row.onclick = e => {
-            if (e.target.classList.contains('add-pl')) { e.stopPropagation(); addToPcPlaylist(s); return; }
-            playSong(s, songs);
-          };
-          listEl.appendChild(row);
-        }
-        area.appendChild(listEl);
-      }
+    } else if (state.nav === 'playlist') {
+      const pl = state.pcPlaylists.find(p => p.id === state.activePlaylistId);
+      const set = new Set(pl ? pl.songIds : []);
+      view.innerHTML = `<div class="hero-title">${esc(pl?.name || 'Playlist')}</div><div class="hero-sub">${set.size} songs</div>`;
+      renderSongList(view, songs.filter(s => set.has(s.id)));
     }
-    renderRightPanel();
   }
 
-  function renderRightPanel() {
-    const body = el('panelBody');
-    el('chatBar').style.display = state.activePanel === 'chat' ? 'flex' : 'none';
-    if (state.activePanel === 'lyrics') {
-      if (state.lyrics.length) {
-        const t = audio.currentTime;
-        let activeIdx = -1;
-        for (let i = 0; i < state.lyrics.length; i++) if (state.lyrics[i].sec <= t) activeIdx = i; else break;
-        body.innerHTML = state.lyrics.map((l, i) => `<div class="lyric-line ${i === activeIdx ? 'active' : ''}" data-sec="${l.sec}">${escapeHtml(l.text)}</div>`).join('');
-        body.querySelectorAll('.lyric-line').forEach(n => n.onclick = () => { audio.currentTime = parseFloat(n.dataset.sec); });
-      } else if (state.plainLyrics) {
-        body.innerHTML = `<div style="white-space:pre-wrap;font-size:13.5px;line-height:1.6;color:var(--muted)">${escapeHtml(state.plainLyrics)}</div>`;
-      } else {
-        body.innerHTML = `<div style="color:var(--muted);font-size:13px">No lyrics loaded. Place a matching <code>.lrc</code> file in your PC folder or stream from Connect.</div>`;
-      }
-    } else if (state.activePanel === 'queue') {
-      body.innerHTML = state.queue.length ? '' : `<div style="color:var(--muted);font-size:13px">Queue is empty.</div>`;
-      state.queue.forEach((s, idx) => {
-        const d = document.createElement('div');
-        d.className = 'song-row' + (idx === state.queueIndex ? ' playing' : '');
-        d.style.gridTemplateColumns = '1fr';
-        d.innerHTML = `<div class="song-meta"><div class="song-title">${escapeHtml(s.title)}</div><div class="song-artist">${escapeHtml(s.artist || '')}</div></div>`;
-        d.onclick = () => { state.queueIndex = idx; playSong(s); };
-        body.appendChild(d);
-      });
-    } else if (state.activePanel === 'chat') {
-      body.innerHTML = state.chat.length
-        ? state.chat.map(m => `<div class="chat-msg"><div class="chat-sender">${escapeHtml(m.senderName || m.senderId || 'Peer')}</div><div>${escapeHtml(m.text || '')}</div></div>`).join('')
-        : `<div style="color:var(--muted);font-size:13px">Pair with Looper Connect to view or send group chat messages.</div>`;
-    }
+  function updateRail() {
+    document.querySelectorAll('.rail-item[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === state.nav));
   }
+  document.querySelectorAll('.rail-item[data-nav]').forEach(b => {
+    b.onclick = () => { state.nav = b.dataset.nav; state.detailFilter = null; updateRail(); render(); };
+  });
+  el('searchInput').oninput = e => { state.query = e.target.value; render(); };
 
   // AI Mix (BYOK)
-  el('aiMixBtn').onclick = () => {
-    el('aiKeyInput').value = localStorage.getItem('looper_ai_key') || '';
-    el('aiModal').classList.add('open');
-  };
+  el('aiMixBtn').onclick = () => { el('aiKeyInput').value = localStorage.getItem('looper_ai_key') || ''; el('aiModal').classList.add('open'); };
   el('closeAiBtn').onclick = () => el('aiModal').classList.remove('open');
   el('runAiBtn').onclick = async () => {
-    const prov = el('aiProvider').value, key = el('aiKeyInput').value.trim(), promptTxt = el('aiPromptInput').value.trim();
-    const pool = allLibrarySongs();
+    const prov = el('aiProvider').value, key = el('aiKeyInput').value.trim(), promptTxt = el('aiPromptInput').value.trim(), pool = allSongs();
     if (!key || !promptTxt || !pool.length) { el('aiStatus').textContent = 'Enter key, prompt, and load songs first.'; return; }
-    localStorage.setItem('looper_ai_key', key);
-    el('aiStatus').textContent = 'Generating mix...';
-    const catalog = pool.slice(0, 120).map((s, i) => `${i}: ${s.title} - ${s.artist}`).join('\n');
-    const sys = `Pick 12 track indices matching "${promptTxt}". Reply ONLY JSON array of integers, e.g. [0,4,9].\n${catalog}`;
+    localStorage.setItem('looper_ai_key', key); el('aiStatus').textContent = 'Generating mix...';
+    const sys = `Pick 12 track indices matching "${promptTxt}". Reply ONLY JSON array of integers.\n` + pool.slice(0, 120).map((s, i) => `${i}: ${s.title} - ${s.artist}`).join('\n');
     try {
       let reply = '';
       if (prov === 'gemini') {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: sys }] }] }),
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: sys }] }] }),
         });
-        const j = await r.json();
-        reply = j.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        reply = (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text || '';
       } else {
         const url = prov === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
-        const model = prov === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini';
         const r = await fetch(url, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-          body: JSON.stringify({ model, messages: [{ role: 'user', content: sys }] }),
+          body: JSON.stringify({ model: prov === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini', messages: [{ role: 'user', content: sys }] }),
         });
-        const j = await r.json();
-        reply = j.choices?.[0]?.message?.content || '';
+        reply = (await r.json()).choices?.[0]?.message?.content || '';
       }
-      const m = reply.match(/\[[\d,\s]+\]/);
-      const idxs = m ? JSON.parse(m[0]) : [];
-      const picked = idxs.map(i => pool[i]).filter(Boolean);
-      if (picked.length) {
-        el('aiModal').classList.remove('open');
-        playSong(picked[0], picked);
-      } else el('aiStatus').textContent = 'Could not parse AI response.';
+      const m = reply.match(/\[[\d,\s]+\]/), picked = (m ? JSON.parse(m[0]) : []).map(i => pool[i]).filter(Boolean);
+      if (picked.length) { el('aiModal').classList.remove('open'); playSong(picked[0], picked); }
+      else el('aiStatus').textContent = 'Could not parse AI response.';
     } catch (e) { el('aiStatus').textContent = 'AI error: ' + e.message; }
   };
 
-  function updateNavActive() {
-    document.querySelectorAll('.nav-item[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === state.activeTab));
-  }
-  document.querySelectorAll('.nav-item[data-tab]').forEach(b => {
-    b.onclick = () => { state.activeTab = b.dataset.tab; state.activeFilter = null; state.activePlaylistId = null; updateNavActive(); renderAll(); };
-  });
-  document.querySelectorAll('.panel-tab').forEach(b => {
-    b.onclick = () => { state.activePanel = b.dataset.panel; document.querySelectorAll('.panel-tab').forEach(x => x.classList.toggle('active', x === b)); renderRightPanel(); };
-  });
-  el('searchInput').oninput = e => { state.query = e.target.value; renderAll(); };
-  el('playAllBtn').onclick = () => { const l = visibleSongs(); if (l.length) playSong(l[0], l); };
-  el('sendChatBtn').onclick = () => {
-    const t = el('chatInput').value.trim();
-    if (t && state.connected) { state.ws.send(JSON.stringify({ type: 'send_chat', text: t })); el('chatInput').value = ''; }
-  };
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
@@ -1233,19 +1204,11 @@
         else el('reconnectFolderBtn').style.display = 'inline-flex';
       } catch { el('reconnectFolderBtn').style.display = 'inline-flex'; }
     }
-    const savedHost = location.protocol.startsWith('http')
-      ? location.host
-      : localStorage.getItem('looper_web_host');
-    if (savedHost) {
-      el('hostInput').value = savedHost;
-      if (localStorage.getItem('looper_connect_identity')) {
-        try {
-          const id = await getOrCreateIdentity();
-          openAuthenticatedWs(savedHost, id);
-        } catch {}
-      }
+    const savedHost = localStorage.getItem('looper_web_host');
+    if (savedHost && localStorage.getItem('looper_connect_identity')) {
+      try { openWs(savedHost, await getOrCreateIdentity()); } catch {}
     }
-    renderAll();
+    render();
   })();
 })();
 </script>
