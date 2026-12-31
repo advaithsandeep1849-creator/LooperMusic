@@ -11327,6 +11327,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 
       function openWs(host, id) {
         if (state.ws) try { state.ws.close(); } catch { }
+        if (state.aliveTimer) { clearInterval(state.aliveTimer); state.aliveTimer = null; }
         const ws = new WebSocket(`ws://${host}/ws?deviceId=${encodeURIComponent(id.deviceId)}`);
         state.ws = ws; el('connDot').textContent = '...';
         ws.onmessage = async ev => {
@@ -11336,8 +11337,26 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
             ws.send(JSON.stringify({ type: 'auth', deviceId: id.deviceId, signature: b64Enc(await crypto.subtle.sign('Ed25519', id.edPriv, cm)) }));
           } else if (m.type === 'auth_ok') {
             state.connected = true; el('connDot').textContent = 'On'; el('connDot').className = 'badge ok';
+            state.connMsg = `Connected to ${host}`;
+            ws.send(JSON.stringify({ type: 'alive' }));
             ws.send(JSON.stringify({ type: 'request_snapshot' }));
+            state.aliveTimer = setInterval(() => {
+              if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'alive' }));
+            }, 9000);
             render();
+          } else if (m.type === 'alive') {
+            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'alive' }));
+          } else if (m.type === 'time_ping') {
+            ws.send(JSON.stringify({ type: 'time_pong', seq: m.seq, serverTimeMs: Date.now() }));
+          } else if (m.type === 'request_snapshot') {
+            const cur = state.queue[state.queueIndex];
+            ws.send(JSON.stringify({
+              type: 'state_snapshot',
+              isPlaying: !audio.paused,
+              positionMs: Math.round((audio.currentTime || 0) * 1000),
+              durationMs: Math.round((audio.duration || 0) * 1000),
+              track: cur ? { title: cur.title, artist: cur.artist, album: cur.album, path: cur.path || cur.id, durationMs: cur.durationMs || 0 } : null,
+            }));
           } else if (m.type === 'state_snapshot' || m.type === 'command_result') {
             const snap = m.snapshot || m; state.phoneSnapshot = snap; ingestSnap(snap, false);
             if (state.remoteMode) syncRemote();
